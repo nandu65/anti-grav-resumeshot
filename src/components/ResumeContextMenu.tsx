@@ -346,16 +346,16 @@ export function ResumeContextMenu({
         const newHtml = currentHtml.replace(/^([\s\uFEFF\u00A0]|&nbsp;)*([•\-\*\u2022\u25E6\u25AA▪\u2013\u2014–—.]|&bull;|&#8226;)\s*/i, "");
         targetEditable.innerHTML = newHtml;
 
-        if (li && (li.closest("ul.list-disc") || li.classList.contains("list-disc"))) {
+        if (li) {
           li.style.listStyleType = "none";
-          li.classList.add("list-none");
+          li.classList.add("list-none", "no-bullet");
         }
         toast.success("Bullet point removed");
       } else {
         // Add bullet
-        if (li && (li.style.listStyleType === "none" || li.classList.contains("list-none"))) {
+        if (li && (li.style.listStyleType === "none" || li.classList.contains("list-none") || li.classList.contains("no-bullet"))) {
           li.style.listStyleType = "";
-          li.classList.remove("list-none");
+          li.classList.remove("list-none", "no-bullet");
         } else {
           targetEditable.innerHTML = "• " + currentHtml;
         }
@@ -1040,11 +1040,29 @@ export function ResumeContextMenu({
           </div>
         </div>
 
-        <div className="px-1 pt-1">
+        <div className="px-1 pt-1 space-y-1">
+          {onAddLineBelow && (
+            <button
+              type="button"
+              onClick={() => {
+                onAddLineBelow(position.targetLineIndex);
+                onClose();
+              }}
+              title="Add a new bullet point line below"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+            >
+              <span className="flex items-center gap-2">
+                <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Add Bullet Point Below</span>
+              </span>
+              <kbd className="text-[9px] text-emerald-400/80 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">+ Line</kbd>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={toggleBulletPoint}
-            title={`${hasBullet ? "Remove" : "Add"} Bullet Point (•) (Alt+B)`}
+            title={`${hasBullet ? "Remove" : "Insert"} Bullet Point (•) (Alt+B)`}
             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors text-xs font-medium ${
               hasBullet
                 ? "bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30"
@@ -1054,7 +1072,7 @@ export function ResumeContextMenu({
             <span className="flex items-center gap-2">
               <List className={`w-3.5 h-3.5 ${hasBullet ? "text-red-400" : "text-primary"}`} />
               <span className={hasBullet ? "font-semibold text-red-200" : ""}>
-                {hasBullet ? "Remove Bullet Point (•)" : "Add Bullet Point (•)"}
+                {hasBullet ? "Remove Bullet Point (•)" : "Insert Bullet Point (•)"}
               </span>
             </span>
             <kbd className="text-[9px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border">Alt+B</kbd>

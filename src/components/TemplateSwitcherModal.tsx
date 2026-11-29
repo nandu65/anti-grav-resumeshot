@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Check, Sparkles, X, LayoutTemplate, ShieldCheck, Star } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { TemplateMiniPreview, TEMPLATES, TemplateId } from "@/lib/resumeTemplates";
 
@@ -43,6 +43,7 @@ export function TemplateSwitcherModal({
             <DialogTitle className="text-xl font-bold text-white">
               Choose an ATS-Tested Template
             </DialogTitle>
+            <DialogDescription className="sr-only">Browse and select ATS-compliant resume templates</DialogDescription>
           </div>
           <div className="flex items-center gap-1.5 bg-[#161922] p-1 rounded-xl border border-white/[0.06]">
             {(["all", "ats", "modern", "executive"] as const).map((f) => (

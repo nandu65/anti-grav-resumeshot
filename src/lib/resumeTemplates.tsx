@@ -3551,6 +3551,37 @@ function CenteredSerifPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
           );
         }
         break;
+      case "projects":
+        if (r.projects && r.projects.length > 0) {
+          defaultTitle = "Projects";
+          content = (
+            <div className="space-y-2">
+              {r.projects.map((p, i) => {
+                const upd = makeProjUpdater(update, r, i);
+                return (
+                  <div key={i} className="mb-2">
+                    <div className="flex justify-between font-bold text-neutral-800">
+                      <span><Editable value={p.name} onChange={update && (v => upd({ name: v }))} /></span>
+                      {p.tech && <span className="font-normal italic text-neutral-600">({p.tech})</span>}
+                    </div>
+                    {p.bullets && p.bullets.length > 0 && (
+                      <BulletsEditor bullets={p.bullets} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-5 mt-0.5 text-[10.5px] space-y-0.5" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+        break;
+      default: {
+        const custom = getCustomSectionFromKey(r, key);
+        if (custom && (custom.sec.title || custom.sec.content || custom.sec.bullets?.length)) {
+          defaultTitle = custom.sec.title || "Custom Section";
+          content = renderCustomSectionGeneric(custom.sec, makeCustomSectionUpdater(update, r, custom.idx), update);
+        }
+        break;
+      }
     }
     if (!content) return null;
 
@@ -4548,6 +4579,14 @@ function IvyLeaguePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
           );
         }
         break;
+      default: {
+        const custom = getCustomSectionFromKey(r, key);
+        if (custom && (custom.sec.title || custom.sec.content || custom.sec.bullets?.length)) {
+          defaultTitle = custom.sec.title || "Custom Section";
+          content = renderCustomSectionGeneric(custom.sec, makeCustomSectionUpdater(update, r, custom.idx), update);
+        }
+        break;
+      }
     }
     if (!content) return null;
 
@@ -7132,6 +7171,8 @@ function sectionCss(scope: string, settings?: ResumeSettings) {
     `${scope} ul.list-disc { list-style-type: none !important; list-style: none !important; padding-left: 0 !important; }`,
     `${scope} ul.list-disc > li { position: relative !important; list-style-type: none !important; list-style: none !important; padding-left: 0.95rem !important; line-height: inherit !important; }`,
     `${scope} ul.list-disc > li::before { content: "•" !important; position: absolute !important; left: 0.1rem !important; top: 0 !important; line-height: inherit !important; font-size: 1.1em !important; color: inherit !important; display: inline-block !important; vertical-align: baseline !important; pointer-events: none !important; }`,
+    `${scope} ul.list-disc > li.no-bullet::before, ${scope} ul.list-disc > li.list-none::before { display: none !important; content: "" !important; }`,
+    `${scope} ul.list-disc > li.no-bullet, ${scope} ul.list-disc > li.list-none { padding-left: 0 !important; }`,
     `${scope} [data-rs-head], ${scope} h2, ${scope} h3 { display: block !important; line-height: 1.35 !important; }`,
     `${scope} ::selection, ${scope} *::selection { background: rgba(59, 130, 246, 0.22) !important; color: inherit !important; }`,
     `${scope} span[style*="background-color"], ${scope} font[style*="background-color"], ${scope} mark { display: inline-block !important; vertical-align: baseline !important; line-height: 1.15 !important; border-radius: 2px !important; padding: 0 1.5px !important; }`,
@@ -7162,10 +7203,10 @@ function sectionCss(scope: string, settings?: ResumeSettings) {
   if (settings.headingSize) {
     baseRules.push(`${scope} h1, ${scope} h2, ${scope} h3, ${scope} [data-rs-head] { font-size: ${settings.headingSize}px !important; line-height: 1.3 !important; }`);
   }
-  const sSpacing = settings.sectionSpacing ?? 14;
-  baseRules.push(`${scope} section, ${scope} [data-rs-sec], ${scope} [data-sortable-section] { margin-top: ${Math.max(6, Math.round(sSpacing * 0.4))}px !important; margin-bottom: ${Math.max(8, Math.round(sSpacing * 0.6))}px !important; }`);
+  const sSpacing = settings.sectionSpacing ?? 16;
+  baseRules.push(`${scope} section, ${scope} [data-rs-sec], ${scope} [data-sortable-section] { margin-top: ${Math.max(12, Math.round(sSpacing * 0.75))}px !important; margin-bottom: ${Math.max(8, Math.round(sSpacing * 0.55))}px !important; }`);
   baseRules.push(`${scope} section:first-of-type, ${scope} [data-rs-sec]:first-of-type, ${scope} [data-sortable-section]:first-child { margin-top: 0 !important; }`);
-  baseRules.push(`${scope} [data-rs-head], ${scope} section > h2, ${scope} section > h3 { padding-top: 4px !important; margin-top: 3px !important; margin-bottom: 6px !important; }`);
+  baseRules.push(`${scope} [data-rs-head], ${scope} section > h2, ${scope} section > h3 { padding-top: 6px !important; margin-top: 6px !important; margin-bottom: 8px !important; }`);
   if (settings.paragraphSpacing != null) {
     baseRules.push(`${scope} p, ${scope} [data-rs-sec] > p, ${scope} ul.space-y-1 > *, ${scope} ul.space-y-2 > * { margin-bottom: ${settings.paragraphSpacing}px !important; }`);
   }
@@ -7225,6 +7266,28 @@ export function ResumePreview({
     label: string;
     currentColor: string;
   } | null>(null);
+  const [totalPageHeight, setTotalPageHeight] = useState(A4_HEIGHT_PX);
+
+  React.useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el || isMini) return;
+
+    const measure = () => {
+      el.style.minHeight = `${A4_HEIGHT_PX}px`;
+      const trueBottom = getTrueContentBottom(el);
+      const pages = trueBottom <= A4_HEIGHT_PX + 25 ? 1 : Math.max(1, Math.ceil((trueBottom - 25) / A4_HEIGHT_PX));
+      const targetH = pages * A4_HEIGHT_PX;
+      setTotalPageHeight(targetH);
+      el.style.setProperty("--page-h", `${targetH}px`);
+      el.style.setProperty("min-height", `${targetH}px`);
+    };
+
+    measure();
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [template, data, isMini, isExport]);
 
   const inner =
     template === "modern" ? <ModernPreview r={data} update={update} /> :
@@ -7534,11 +7597,12 @@ export function ResumePreview({
         width: `${A4_WIDTH_PX}px`,
         minWidth: `${A4_WIDTH_PX}px`,
         maxWidth: `${A4_WIDTH_PX}px`,
-        minHeight: `${A4_HEIGHT_PX}px`,
+        minHeight: `${totalPageHeight}px`,
+        height: `${totalPageHeight}px`,
         backgroundColor: "#ffffff",
         background: "#ffffff",
         boxSizing: "border-box",
-        "--page-h": `${A4_HEIGHT_PX}px`,
+        "--page-h": `${totalPageHeight}px`,
       } as React.CSSProperties}
       onContextMenu={handleContextMenu}
       onClick={handleContainerClick}
@@ -7553,8 +7617,8 @@ export function ResumePreview({
           onClose={() => setContextMenu(null)}
           onMoveLineUp={contextMenu.targetLineIndex != null ? handleMoveLineUp : undefined}
           onMoveLineDown={contextMenu.targetLineIndex != null ? handleMoveLineDown : undefined}
-          onDuplicateLine={contextMenu.targetLineIndex != null ? handleDuplicateLine : undefined}
-          onAddLineBelow={contextMenu.targetLineIndex != null ? handleAddLineBelow : undefined}
+          onDuplicateLine={handleDuplicateLine}
+          onAddLineBelow={handleAddLineBelow}
           onDeleteLine={handleDeleteLine}
           onFormatText={handleFormatText}
           onCopyFormat={handleCopyFormat}

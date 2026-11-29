@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { X, ArrowLeft, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export type ResumePrefs = {
   style: "modern" | "classic" | "creative" | "executive" | "minimal" | "any";
@@ -63,6 +63,8 @@ export function TemplatePreferencesWizard({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl p-0 overflow-hidden">
+        <DialogTitle className="sr-only">Template Preferences Wizard</DialogTitle>
+        <DialogDescription className="sr-only">Choose your preferred template style, color, photo, and layout options</DialogDescription>
         <div className="relative p-8">
           {/* Progress dots */}
           <div className="flex items-center justify-center gap-2 mb-6">

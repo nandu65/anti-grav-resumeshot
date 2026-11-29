@@ -29,15 +29,35 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Provide a valid http(s) URL" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const resp = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ResumeShotBot/1.0)",
-        "Accept": "text/html,application/xhtml+xml",
-      },
-      redirect: "follow",
-    });
+    let resp: Response;
+    try {
+      resp = await fetch(url, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        redirect: "follow",
+        signal: AbortSignal.timeout(9000), // 9-second protective timeout
+      });
+    } catch (netErr: any) {
+      const isTimeout = netErr?.name === "TimeoutError" || netErr?.message?.includes("timeout");
+      const msg = isTimeout
+        ? "The job site took too long to respond. Many job boards (LinkedIn, Indeed) block external automated fetchers. Please copy and paste the job description text directly."
+        : "Could not connect to the specified URL. Please check the link or paste the job description text directly.";
+      return new Response(JSON.stringify({ error: msg }), {
+        status: 422,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (!resp.ok) {
-      return new Response(JSON.stringify({ error: `Could not fetch page (HTTP ${resp.status}). LinkedIn/Naukri may block scraping — paste the JD instead.` }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(
+        JSON.stringify({
+          error: `Could not fetch job posting (HTTP ${resp.status}). The site may require login or block automated scrapers. Please paste the job description text directly.`,
+        }),
+        { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
     const html = await resp.text();
     let text = stripHtml(html);

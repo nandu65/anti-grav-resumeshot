@@ -3440,7 +3440,10 @@ export default function ResumeBuilder() {
                                 width: `${A4_WIDTH_PX}px`,
                                 minWidth: `${A4_WIDTH_PX}px`,
                                 maxWidth: `${A4_WIDTH_PX}px`,
-                                minHeight: `${A4_HEIGHT_PX}px`,
+                                minHeight: `${sheetHeight}px`,
+                                height: `${sheetHeight}px`,
+                                backgroundColor: "#ffffff",
+                                background: "#ffffff",
                                 transform: `scale(${effectiveScale})`,
                                 transformOrigin: "top left",
                               }}
