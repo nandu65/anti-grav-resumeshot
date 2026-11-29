@@ -59,9 +59,9 @@ export default function Auth() {
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
-    // Log attempt so admins can spot brute-force
+    // Log attempt so admins can spot brute-force (bounded lengths to prevent table bloat)
     supabase.from("login_attempts").insert({
-      email,
+      email: email.slice(0, 255),
       success: !error,
       user_agent: navigator.userAgent.slice(0, 300),
       error: error?.message?.slice(0, 500) ?? null,
@@ -92,11 +92,11 @@ export default function Auth() {
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="si-email" className="text-xs text-zinc-300">Email</Label>
-                  <Input id="si-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
+                  <Input id="si-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="si-pw" className="text-xs text-zinc-300">Password</Label>
-                  <PasswordInput id="si-pw" required value={password} onChange={(e) => setPassword(e.target.value)} className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
+                  <PasswordInput id="si-pw" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
                 </div>
                 <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/20 rounded-xl h-10 cursor-pointer">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
@@ -115,11 +115,11 @@ export default function Auth() {
               <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="su-email" className="text-xs text-zinc-300">Email</Label>
-                  <Input id="su-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
+                  <Input id="su-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="su-pw" className="text-xs text-zinc-300">Password</Label>
-                  <PasswordInput id="su-pw" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
+                  <PasswordInput id="su-pw" autoComplete="new-password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" className="bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 rounded-xl" />
                 </div>
                 <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/20 rounded-xl h-10 cursor-pointer">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create account"}

@@ -1,11 +1,11 @@
 // Admin — Financial ops: payment log, coupons, invoice resend, revenue breakdown.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { verifyAdmin } from "../_shared/adminAuth.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-const ADMIN_EMAIL = "nandunaidu656565@gmail.com";
 const j = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 function rzpAuth() {
@@ -16,15 +16,10 @@ function rzpAuth() {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {
-    const auth = req.headers.get("Authorization");
-    if (!auth) return j({ error: "Unauthorized" }, 401);
-    const url = Deno.env.get("SUPABASE_URL")!;
-    const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const uc = createClient(url, anon, { global: { headers: { Authorization: auth } } });
-    const { data: { user } } = await uc.auth.getUser();
-    if (!user || user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) return j({ error: "Forbidden" }, 403);
-    const admin = createClient(url, svc);
+    const authResult = await verifyAdmin(req);
+    if (authResult.error) return j({ error: authResult.error }, authResult.status);
+
+    const { user, adminClient: admin } = authResult;
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");

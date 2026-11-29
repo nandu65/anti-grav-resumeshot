@@ -1,12 +1,12 @@
 // Consolidated admin action endpoint. All privileged per-user operations go through here.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { verifyAdmin } from "../_shared/adminAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const ADMIN_EMAIL = "nandunaidu656565@gmail.com";
 const ALLOWED_PLANS = ["free", "basic", "pro"];
 
 function json(body: unknown, status = 200) {
@@ -20,22 +20,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return json({ error: "Unauthorized" }, 401);
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user || user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-      return json({ error: "Forbidden" }, 403);
+    const authResult = await verifyAdmin(req);
+    if (authResult.error) {
+      return json({ error: authResult.error }, authResult.status);
     }
 
-    const admin = createClient(supabaseUrl, serviceKey);
+    const { user, adminClient: admin } = authResult;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
     const target: string | undefined = body.user_id;

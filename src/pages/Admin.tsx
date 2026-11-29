@@ -20,56 +20,16 @@ import { FinancialPanel } from "@/components/admin/FinancialPanel";
 import { GrowthPanel } from "@/components/admin/GrowthPanel";
 import { UserMessagesPanel } from "@/components/admin/UserMessagesPanel";
 
-const ADMIN_EMAIL = "nandunaidu656565@gmail.com";
-
-interface AdminUser {
-  user_id: string; email: string | null; display_name: string | null;
-  plan: string; subscription_status: string; scans_used_month: number;
-  current_period_end: string | null; created_at: string;
-  status?: string; tags?: string[];
-}
-
-interface AdminData {
-  users: AdminUser[];
-  total: number;
-  counts: Record<string, number>;
-  monthlyRevenueINR: number;
-  metrics: {
-    mrrINR: number; activeSubs: number; cancelled: number;
-    churnRate: number; conversionRate: number; totalScans30d: number;
-    avgScore: number; paymentFailed: number;
-    aiCostInr30d?: number; aiCalls30d?: number;
-    aiInputTokens30d?: number; aiOutputTokens30d?: number; aiErrors30d?: number;
-  };
-  timeseries: { date: string; signups: number; scans: number }[];
-  abTest: Record<"a49" | "b99" | "c149", { view: number; click: number; success: number }>;
-  aiCost?: {
-    exactTokenPct?: number;
-    usdToInr?: number;
-    byFeature: { feature: string; calls: number; input: number; output: number; cost: number; errors: number; avgCost: number }[];
-    byPlan: { plan: string; calls: number; input: number; output: number; cost: number; avgCost: number }[];
-    byUser?: {
-      user_id: string; email: string | null; plan: string | null;
-      calls: number; input: number; output: number; cost: number; avgCost: number;
-      exactPct: number; errors: number; last: string | null;
-      calls30d: number; input30d: number; output30d: number; cost30d: number;
-      avgCostRange?: number; exactPctRange?: number; errorsRange?: number;
-    }[];
-    range?: { from: string; to: string };
-    series: { date: string; cost: number }[];
-  };
-}
-
-const VARIANT_LABEL: Record<string, string> = { a49: "₹49", b99: "₹99", c149: "₹149" };
-const PIE_COLORS = ["hsl(var(--muted))", "hsl(var(--primary))", "hsl(var(--accent-foreground))"];
-
 export default function Admin() {
   const { user, loading } = useAuth();
   const [data, setData] = useState<AdminData | null>(null);
   const [busy, setBusy] = useState(false);
   const [updating, setUpdating] = useState<string | null>(null);
+  const [email, setEmail] = useState(() => user?.email || "");
   const [password, setPassword] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [roleLoading, setRoleLoading] = useState<boolean>(true);
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState<string>("all");
@@ -77,7 +37,51 @@ export default function Admin() {
   const [aiFrom, setAiFrom] = useState<string>(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [aiTo, setAiTo] = useState<string>(() => new Date().toISOString().slice(0, 10));
 
-  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  useEffect(() => {
+    let mounted = true;
+    if (!user) {
+      setIsAdmin(false);
+      setRoleLoading(false);
+      return;
+    }
+    setEmail(user.email || "");
+    // Check user_roles for admin
+    supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("role", "admin")
+      .maybeSingle()
+      .then(({ data: roleData, error }) => {
+        if (!mounted) return;
+        if (!error && roleData) {
+          setIsAdmin(true);
+          setRoleLoading(false);
+        } else {
+          // Check RPC fallback
+          supabase.rpc("has_role", { _user_id: user.id, _role: "admin" })
+            .then(({ data: rpcRes }) => {
+              if (mounted) {
+                setIsAdmin(rpcRes === true);
+                setRoleLoading(false);
+              }
+            })
+            .catch(() => {
+              if (mounted) {
+                setIsAdmin(false);
+                setRoleLoading(false);
+              }
+            });
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setIsAdmin(false);
+          setRoleLoading(false);
+        }
+      });
+    return () => { mounted = false; };
+  }, [user]);
 
   const load = async (from?: string | null, to?: string | null) => {
     setBusy(true);
@@ -131,9 +135,13 @@ export default function Admin() {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim() || !password) {
+      toast({ title: "Email and password required", variant: "destructive" });
+      return;
+    }
     setSigningIn(true);
     if (user && !isAdmin) await supabase.auth.signOut();
-    const { error } = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) toast({ title: "Login failed", description: error.message, variant: "destructive" });
     else toast({ title: "Welcome, admin" });
     setSigningIn(false);
@@ -149,7 +157,7 @@ export default function Admin() {
     setUpdating(null);
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>;
+  if (loading || roleLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>;
 
   if (!isAdmin) {
     return (
@@ -161,7 +169,7 @@ export default function Admin() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSignIn} className="space-y-4">
-              <div className="space-y-2"><Label>Email</Label><Input value={ADMIN_EMAIL} disabled /></div>
+              <div className="space-y-2"><Label htmlFor="admin-email">Email</Label><Input id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@example.com" required /></div>
               <div className="space-y-2"><Label htmlFor="pwd">Password</Label>
                 <PasswordInput id="pwd" required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
               </div>
@@ -169,11 +177,15 @@ export default function Admin() {
               <button
                 type="button"
                 onClick={async () => {
-                  const { error } = await supabase.auth.resetPasswordForEmail(ADMIN_EMAIL, {
+                  if (!email.trim()) {
+                    toast({ title: "Enter email first", variant: "destructive" });
+                    return;
+                  }
+                  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
                     redirectTo: `${window.location.origin}/reset-password`,
                   });
                   if (error) toast({ title: "Failed to send", description: error.message, variant: "destructive" });
-                  else toast({ title: "Reset link sent", description: `Check the inbox for ${ADMIN_EMAIL}.` });
+                  else toast({ title: "Reset link sent", description: `Check the inbox for ${email.trim()}.` });
                 }}
                 className="block w-full text-center text-xs text-muted-foreground hover:text-primary"
               >

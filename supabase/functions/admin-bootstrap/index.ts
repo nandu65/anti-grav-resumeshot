@@ -2,16 +2,32 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-bootstrap-secret",
 };
-
-const ADMIN_EMAIL = "nandunaidu656565@gmail.com";
-const ADMIN_PASSWORD = "Lagupudi@65";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    const bootstrapSecret = Deno.env.get("ADMIN_BOOTSTRAP_SECRET");
+    const reqSecret = req.headers.get("x-bootstrap-secret");
+    if (bootstrapSecret && reqSecret !== bootstrapSecret) {
+      return new Response(JSON.stringify({ error: "Unauthorized bootstrap access" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const adminEmail = Deno.env.get("ADMIN_EMAIL");
+    const adminPassword = Deno.env.get("ADMIN_BOOTSTRAP_PASSWORD");
+
+    if (!adminEmail || !adminPassword) {
+      return new Response(
+        JSON.stringify({ error: "ADMIN_EMAIL and ADMIN_BOOTSTRAP_PASSWORD must be configured in environment secrets" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -23,7 +39,7 @@ Deno.serve(async (req) => {
     while (page <= 20) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
       if (error) throw error;
-      const found = data.users.find((u) => u.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+      const found = data.users.find((u) => u.email?.toLowerCase() === adminEmail.toLowerCase());
       if (found) { existingId = found.id; break; }
       if (data.users.length < 200) break;
       page++;
@@ -31,7 +47,7 @@ Deno.serve(async (req) => {
 
     if (existingId) {
       const { error } = await admin.auth.admin.updateUserById(existingId, {
-        password: ADMIN_PASSWORD,
+        password: adminPassword,
         email_confirm: true,
       });
       if (error) throw error;
@@ -41,8 +57,8 @@ Deno.serve(async (req) => {
     }
 
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
-      email: ADMIN_EMAIL,
-      password: ADMIN_PASSWORD,
+      email: adminEmail,
+      password: adminPassword,
       email_confirm: true,
     });
     if (createErr) throw createErr;

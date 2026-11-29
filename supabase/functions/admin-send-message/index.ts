@@ -1,11 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { verifyAdmin } from "../_shared/adminAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-
-const ADMIN_EMAIL = "nandunaidu656565@gmail.com";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -26,27 +25,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return json({ error: "Unauthorized" }, 401);
+    const authResult = await verifyAdmin(req);
+    if (authResult.error) return json({ error: authResult.error }, authResult.status);
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-
-    const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return json({ error: "Unauthorized" }, 401);
-
-    const admin = createClient(supabaseUrl, serviceKey);
-
-    // Admin check: hardcoded owner OR user_roles admin
-    let isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-    if (!isAdmin) {
-      const { data: role } = await admin
-        .from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
-      isAdmin = !!role;
-    }
-    if (!isAdmin) return json({ error: "Forbidden" }, 403);
+    const { user, adminClient: admin } = authResult;
 
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action ?? "");
