@@ -6,6 +6,7 @@ import {
 import {
   TemplateId, ResumeData, normalizeResumeSkills, getNormalizedSectionOrder,
   getSectionTitle, saveBlob, parseRichSegments, safeName, isGenericSkillCategory,
+  getCustomSectionFromKey,
 } from "./resumeTemplates";
 import {
   TEMPLATE_DOCX_CONFIGS, resolveDocxFont, isMultiColumnTemplate,

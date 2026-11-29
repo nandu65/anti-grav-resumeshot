@@ -33,38 +33,64 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // SEC-02 Lockout: Verify if an administrator is already provisioned in public.user_roles.
+    // If an administrator exists, the bootstrap endpoint is locked to prevent unauthorized resets.
+    const { count: existingAdminCount, error: countErr } = await admin
+      .from("user_roles")
+      .select("*", { count: "exact", head: true })
+      .eq("role", "admin");
+
+    if (countErr) throw countErr;
+    if (existingAdminCount && existingAdminCount > 0) {
+      return new Response(
+        JSON.stringify({ error: "Bootstrap endpoint locked: Administrator account is already provisioned" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Find existing user by listing (paginated search)
-    let existingId: string | null = null;
+    let targetUserId: string | null = null;
     let page = 1;
     while (page <= 20) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
       if (error) throw error;
       const found = data.users.find((u) => u.email?.toLowerCase() === adminEmail.toLowerCase());
-      if (found) { existingId = found.id; break; }
+      if (found) { targetUserId = found.id; break; }
       if (data.users.length < 200) break;
       page++;
     }
 
-    if (existingId) {
-      const { error } = await admin.auth.admin.updateUserById(existingId, {
+    if (targetUserId) {
+      const { error } = await admin.auth.admin.updateUserById(targetUserId, {
         password: adminPassword,
         email_confirm: true,
       });
       if (error) throw error;
-      return new Response(JSON.stringify({ status: "updated", user_id: existingId }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+    } else {
+      const { data: created, error: createErr } = await admin.auth.admin.createUser({
+        email: adminEmail,
+        password: adminPassword,
+        email_confirm: true,
       });
+      if (createErr) throw createErr;
+      targetUserId = created.user?.id || null;
     }
 
-    const { data: created, error: createErr } = await admin.auth.admin.createUser({
-      email: adminEmail,
-      password: adminPassword,
-      email_confirm: true,
-    });
-    if (createErr) throw createErr;
-    return new Response(JSON.stringify({ status: "created", user_id: created.user?.id }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    if (!targetUserId) {
+      throw new Error("Failed to resolve or create admin user ID");
+    }
+
+    // Assign authoritative 'admin' role in public.user_roles
+    const { error: roleInsertErr } = await admin
+      .from("user_roles")
+      .upsert({ user_id: targetUserId, role: "admin" }, { onConflict: "user_id,role" });
+
+    if (roleInsertErr) throw roleInsertErr;
+
+    return new Response(
+      JSON.stringify({ status: "provisioned", user_id: targetUserId, role: "admin" }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   } catch (e) {
     return new Response(JSON.stringify({ error: (e as Error).message }), {
       status: 500,

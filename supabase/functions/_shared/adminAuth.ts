@@ -9,8 +9,8 @@ export interface AdminAuthResult {
 
 /**
  * Validates request authorization and ensures caller possesses the 'admin' role
- * in public.user_roles or matches the configured ADMIN_EMAIL environment variable.
- * Never relies on hardcoded developer emails.
+ * strictly in the authoritative public.user_roles database table.
+ * Never relies on hardcoded developer emails or spoofable email headers.
  */
 export async function verifyAdmin(req: Request): Promise<AdminAuthResult> {
   const authHeader = req.headers.get("Authorization");
@@ -36,21 +36,15 @@ export async function verifyAdmin(req: Request): Promise<AdminAuthResult> {
 
   const adminClient = createClient(supabaseUrl, serviceKey);
 
-  // 1. Primary RBAC: Check public.user_roles for 'admin' role
-  const { data: roleData } = await adminClient
+  // Authoritative RBAC: Verify 'admin' role in public.user_roles table
+  const { data: roleData, error: roleErr } = await adminClient
     .from("user_roles")
     .select("role")
     .eq("user_id", user.id)
     .eq("role", "admin")
     .maybeSingle();
 
-  // 2. Secondary fallback: Check configured environment variable
-  const envAdminEmail = Deno.env.get("ADMIN_EMAIL");
-  const isEmailAdmin = envAdminEmail && user.email
-    ? user.email.toLowerCase() === envAdminEmail.toLowerCase().trim()
-    : false;
-
-  if (!roleData && !isEmailAdmin) {
+  if (roleErr || !roleData || roleData.role !== "admin") {
     return { error: "Forbidden: Administrator privileges required", status: 403, user, adminClient };
   }
 

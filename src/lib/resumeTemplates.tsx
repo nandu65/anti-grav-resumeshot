@@ -7204,9 +7204,13 @@ function sectionCss(scope: string, settings?: ResumeSettings) {
     baseRules.push(`${scope} h1, ${scope} h2, ${scope} h3, ${scope} [data-rs-head] { font-size: ${settings.headingSize}px !important; line-height: 1.3 !important; }`);
   }
   const sSpacing = settings.sectionSpacing ?? 16;
-  baseRules.push(`${scope} section, ${scope} [data-rs-sec], ${scope} [data-sortable-section] { margin-top: ${Math.max(12, Math.round(sSpacing * 0.75))}px !important; margin-bottom: ${Math.max(8, Math.round(sSpacing * 0.55))}px !important; }`);
+  const sTop = Math.max(0, Math.round(sSpacing * 0.75));
+  const sBottom = Math.max(0, Math.round(sSpacing * 0.55));
+  const headTop = Math.max(2, Math.round(sSpacing * 0.35));
+  const headBottom = Math.max(2, Math.round(sSpacing * 0.45));
+  baseRules.push(`${scope} section, ${scope} [data-rs-sec], ${scope} [data-sortable-section] { margin-top: ${sTop}px !important; margin-bottom: ${sBottom}px !important; }`);
   baseRules.push(`${scope} section:first-of-type, ${scope} [data-rs-sec]:first-of-type, ${scope} [data-sortable-section]:first-child { margin-top: 0 !important; }`);
-  baseRules.push(`${scope} [data-rs-head], ${scope} section > h2, ${scope} section > h3 { padding-top: 6px !important; margin-top: 6px !important; margin-bottom: 8px !important; }`);
+  baseRules.push(`${scope} [data-rs-head], ${scope} section > h2, ${scope} section > h3 { padding-top: ${headTop}px !important; margin-top: ${headTop}px !important; margin-bottom: ${headBottom}px !important; }`);
   if (settings.paragraphSpacing != null) {
     baseRules.push(`${scope} p, ${scope} [data-rs-sec] > p, ${scope} ul.space-y-1 > *, ${scope} ul.space-y-2 > * { margin-bottom: ${settings.paragraphSpacing}px !important; }`);
   }
@@ -7232,7 +7236,7 @@ function sectionCss(scope: string, settings?: ResumeSettings) {
     ].filter(Boolean).join(";");
     return decls ? `${sel},${sel} * {${decls}}` : "";
   };
-  const body = (["summary", "experience", "leadership", "education", "skills", "projects", "certifications"] as ResumeSectionKey[])
+  const body = (["summary", "experience", "leadership", "education", "skills", "projects", "certifications", "custom"] as ResumeSectionKey[])
     .map(k => rule(`${scope} [data-rs-sec="${k}"]`, sections?.[k]))
     .join("\n");
   // headings last so they win over section body rules

@@ -59,13 +59,13 @@ export default function Auth() {
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
-    // Log attempt so admins can spot brute-force (bounded lengths to prevent table bloat)
-    supabase.from("login_attempts").insert({
-      email: email.slice(0, 255),
-      success: !error,
-      user_agent: navigator.userAgent.slice(0, 300),
-      error: error?.message?.slice(0, 500) ?? null,
-    } as any).then(() => {});
+    // Log attempt via server-side rate-limited RPC to prevent table flooding and enforce boundaries
+    supabase.rpc("record_login_attempt" as any, {
+      p_email: email,
+      p_success: !error,
+      p_user_agent: navigator.userAgent,
+      p_error: error?.message ?? null,
+    }).then(() => {});
     if (error) toast.error(error.message);
   };
 
