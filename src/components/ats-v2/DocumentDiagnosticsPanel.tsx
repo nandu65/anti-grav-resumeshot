@@ -7,22 +7,28 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
   const risks = diag.issues.filter((i) => i.severity === "compatibility_risk");
   const infos = diag.issues.filter((i) => i.severity === "info");
 
+  const isUnreadable = diag.status === "unreadable";
   const passedChecks: string[] = [];
-  if (!diag.isCorrupted) passedChecks.push("Document structure parsed cleanly without corruption");
-  if (!diag.isImageOnlyPdf && !diag.hasInsufficientTextLayer) passedChecks.push("Extractable text layer verified");
-  if (!diag.fontEncodingIssues) passedChecks.push("No CID glyph or font encoding corruption detected");
-  if (!diag.multiColumnInterleavingRisk) {
-    passedChecks.push(
-      diag.multiColumnDetected
-        ? "Multi-column layout separated cleanly without interleaving risk"
-        : "Clean single-stream reading order"
-    );
+  if (!isUnreadable) {
+    if (!diag.isCorrupted && !diag.fontEncodingIssues) {
+      passedChecks.push("Document text layer parsed without font or structure corruption");
+    }
+    if (!diag.isImageOnlyPdf && !diag.hasInsufficientTextLayer) {
+      passedChecks.push("Extractable text layer verified");
+    }
+    if (diag.readingOrderConfidence !== null && !diag.multiColumnInterleavingRisk) {
+      passedChecks.push(
+        diag.multiColumnDetected
+          ? "Multi-column layout separated cleanly without interleaving risk"
+          : "Clean single-stream reading order"
+      );
+    }
+    if (!diag.complexTablesDetected) passedChecks.push("No layout tables detected");
+    if (diag.contactExtractionStatus.emailFound && diag.contactExtractionStatus.phoneFound) {
+      passedChecks.push("Contact email and phone extracted from text body");
+    }
+    if (diag.dateFormatConsistency.consistent) passedChecks.push("Date formatting is consistent across entries");
   }
-  if (!diag.complexTablesDetected) passedChecks.push("No complex layout tables detected");
-  if (diag.contactExtractionStatus.emailFound && diag.contactExtractionStatus.phoneFound) {
-    passedChecks.push("Contact email and phone extracted from text body");
-  }
-  if (diag.dateFormatConsistency.consistent) passedChecks.push("Date formatting is consistent across entries");
 
   return (
     <div className="space-y-5" data-testid="document-diagnostics-panel">
@@ -42,10 +48,10 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
         </div>
 
         <div className="text-right">
-          <div className="text-xs text-muted-foreground">Parse Confidence</div>
+          <div className="text-xs text-muted-foreground">Est. Parse Confidence (Uncalibrated)</div>
           <div className="text-2xl font-bold font-mono text-foreground">{Math.round(diag.parseConfidence * 100)}%</div>
           <div className="text-[11px] text-muted-foreground">
-            Reading order: {Math.round(diag.readingOrderConfidence * 100)}%
+            Reading order: {diag.readingOrderConfidence !== null ? `${Math.round(diag.readingOrderConfidence * 100)}%` : "Unavailable"}
           </div>
         </div>
       </div>

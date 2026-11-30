@@ -1,28 +1,44 @@
 import { useState } from "react";
-import { Loader2, GraduationCap, ExternalLink } from "lucide-react";
+import { Loader2, GraduationCap, ExternalLink, CheckCircle2, AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  groupV2SkillGaps,
+  runLocalAtsV2Preview,
+  type V2SkillGapGroups,
+} from "@/lib/atsService";
 import { toast } from "sonner";
 
 export default function SkillGapTool() {
   const [resume, setResume] = useState("");
   const [jd, setJd] = useState("");
-  const [gaps, setGaps] = useState<any[] | null>(null);
+  const [v2Gaps, setV2Gaps] = useState<V2SkillGapGroups | null>(null);
+  const [aiResources, setAiResources] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(false);
 
   const analyze = async () => {
     if (!resume.trim() || !jd.trim()) return toast.error("Add resume and job description");
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("skill-gap", {
-        body: { resume, jobDescription: jd },
+      // Deterministic Engine 2.0 gap classification (recognizes synonyms/equivalents & avoids false gaps)
+      const v2Res = await runLocalAtsV2Preview({
+        userId: "skill-gap-tool",
+        resumeText: resume,
+        jobDescription: jd,
       });
-      if (error || data?.error) { toast.error(data?.error || error?.message || "Failed"); return; }
-      setGaps(data.gaps || []);
-      toast.success("Analysis complete");
+      setV2Gaps(groupV2SkillGaps(v2Res));
+
+      // Optional AI course lookup (non-blocking if unauthenticated or unavailable)
+      const { data } = await supabase.functions.invoke("skill-gap", {
+        body: { resume, jobDescription: jd },
+      }).catch(() => ({ data: null }));
+      if (data?.gaps && Array.isArray(data.gaps)) {
+        setAiResources(data.gaps);
+      }
+      toast.success("ATS Engine 2.0 skill gap analysis complete");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -40,7 +56,9 @@ export default function SkillGapTool() {
           </div>
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight">Skill Gap Analysis</h1>
-            <p className="text-muted-foreground text-sm mt-1">Targeted courses & certs to close the gaps.</p>
+            <p className="text-muted-foreground text-sm mt-1">
+              Powered by ATS Engine 2.0 — distinguishes equivalent skills, partial evidence, and genuine learning gaps.
+            </p>
           </div>
         </div>
 
@@ -64,9 +82,82 @@ export default function SkillGapTool() {
           </Button>
         </div>
 
-        {gaps && gaps.length > 0 && (
+        {v2Gaps && (
+          <div className="mt-8 space-y-5" data-testid="v2-skill-gap-results">
+            {/* Confirmed & Equivalent Skills (never flagged for redundant training) */}
+            {(v2Gaps.confirmedExisting.length > 0 || v2Gaps.equivalentSkills.length > 0 || v2Gaps.contextuallySupported.length > 0) && (
+              <div className="rounded-2xl border border-emerald-500/30 bg-card p-5 space-y-3">
+                <h2 className="font-display font-semibold text-sm flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4" /> Confirmed & Equivalent Competencies (No Training Needed)
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {[...v2Gaps.confirmedExisting, ...v2Gaps.equivalentSkills, ...v2Gaps.contextuallySupported].map((m) => (
+                    <span key={m.requirementId} className="text-xs px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-foreground">
+                      {m.requirement.originalText} <span className="text-[10px] text-muted-foreground">({m.classification.replace(/_/g, " ")})</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="grid md:grid-cols-2 gap-4">
+              {v2Gaps.unconfirmedMandatory.length > 0 && (
+                <div className="rounded-2xl border border-rose-500/30 bg-card p-5 space-y-2">
+                  <h3 className="font-display font-semibold text-sm text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                    <AlertTriangle className="h-4 w-4" /> Unconfirmed Mandatory Qualifications
+                  </h3>
+                  <ul className="space-y-1.5 text-xs">
+                    {v2Gaps.unconfirmedMandatory.map((m) => (
+                      <li key={m.requirementId} className="rounded-lg border border-border p-2.5">
+                        <div className="font-medium text-foreground">{m.requirement.originalText}</div>
+                        <div className="text-muted-foreground mt-0.5">{m.explanation}</div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {(v2Gaps.partiallySupported.length > 0 || v2Gaps.mentionedWithoutEvidence.length > 0 || v2Gaps.transferable.length > 0) && (
+                <div className="rounded-2xl border border-amber-500/30 bg-card p-5 space-y-2">
+                  <h3 className="font-display font-semibold text-sm text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4" /> Partially Evidenced / Transferable
+                  </h3>
+                  <ul className="space-y-1.5 text-xs">
+                    {[...v2Gaps.partiallySupported, ...v2Gaps.mentionedWithoutEvidence, ...v2Gaps.transferable].map((m) => (
+                      <li key={m.requirementId} className="rounded-lg border border-border p-2.5">
+                        <div className="font-medium text-foreground">{m.requirement.originalText}</div>
+                        <div className="text-muted-foreground mt-0.5">{m.explanation}</div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            {v2Gaps.missingEvidence.length > 0 && (
+              <div className="rounded-2xl border border-border bg-card p-5 space-y-2">
+                <h3 className="font-display font-semibold text-sm text-foreground">
+                  Preferred Skill-Development Opportunities ({v2Gaps.missingEvidence.length})
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Absence from your resume does not mean you lack these skills — add supporting experience if you already possess them.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
+                  {v2Gaps.missingEvidence.map((m) => (
+                    <div key={m.requirementId} className="rounded-lg border border-border p-3 text-xs">
+                      <div className="font-medium text-foreground">{m.requirement.originalText}</div>
+                      <div className="text-muted-foreground mt-0.5">{m.explanation}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {aiResources && aiResources.length > 0 && (
           <div className="mt-8 grid md:grid-cols-2 gap-4">
-            {gaps.map((g: any, i: number) => (
+            {aiResources.map((g: any, i: number) => (
               <div key={i} className="rounded-2xl border border-border bg-card p-5 shadow-card">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display font-semibold">{g.skill}</h3>

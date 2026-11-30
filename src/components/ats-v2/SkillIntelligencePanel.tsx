@@ -251,7 +251,14 @@ export function SkillIntelligencePanel({
                   </div>
                 ) : (
                   <div className="space-y-2.5">
-                    {activeMatch.resumeEvidence.map((ev, idx) => (
+                    {activeMatch.resumeEvidence
+                      .filter(
+                        (ev, i, arr) =>
+                          arr.findIndex(
+                            (x) => x.sourceSection === ev.sourceSection && x.text === ev.text
+                          ) === i
+                      )
+                      .map((ev, idx) => (
                       <div key={idx} className="rounded-lg border border-border bg-background/60 p-3 space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                           <span className="inline-flex items-center gap-1 font-medium text-foreground">

@@ -332,9 +332,12 @@ function matchRequirement(
   const unseenReqSkills = extractUnseenSkillsFromJd(req.originalText).map((u) => u.name);
   const reqSkills = [...new Set([...curatedReqSkills, ...unseenReqSkills])];
   if (reqSkills.length > 0) {
-    let matchedCount = 0;
+    const experiencedSkills: string[] = [];
+    const listedOnlySkills: string[] = [];
+    const missingSkills: string[] = [];
     const combinedEvidence: RequirementMatch["resumeEvidence"] = [];
-    let bestClass: MatchClassification = "missing_evidence";
+    let bestExpClass: MatchClassification = "direct_match";
+    let creditSum = 0;
 
     for (const sk of reqSkills) {
       const res = matchSingleTerm(sk, segments, resumeSkills);
@@ -344,36 +347,46 @@ function matchRequirement(
           ? "equivalent_match"
           : res.classification;
       combinedEvidence.push(...res.evidence);
+
       if (adjustedClass === "direct_match" || adjustedClass === "equivalent_match" || adjustedClass === "contextually_supported") {
-        matchedCount++;
-        if (bestClass === "missing_evidence") bestClass = adjustedClass;
-      } else if (adjustedClass === "mentioned_without_evidence" && bestClass === "missing_evidence") {
-        bestClass = "mentioned_without_evidence";
-      } else if (adjustedClass === "transferable_related" && bestClass === "missing_evidence") {
-        bestClass = "transferable_related";
+        experiencedSkills.push(sk);
+        creditSum += classificationMultiplier(adjustedClass);
+        if (adjustedClass === "equivalent_match" && bestExpClass === "direct_match") bestExpClass = "equivalent_match";
+      } else if (adjustedClass === "mentioned_without_evidence") {
+        listedOnlySkills.push(sk);
+        creditSum += classificationMultiplier("mentioned_without_evidence");
+      } else if (adjustedClass === "transferable_related") {
+        missingSkills.push(sk);
+        creditSum += classificationMultiplier("transferable_related");
+      } else {
+        missingSkills.push(sk);
       }
     }
 
-    const finalClass: MatchClassification =
-      matchedCount === reqSkills.length
-        ? bestClass
-        : matchedCount > 0
-          ? "partially_matched"
-          : bestClass;
-    const mult = classificationMultiplier(finalClass);
+    const totalRecognized = experiencedSkills.length + listedOnlySkills.length;
+    let finalClass: MatchClassification = "missing_evidence";
+    if (experiencedSkills.length === reqSkills.length) {
+      finalClass = bestExpClass;
+    } else if (experiencedSkills.length > 0 || listedOnlySkills.length > 0) {
+      finalClass = totalRecognized === reqSkills.length && experiencedSkills.length === 0
+        ? "mentioned_without_evidence"
+        : "partially_matched";
+    }
+
+    const avgMult = reqSkills.length > 0 ? creditSum / reqSkills.length : 0;
+    const parts: string[] = [];
+    if (experiencedSkills.length > 0) parts.push(`demonstrated in experience/projects: ${experiencedSkills.join(", ")}`);
+    if (listedOnlySkills.length > 0) parts.push(`listed in skills only (no hands-on experience bullet): ${listedOnlySkills.join(", ")}`);
+    if (missingSkills.length > 0) parts.push(`missing evidence: ${missingSkills.join(", ")}`);
+
     return {
       requirementId: req.id,
       requirement: req,
       classification: finalClass,
-      confidence: combinedEvidence.length > 0 ? 0.85 : 0.8,
-      resumeEvidence: combinedEvidence.slice(0, 4),
-      explanation:
-        matchedCount === reqSkills.length
-          ? `Matched ${reqSkills.join(", ")} in resume.`
-          : matchedCount > 0
-            ? `Partially matched (${matchedCount}/${reqSkills.length} concepts: ${reqSkills.join(", ")}).`
-            : `Missing evidence for ${reqSkills.join(", ")}.`,
-      scoreContribution: Number((maxContribution * mult).toFixed(2)),
+      confidence: totalRecognized > 0 ? 0.85 : 0.8,
+      resumeEvidence: combinedEvidence.slice(0, 6),
+      explanation: `Recognized ${totalRecognized}/${reqSkills.length} concept(s) — ${parts.join("; ")}.`,
+      scoreContribution: Number((maxContribution * avgMult).toFixed(2)),
       maxContribution,
     };
   }

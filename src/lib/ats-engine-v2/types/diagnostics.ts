@@ -37,7 +37,7 @@ export const DocumentDiagnosticsSchema = z.object({
   cidGlyphCount: z.number().int().nonnegative(),
   garbledGlyphRatio: z.number().min(0).max(1),
   fontEncodingIssues: z.boolean(),
-  readingOrderConfidence: z.number().min(0).max(1),
+  readingOrderConfidence: z.number().min(0).max(1).nullable(),
   multiColumnDetected: z.boolean(),
   multiColumnInterleavingRisk: z.boolean(),
   complexTablesDetected: z.boolean(),

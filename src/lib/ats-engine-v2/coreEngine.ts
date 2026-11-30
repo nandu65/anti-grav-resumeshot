@@ -98,14 +98,45 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
     const nonEligibilityMissingMandatory = missingMandatoryRequirements.filter(
       (m) => m.requirement.category !== "eligibility"
     );
+    const SATISFIED_MANDATORY = new Set([
+      "direct_match",
+      "equivalent_match",
+      "contextually_supported",
+      "not_applicable",
+    ]);
+    const partialOrMissingMandatory = requirementMatches.some(
+      (m) =>
+        m.requirement.priority === "mandatory" &&
+        m.requirement.category !== "eligibility" &&
+        !SATISFIED_MANDATORY.has(m.classification) &&
+        m.classification !== "uncertain" &&
+        m.classification !== "mentioned_without_evidence"
+    );
+    const mentionedOnlyMandatory = requirementMatches.some(
+      (m) =>
+        m.requirement.priority === "mandatory" &&
+        m.requirement.category !== "eligibility" &&
+        m.classification === "mentioned_without_evidence"
+    );
+
     let mandatoryEligibilityStatus: MandatoryEligibilityStatus = "not_applicable";
     if (analysisMode === "jd_targeted" && diagnostics.status !== "unreadable" && structuredJd) {
-      const hasMandatoryReqs = requirementMatches.some((m) => m.requirement.priority === "mandatory") || structuredJd.explicitEligibility.some((e) => e.mandatory);
+      const hasMandatoryReqs =
+        requirementMatches.some((m) => m.requirement.priority === "mandatory") ||
+        structuredJd.explicitEligibility.some((e) => e.mandatory);
       if (!hasMandatoryReqs) {
         mandatoryEligibilityStatus = "not_applicable";
-      } else if (nonEligibilityMissingMandatory.length > 0 || experienceAnalysis.eligibilityMet === false) {
+      } else if (
+        nonEligibilityMissingMandatory.length > 0 ||
+        partialOrMissingMandatory ||
+        experienceAnalysis.eligibilityMet === false
+      ) {
         mandatoryEligibilityStatus = "missing_mandatory";
-      } else if (uncertainMandatory || (structuredJd.explicitEligibility.length > 0 && experienceAnalysis.eligibilityMet === null)) {
+      } else if (
+        uncertainMandatory ||
+        mentionedOnlyMandatory ||
+        (structuredJd.explicitEligibility.length > 0 && experienceAnalysis.eligibilityMet === null)
+      ) {
         mandatoryEligibilityStatus = "unconfirmed";
       } else {
         mandatoryEligibilityStatus = "eligible";
@@ -158,13 +189,14 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
       }
     }
 
+    const recConf = recruiterQuality ? recruiterQuality.confidence : diagnostics.parseConfidence;
     const overallConfidence = Number(
       (
         (diagnostics.parseConfidence +
           (jobCompatibility ? jobCompatibility.confidence : atsReadiness.confidence) +
-          recruiterQuality.confidence) /
+          recConf) /
         3
-      ).toFixed(2)
+      ).toFixed(1)
     );
 
     const result: AtsEngineV2Result = {
@@ -187,6 +219,9 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
       writingAnalysis,
       recommendations,
       overallConfidence,
+      isConfidenceCalibrated: false,
+      confidenceBasis:
+        "Uncalibrated heuristic estimate derived from document parseability, extractable section coverage, and structured match evidence.",
       limitations,
       performance: {
         totalDurationMs: Math.max(1, Date.now() - startedAt),

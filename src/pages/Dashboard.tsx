@@ -13,6 +13,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { extractTextFromFile } from "@/lib/extractText";
 import { validateResumeFile } from "@/lib/fileValidation";
 import { AnalyzeProgress } from "@/components/AnalyzeProgress";
+import { useFeatureFlag } from "@/lib/featureFlags";
+import { invokeAtsScoreV2 } from "@/components/ats-v2/apiClient";
 import { toast } from "sonner";
 
 type RewriteLevel = "light" | "balanced" | "aggressive";
@@ -45,6 +47,30 @@ export default function Dashboard() {
   const [dragActive, setDragActive] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [appStats, setAppStats] = useState<{ total: number; interviews: number; offers: number; recent: any[] } | null>(null);
+  const v2Enabled = useFeatureFlag("ats_engine_v2");
+
+  const handleAnalyzeV2 = async () => {
+    if (!resumeText.trim()) return toast.error("Add your resume first");
+    setLastError(null);
+    setAnalyzing(true);
+    try {
+      const res = await invokeAtsScoreV2({
+        resumeText,
+        jobDescription: jobDescription.trim() || undefined,
+      });
+      if (res.errorMessage || !res.result) {
+        const msg = res.errorMessage || "ATS Engine 2.0 analysis failed";
+        setLastError(msg);
+        toast.error(msg);
+        return;
+      }
+      toast.success("ATS Engine 2.0 analysis complete!");
+      try { localStorage.removeItem("dashboard:draft"); } catch { /* ignore */ }
+      loadHistory();
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   // Persist inputs so a failed request / reload never forces the user to re-upload.
   useEffect(() => {
@@ -437,7 +463,14 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="mt-6 flex justify-end">
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          {v2Enabled && (
+            <Button onClick={handleAnalyzeV2} disabled={analyzing} size="lg" variant="outline"
+              className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 h-12 px-6 text-sm rounded-xl cursor-pointer">
+              {analyzing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
+              {jobDescription.trim() ? "Run ATS Engine 2.0" : "General Audit (v2.0)"}
+            </Button>
+          )}
           <Button onClick={handleAnalyze} disabled={analyzing} size="lg"
             className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/20 h-12 px-8 text-base rounded-xl cursor-pointer">
             {analyzing ? <><Loader2 className="h-4 w-4 mr-2 animate-spin text-slate-950" /> Tailoring...</> : <><Sparkles className="h-4 w-4 mr-2" /> Analyze & Tailor</>}

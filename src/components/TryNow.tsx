@@ -7,6 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "sonner";
 import { extractTextFromFile } from "@/lib/extractText";
 import { validateResumeFile } from "@/lib/fileValidation";
+import { runLocalAtsV2Preview } from "@/lib/atsService";
+import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { AnalyzeProgress } from "@/components/AnalyzeProgress";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -53,6 +55,7 @@ export function TryNow() {
   const [resumeText, setResumeText] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [v2Preview, setV2Preview] = useState<AtsEngineV2Result | null>(null);
   const [open, setOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [isSample, setIsSample] = useState(false);
@@ -120,11 +123,15 @@ export function TryNow() {
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("ats-score", {
-        body: { resume: resumeText, jobDescription: jd },
-      });
-      if (error) throw error;
-      setResult(data as Result);
+      const [v2Res, v1Res] = await Promise.all([
+        runLocalAtsV2Preview({ userId: "try-now-anon", resumeText, jobDescription: jd }).catch(() => null),
+        supabase.functions.invoke("ats-score", {
+          body: { resume: resumeText, jobDescription: jd },
+        }),
+      ]);
+      if (v2Res) setV2Preview(v2Res);
+      if (v1Res.error) throw v1Res.error;
+      setResult(v1Res.data as Result);
       setOpen(true);
     } catch (e: any) {
       toast.error(e?.message || "Analysis failed. Please try again.");
@@ -321,6 +328,22 @@ export function TryNow() {
                     ? "⚠️ Moderate match. Some critical keywords need integration."
                     : "❌ Low ATS match. High risk of automated rejection."}
                 </div>
+                {v2Preview && (
+                  <div className="mt-4 pt-3 border-t border-emerald-500/20 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <div className="text-[10px] text-zinc-400">V2 Compatibility</div>
+                      <div className="font-bold font-mono">{v2Preview.scores.jobCompatibility?.score ?? "—"}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-zinc-400">V2 Readiness</div>
+                      <div className="font-bold font-mono">{v2Preview.scores.atsReadiness.score}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-zinc-400">V2 Writing</div>
+                      <div className="font-bold font-mono">{v2Preview.scores.recruiterQuality?.score ?? "—"}</div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Keyword insights */}

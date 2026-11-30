@@ -30,27 +30,31 @@ export function computeAtsReadinessScore(
   integrityRatio = Math.max(0, integrityRatio);
 
   // 2. Reading order & layout compatibility (20)
-  let layoutRatio = diagnostics.readingOrderConfidence;
-  if (diagnostics.complexTablesDetected) layoutRatio -= 0.2;
-  if (diagnostics.textClippingSuspected) layoutRatio -= 0.1;
+  let layoutRatio = diagnostics.readingOrderConfidence ?? 0;
+  if (diagnostics.readingOrderConfidence !== null) {
+    if (diagnostics.complexTablesDetected) layoutRatio -= 0.2;
+    if (diagnostics.textClippingSuspected) layoutRatio -= 0.1;
+  }
   layoutRatio = Math.max(0, Math.min(1, layoutRatio));
 
   // 3. Section recognition (20)
+  const isUnreadable = diagnostics.status === "unreadable";
   const expectedCore = 3; // experience, education, skills
   const missingCount = diagnostics.missingSections.length;
-  let sectionRatio = Math.max(0, (expectedCore - missingCount) / expectedCore);
-  if (diagnostics.ambiguousHeadings.length > 0) sectionRatio = Math.max(0, sectionRatio - 0.15);
+  let sectionRatio = isUnreadable ? 0 : Math.max(0, (expectedCore - missingCount) / expectedCore);
+  if (!isUnreadable && diagnostics.ambiguousHeadings.length > 0) sectionRatio = Math.max(0, sectionRatio - 0.15);
 
   // 4. Contact extraction (15)
   const cStatus = diagnostics.contactExtractionStatus;
-  const contactRatio =
-    (cStatus.nameFound ? 0.3 : 0) +
-    (cStatus.emailFound ? 0.4 : 0) +
-    (cStatus.phoneFound ? 0.3 : 0);
+  const contactRatio = isUnreadable
+    ? 0
+    : (cStatus.nameFound ? 0.3 : 0) +
+      (cStatus.emailFound ? 0.4 : 0) +
+      (cStatus.phoneFound ? 0.3 : 0);
 
   // 5. Date extraction & consistency (15)
-  let dateRatio = diagnostics.dateFormatConsistency.consistent ? 1.0 : 0.65;
-  if (diagnostics.dateFormatConsistency.formatsDetected.length === 0 && resume.workExperience.length > 0) {
+  let dateRatio = isUnreadable ? 0 : diagnostics.dateFormatConsistency.consistent ? 1.0 : 0.65;
+  if (!isUnreadable && diagnostics.dateFormatConsistency.formatsDetected.length === 0 && resume.workExperience.length > 0) {
     dateRatio = 0.3;
   }
 

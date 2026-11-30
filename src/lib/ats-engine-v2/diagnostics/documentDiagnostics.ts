@@ -124,15 +124,20 @@ export function runDocumentDiagnostics(
   }
 
   // 4. Multi-column & Reading Order (do NOT automatically penalize every multi-column resume)
-  const multiColumnDetected = doc.pages.some((p) => p.multiColumnDetected);
-  const multiColumnInterleavingRisk = doc.pages.some((p) => p.interleavingRisk);
-  const readingOrderConfidence = isCorrupted || isImageOnlyPdf
-    ? 0
+  const isUnreadableRaw = isCorrupted || isImageOnlyPdf || hasInsufficientTextLayer || garbledGlyphRatio > 0.2;
+  const multiColumnDetected = !isUnreadableRaw && doc.pages.some((p) => p.multiColumnDetected);
+  const multiColumnInterleavingRisk = !isUnreadableRaw && doc.pages.some((p) => p.interleavingRisk);
+  const readingOrderConfidence: number | null = isUnreadableRaw
+    ? null
     : multiColumnInterleavingRisk
-      ? 0.72
+      ? 0.7
       : multiColumnDetected
         ? 0.9
-        : 0.98;
+        : 0.95;
+
+  if (isUnreadableRaw) {
+    unavailableDiagnostics.push("reading_order_check", "section_extraction_check", "date_format_check", "contact_extraction_check");
+  }
 
   if (multiColumnDetected && multiColumnInterleavingRisk) {
     issues.push({
@@ -188,8 +193,9 @@ export function runDocumentDiagnostics(
   const detectedCanonical = new Set(
     (resume?.detectedSections || []).map((s) => s.canonicalSection.toLowerCase())
   );
-  const missingSections = resume
-    ? coreSections.filter((s) => {
+  const missingSections =
+    resume && !isUnreadableRaw
+      ? coreSections.filter((s) => {
         if (s === "experience") {
           return (
             !detectedCanonical.has("experience") &&
@@ -212,7 +218,7 @@ export function runDocumentDiagnostics(
       })
     : [];
 
-  if (missingSections.length > 0 && !isImageOnlyPdf && !isCorrupted) {
+  if (missingSections.length > 0 && !isUnreadableRaw) {
     issues.push({
       code: "MISSING_CORE_SECTIONS",
       severity: "compatibility_risk",
@@ -246,7 +252,7 @@ export function runDocumentDiagnostics(
 
   // 8. Date format consistency
   const dateFormatConsistency = detectDateFormats(text);
-  if (!dateFormatConsistency.consistent && !isImageOnlyPdf && !isCorrupted) {
+  if (!dateFormatConsistency.consistent && !isUnreadableRaw) {
     issues.push({
       code: "DATE_FORMAT_INCONSISTENCY",
       severity: "compatibility_risk",
@@ -264,7 +270,7 @@ export function runDocumentDiagnostics(
   const nameFound = resume ? Boolean(resume.contact.name?.value) : text.split("\n")[0]?.trim().length > 1;
   const locationFound = resume ? Boolean(resume.contact.location?.value) : false;
 
-  if ((!emailFound || !phoneFound) && !isImageOnlyPdf && !isCorrupted) {
+  if ((!emailFound || !phoneFound) && !isUnreadableRaw) {
     const missingContact = [!emailFound ? "email" : "", !phoneFound ? "phone" : ""].filter(Boolean);
     issues.push({
       code: "CONTACT_EXTRACTION_INCOMPLETE",
@@ -298,13 +304,13 @@ export function runDocumentDiagnostics(
     );
   }
 
-  // Compute overall parse confidence & status
+  // Compute overall heuristic parse confidence & status
   let status: "ok" | "degraded" | "unreadable" = "ok";
-  let parseConfidence = 0.98;
+  let parseConfidence = 0.9;
 
-  if (isCorrupted || isImageOnlyPdf || hasInsufficientTextLayer || garbledGlyphRatio > 0.2) {
+  if (isUnreadableRaw) {
     status = "unreadable";
-    parseConfidence = isCorrupted || isImageOnlyPdf ? 0.05 : 0.25;
+    parseConfidence = isCorrupted || isImageOnlyPdf ? 0.1 : 0.2;
   } else if (
     fontEncodingIssues ||
     multiColumnInterleavingRisk ||
@@ -312,21 +318,21 @@ export function runDocumentDiagnostics(
     missingSections.length > 1
   ) {
     status = "degraded";
-    parseConfidence = Math.max(0.45, readingOrderConfidence - (fontEncodingIssues ? 0.25 : 0) - (doc.tablesDetected ? 0.1 : 0));
+    parseConfidence = 0.6;
   } else if (issues.some((i) => i.severity === "compatibility_risk")) {
-    parseConfidence = 0.85;
+    parseConfidence = 0.8;
   }
 
   return {
     status,
-    parseConfidence: Number(parseConfidence.toFixed(2)),
+    parseConfidence,
     isImageOnlyPdf,
     hasInsufficientTextLayer,
     isCorrupted,
     cidGlyphCount,
     garbledGlyphRatio: Number(garbledGlyphRatio.toFixed(4)),
     fontEncodingIssues,
-    readingOrderConfidence: Number(readingOrderConfidence.toFixed(2)),
+    readingOrderConfidence,
     multiColumnDetected,
     multiColumnInterleavingRisk,
     complexTablesDetected: doc.tablesDetected,

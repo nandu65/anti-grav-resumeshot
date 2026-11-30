@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
+import { compareResumeVersionsV2, type V2VersionComparison } from "@/lib/atsService";
 import { toast } from "@/hooks/use-toast";
 
 interface AtsResult {
@@ -40,6 +41,7 @@ const newRow = (n: number): Row => ({
 export default function AtsCompareTool() {
   const [jd, setJd] = useState("");
   const [rows, setRows] = useState<Row[]>([newRow(1), newRow(2)]);
+  const [v2Compare, setV2Compare] = useState<V2VersionComparison | null>(null);
 
   const update = (id: string, patch: Partial<Row>) =>
     setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -48,6 +50,14 @@ export default function AtsCompareTool() {
     if (!jd.trim()) return toast({ title: "Paste a job description first", variant: "destructive" });
     const targets = rows.filter((r) => r.resume.trim());
     if (targets.length < 2) return toast({ title: "Add at least 2 resumes to compare", variant: "destructive" });
+
+    // Compute unified Engine 2.0 comparison for the first two competing resume versions
+    try {
+      const cmp = await compareResumeVersionsV2(targets[0].resume, targets[1].resume, jd);
+      setV2Compare(cmp);
+    } catch {
+      setV2Compare(null);
+    }
 
     await Promise.all(
       targets.map(async (row) => {
@@ -149,6 +159,51 @@ export default function AtsCompareTool() {
             <Sparkles className="h-4 w-4 mr-1" /> Score & compare
           </Button>
         </div>
+
+        {v2Compare && (
+          <div className="mb-6 rounded-2xl border border-border bg-card p-6 shadow-card space-y-4" data-testid="v2-compare-summary">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold">
+                ATS Engine {v2Compare.engineVersion} Three-Score Comparison (Config v{v2Compare.scoringConfigVersion})
+              </h2>
+              <span className="text-xs font-mono text-muted-foreground">
+                Same JD & Scoring Config Guaranteed
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="rounded-xl border border-border p-3.5">
+                <div className="text-muted-foreground">Job Compatibility Delta</div>
+                <div className="text-xl font-bold mt-1 font-mono">
+                  {v2Compare.versionA.scores.jobCompatibility?.score ?? "—"} → {v2Compare.versionB.scores.jobCompatibility?.score ?? "—"}
+                  {v2Compare.deltas.jobCompatibility !== null && ` (${v2Compare.deltas.jobCompatibility >= 0 ? "+" : ""}${v2Compare.deltas.jobCompatibility})`}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border p-3.5">
+                <div className="text-muted-foreground">ATS Readiness Delta</div>
+                <div className="text-xl font-bold mt-1 font-mono">
+                  {v2Compare.versionA.scores.atsReadiness.score} → {v2Compare.versionB.scores.atsReadiness.score} ({v2Compare.deltas.atsReadiness >= 0 ? "+" : ""}{v2Compare.deltas.atsReadiness})
+                </div>
+              </div>
+              <div className="rounded-xl border border-border p-3.5">
+                <div className="text-muted-foreground">Recruiter Quality Delta</div>
+                <div className="text-xl font-bold mt-1 font-mono">
+                  {v2Compare.versionA.scores.recruiterQuality?.score ?? "—"} → {v2Compare.versionB.scores.recruiterQuality?.score ?? "—"}
+                  {v2Compare.deltas.recruiterQuality !== null && ` (${v2Compare.deltas.recruiterQuality >= 0 ? "+" : ""}${v2Compare.deltas.recruiterQuality})`}
+                </div>
+              </div>
+            </div>
+            {v2Compare.changedRequirements.length > 0 && (
+              <div className="text-xs space-y-1">
+                <div className="font-semibold text-foreground">Requirement Match Changes:</div>
+                <ul className="space-y-1 text-muted-foreground">
+                  {v2Compare.changedRequirements.slice(0, 6).map((c, idx) => (
+                    <li key={idx}>• {c.requirement}: {c.beforeClass.replace(/_/g, " ")} → <strong className="text-foreground">{c.afterClass.replace(/_/g, " ")}</strong></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {scored.length >= 2 && (
           <div className="rounded-2xl border border-primary/30 bg-gradient-card p-6 shadow-glow">

@@ -79,8 +79,11 @@ function SingleScoreCard({
             {icon}
             <span>{title}</span>
           </div>
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-border bg-muted/60 text-muted-foreground">
-            {confidencePct}% confidence
+          <span
+            className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-border bg-muted/60 text-muted-foreground"
+            title="Uncalibrated heuristic confidence estimate"
+          >
+            Est. {confidencePct}% conf.
           </span>
         </div>
 
@@ -211,13 +214,15 @@ export function ThreeScoreCards({ result, onAddJd, onSelectTab }: ThreeScoreCard
           subtitle="Clarity, achievement outcomes, action verbs, consistency & level fit."
           icon={<Sparkles className="h-4 w-4 text-sky-500" />}
           scoreObj={result.scores.recruiterQuality}
+          unavailableLabel="Unavailable"
+          unavailableDetail="Document text could not be parsed reliably; writing quality cannot be evaluated without readable bullets."
           onNavigateTab={() => onSelectTab("writing-quality")}
           actionLabel="Writing feedback"
         />
       </div>
 
       <p className="text-[11px] text-muted-foreground">
-        Scores measure structured alignment, parseability, and writing quality in ATS Engine {result.engineVersion}. They are not proprietary employer ATS scores or interview probability guarantees.
+        Scores measure structured alignment, parseability, and writing quality in ATS Engine {result.engineVersion}. Confidence percentages are uncalibrated heuristic estimates, and scores are not proprietary employer ATS scores or interview probabilities.
       </p>
     </section>
   );

@@ -33,10 +33,14 @@ export interface EdgeDbClient {
   from(table: string): {
     select(cols: string): {
       eq(col: string, val: unknown): {
+        eq?(col2: string, val2: unknown): {
+          maybeSingle(): Promise<{ data: Record<string, unknown> | null; error: unknown }>;
+        };
         maybeSingle(): Promise<{ data: Record<string, unknown> | null; error: unknown }>;
       };
     };
     insert(row: Record<string, unknown>): Promise<{ error: unknown }>;
+    upsert?(row: Record<string, unknown>, opts?: { onConflict?: string }): Promise<{ error: unknown }>;
   };
   rpc(
     fn: string,
@@ -138,13 +142,25 @@ export async function handleAtsScoreV2Request(
       );
     }
 
-    // 3. Idempotent user-isolated cache check BEFORE consuming scan credit
+    // 3. Idempotent cache check BEFORE consuming scan credit (memory + durable DB idempotency)
     const activeCache = deps.cache ?? serverCache;
     const fingerprint = hasBuilder ? JSON.stringify(body.builderData) : resumeStr;
     const cacheKey = activeCache.buildKey(userId, fingerprint, jobDescription);
     const cachedResult = activeCache.get(cacheKey, userId);
     if (cachedResult) {
       return jsonResponse(cachedResult, 200);
+    }
+
+    const dbCacheQuery = adminClient.from("ats_idempotency_cache").select("v2_result, expires_at").eq("user_id", userId);
+    if (typeof dbCacheQuery.eq === "function" && body.forceReanalysis !== true) {
+      const { data: durableHit } = await dbCacheQuery.eq("idempotency_key", cacheKey).maybeSingle();
+      if (durableHit?.v2_result && typeof durableHit.v2_result === "object") {
+        const stored = durableHit.v2_result as Record<string, unknown>;
+        const perf = (stored.performance && typeof stored.performance === "object"
+          ? stored.performance
+          : {}) as Record<string, unknown>;
+        return jsonResponse({ ...stored, performance: { ...perf, cacheHit: true } }, 200);
+      }
     }
 
     // 4. Atomic monthly scan quota check & consumption
@@ -186,24 +202,46 @@ export async function handleAtsScoreV2Request(
       cache: activeCache,
     });
 
-    // 7. Persist analysis history with engine_version & v2_scores (non-blocking on optional test clients)
-    await adminClient
-      .from("optimizations")
-      .insert({
-        user_id: userId,
-        ats_score: result.scores.jobCompatibility?.score ?? result.scores.atsReadiness.score,
-        engine_version: result.engineVersion,
-        v2_scores: {
-          scoringConfigVersion: SCORING_CONFIG_VERSION,
-          analysisMode: result.analysisMode,
-          mandatoryEligibilityStatus: result.mandatoryEligibilityStatus,
-          jobCompatibility: result.scores.jobCompatibility?.score ?? null,
-          atsReadiness: result.scores.atsReadiness.score,
-          recruiterQuality: result.scores.recruiterQuality.score,
-        },
-        job_description: jobDescription || null,
-      })
-      .catch(() => null);
+    // 7. Persist full immutable V2 result + summary to optimizations & durable idempotency table
+    if (body.persist !== false) {
+      await adminClient
+        .from("optimizations")
+        .insert({
+          user_id: userId,
+          ats_score: result.scores.jobCompatibility?.score ?? result.scores.atsReadiness.score,
+          recruiter_score: result.scores.recruiterQuality?.score ?? null,
+          engine_version: result.engineVersion,
+          scoring_config_version: SCORING_CONFIG_VERSION,
+          idempotency_key: cacheKey,
+          v2_scores: {
+            scoringConfigVersion: SCORING_CONFIG_VERSION,
+            analysisMode: result.analysisMode,
+            mandatoryEligibilityStatus: result.mandatoryEligibilityStatus,
+            jobCompatibility: result.scores.jobCompatibility?.score ?? null,
+            atsReadiness: result.scores.atsReadiness.score,
+            recruiterQuality: result.scores.recruiterQuality?.score ?? null,
+          },
+          v2_result: result,
+          job_description: jobDescription || null,
+        })
+        .catch(() => null);
+    }
+
+    const idempTable = adminClient.from("ats_idempotency_cache");
+    if (typeof idempTable.upsert === "function") {
+      await idempTable
+        .upsert(
+          {
+            user_id: userId,
+            idempotency_key: cacheKey,
+            engine_version: result.engineVersion,
+            scoring_config_version: SCORING_CONFIG_VERSION,
+            v2_result: result,
+          },
+          { onConflict: "user_id,idempotency_key" }
+        )
+        .catch(() => null);
+    }
 
     return jsonResponse(result, 200);
   } catch (err) {

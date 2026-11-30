@@ -18,16 +18,9 @@ export function computeRecruiterQualityScore(
   writing: WritingAnalysis,
   experience: ExperienceAnalysis,
   diagnostics: DocumentDiagnostics
-): IndependentScore {
+): IndependentScore | null {
   if (diagnostics.status === "unreadable") {
-    return {
-      score: 0,
-      configVersion: SCORING_CONFIG_VERSION,
-      confidence: 0,
-      unavailableReason: "Document unreadable; recruiter writing quality cannot be evaluated.",
-      subcomponents: [],
-      limitations: ["Document text layer is missing or corrupted."],
-    };
+    return null;
   }
 
   // 1. Achievement quality (30 pts): target ~50% bullets having quantified OR qualitative outcomes

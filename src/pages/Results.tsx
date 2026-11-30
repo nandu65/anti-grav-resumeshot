@@ -16,7 +16,7 @@ import { downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFrom
 import { useFeatureFlag } from "@/lib/featureFlags";
 import { invokeAtsScoreV2 } from "@/components/ats-v2/apiClient";
 import type { AnalysisStatus } from "@/components/ats-v2/types";
-import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
+import { AtsEngineV2ResultSchema, type AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { toast } from "sonner";
 
 const AtsResultsDashboardV2 = lazy(() =>
@@ -49,7 +49,9 @@ interface Optimization {
   resume_text: string | null;
   job_description: string | null;
   engine_version?: string | null;
+  scoring_config_version?: string | null;
   v2_scores?: Record<string, unknown> | null;
+  v2_result?: unknown;
   created_at: string;
 }
 
@@ -109,7 +111,17 @@ export default function Results() {
     supabase.from("optimizations").select("*").eq("id", id).maybeSingle()
       .then(({ data, error }) => {
         if (error) toast.error(error.message);
-        setOpt(data as any);
+        const row = data as any;
+        setOpt(row);
+        // Rehydrate stored immutable V2 snapshot without re-running analysis or consuming credits
+        if (row?.engine_version === "2.0.0" && row?.v2_result) {
+          const parsed = AtsEngineV2ResultSchema.safeParse(row.v2_result);
+          if (parsed.success) {
+            setV2Result(parsed.data);
+            setV2Status(parsed.data.documentDiagnostics.status === "unreadable" ? "unreadable_document" : "success");
+            setShowV2(true);
+          }
+        }
         setLoading(false);
       });
     supabase.auth.getUser().then(({ data }) => {

@@ -6,6 +6,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  buildV2KeywordMapping,
+  runLocalAtsV2Preview,
+  type V2KeywordMappingRow,
+} from "@/lib/atsService";
 import { toast } from "@/hooks/use-toast";
 
 interface AtsResult {
@@ -62,6 +67,7 @@ export default function KeywordDensityTool() {
   const [resume, setResume] = useState("");
   const [jd, setJd] = useState("");
   const [result, setResult] = useState<AtsResult | null>(null);
+  const [v2Mapping, setV2Mapping] = useState<V2KeywordMappingRow[] | null>(null);
   const [previousScore, setPreviousScore] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -78,6 +84,13 @@ export default function KeywordDensityTool() {
     setPreviousScore(baseline);
 
     try {
+      const v2Res = await runLocalAtsV2Preview({
+        userId: "keyword-density-tool",
+        resumeText: resume,
+        jobDescription: jd,
+      });
+      setV2Mapping(buildV2KeywordMapping(v2Res));
+
       const { data, error } = await supabase.functions.invoke("ats-score", {
         body: { resume, jobDescription: jd },
       });
@@ -360,6 +373,43 @@ export default function KeywordDensityTool() {
                     </div>
                   );
                 })()}
+              </div>
+            )}
+            {v2Mapping && v2Mapping.length > 0 && (
+              <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card space-y-3" data-testid="v2-keyword-mapping">
+                <div>
+                  <h3 className="font-display font-semibold text-base">
+                    ATS Engine 2.0 Semantic vs Literal Keyword Mapping ({v2Mapping.length})
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Literal frequency is kept separate from synonym/contextual requirement matching.
+                  </p>
+                </div>
+                <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
+                  {v2Mapping.map((row, idx) => (
+                    <div key={idx} className="p-3 bg-background/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <div className="space-y-0.5">
+                        <div className="font-medium text-foreground">{row.requirementText}</div>
+                        <div className="text-[11px] text-muted-foreground">
+                          Canonical: {row.canonicalTerms.join(", ")} · Sections: {row.sections.length ? row.sections.join(", ") : "None"}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-muted">
+                          {row.literalOccurrences} literal hit(s)
+                        </span>
+                        <span className="text-[11px] px-2 py-0.5 rounded border border-border capitalize">
+                          {row.classification.replace(/_/g, " ")}
+                        </span>
+                        {row.stuffingRisk && (
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                            Mentioned without experience
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </>

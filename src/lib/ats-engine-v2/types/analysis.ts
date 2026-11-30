@@ -180,7 +180,7 @@ export const AtsEngineV2ResultSchema = z.object({
   scores: z.object({
     jobCompatibility: IndependentScoreSchema.nullable(),
     atsReadiness: IndependentScoreSchema,
-    recruiterQuality: IndependentScoreSchema,
+    recruiterQuality: IndependentScoreSchema.nullable(),
   }),
   missingMandatoryRequirements: z.array(RequirementMatchSchema),
   requirementMatches: z.array(RequirementMatchSchema),
@@ -191,6 +191,8 @@ export const AtsEngineV2ResultSchema = z.object({
   writingAnalysis: WritingAnalysisSchema,
   recommendations: z.array(PrioritizedRecommendationSchema),
   overallConfidence: z.number().min(0).max(1),
+  isConfidenceCalibrated: z.boolean().default(false),
+  confidenceBasis: z.string().optional(),
   limitations: z.array(z.string()),
   performance: z.object({
     totalDurationMs: z.number().nonnegative(),

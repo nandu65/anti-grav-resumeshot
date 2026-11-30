@@ -10,9 +10,11 @@ interface MockDbState {
   scansRemaining: Record<string, number>;
   consumeCalls: string[];
   insertedOptimizations: Record<string, unknown>[];
+  durableCache?: Record<string, Record<string, unknown>>;
 }
 
 function createMockDeps(state: MockDbState, cache = new UserIsolatedAnalysisCache()) {
+  const durable = state.durableCache ?? {};
   const makeClient = (userId: string | null): EdgeDbClient => ({
     auth: {
       async getUser() {
@@ -26,6 +28,17 @@ function createMockDeps(state: MockDbState, cache = new UserIsolatedAnalysisCach
           return {
             eq(_col: string, val: unknown) {
               return {
+                eq(_col2: string, val2: unknown) {
+                  return {
+                    async maybeSingle() {
+                      if (table === "ats_idempotency_cache") {
+                        const row = durable[`${String(val)}::${String(val2)}`];
+                        return { data: row ?? null, error: null };
+                      }
+                      return { data: null, error: null };
+                    },
+                  };
+                },
                 async maybeSingle() {
                   if (table === "feature_flags" && val === "ats_engine_v2") {
                     return {
@@ -49,6 +62,12 @@ function createMockDeps(state: MockDbState, cache = new UserIsolatedAnalysisCach
         },
         async insert(row: Record<string, unknown>) {
           if (table === "optimizations") state.insertedOptimizations.push(row);
+          return { error: null };
+        },
+        async upsert(row: Record<string, unknown>) {
+          if (table === "ats_idempotency_cache") {
+            durable[`${String(row.user_id)}::${String(row.idempotency_key)}`] = row;
+          }
           return { error: null };
         },
       };
@@ -201,4 +220,40 @@ Deno.test("ats-score-v2: returns authoritative V2 scores, ignores client-sent sc
   });
   const res2Over = await handleAtsScoreV2Request(req2Over, deps);
   assertEquals(res2Over.status, 402);
+});
+
+Deno.test("ats-score-v2: durable DB idempotency survives cold-start / new instance without burning scan credits", async () => {
+  const durableCache: Record<string, Record<string, unknown>> = {};
+  const state: MockDbState = {
+    flagEnabled: true, rolloutPercent: 100, allowedPlans: ["free"], userPlan: "free",
+    scansRemaining: { u1: 1 }, consumeCalls: [], insertedOptimizations: [], durableCache,
+  };
+
+  // Cold instance 1
+  const res1 = await handleAtsScoreV2Request(
+    new Request("http://localhost/ats-score-v2", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-u1", "Content-Type": "application/json" },
+      body: JSON.stringify({ resume: SAMPLE_RESUME, jobDescription: SAMPLE_JD }),
+    }),
+    createMockDeps(state, new UserIsolatedAnalysisCache())
+  );
+  assertEquals(res1.status, 200);
+  assertEquals(state.consumeCalls.length, 1);
+  assertExists(state.insertedOptimizations[0].v2_result);
+  assertEquals(state.insertedOptimizations[0].scoring_config_version, "2.0.0");
+
+  // Cold instance 2 (empty in-memory cache) hits durableCache & consumes 0 credits
+  const res2 = await handleAtsScoreV2Request(
+    new Request("http://localhost/ats-score-v2", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-u1", "Content-Type": "application/json" },
+      body: JSON.stringify({ resume: SAMPLE_RESUME, jobDescription: SAMPLE_JD }),
+    }),
+    createMockDeps(state, new UserIsolatedAnalysisCache())
+  );
+  assertEquals(res2.status, 200);
+  const body2 = await res2.json();
+  assertEquals(body2.performance.cacheHit, true);
+  assertEquals(state.consumeCalls.length, 1);
 });

@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Sparkles, Plus, Minus, Copy, Paintbrush, Trash2, Download, FileText, Wand2, FileEdit, Upload, FilePlus2, MousePointer2, ArrowDown, Link2, Wand, CheckCircle2, ArrowLeft, Type, TypeIcon, SpellCheck, Undo2, Redo2, Settings2, Palette, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Share2, Printer, Eye, Target, Bold, Italic, List, ListOrdered, Link as LinkIcon, Underline, Cloud, CloudOff, Award, GripVertical, Camera, Image as ImageIcon, Crop } from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, Sparkles, Plus, Minus, Copy, Paintbrush, Trash2, Download, FileText, Wand2, FileEdit, Upload, FilePlus2, MousePointer2, ArrowDown, Link2, Wand, CheckCircle2, ArrowLeft, Type, TypeIcon, SpellCheck, Undo2, Redo2, Settings2, Palette, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Share2, Printer, Eye, Target, Bold, Italic, List, ListOrdered, Link as LinkIcon, Underline, Cloud, CloudOff, Award, GripVertical, Camera, Image as ImageIcon, Crop, ShieldCheck } from "lucide-react";
+import { runLocalAtsV2Preview } from "@/lib/atsService";
+import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
+
+const AtsResultsDashboardV2 = lazy(() =>
+  import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
+);
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 import { applyFormatToSelection, copyFormatFromSelection, pasteFormatToSelection, describeFormat, TextFormat } from "@/lib/richFormat";
 import { History } from "lucide-react";
@@ -75,6 +81,25 @@ export default function ResumeBuilder() {
   });
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [showTargetJdDrawer, setShowTargetJdDrawer] = useState(false);
+  const [showV2Modal, setShowV2Modal] = useState(false);
+  const [v2BuilderResult, setV2BuilderResult] = useState<AtsEngineV2Result | null>(null);
+  const [v2BuilderLoading, setV2BuilderLoading] = useState(false);
+
+  const runBuilderV2Check = async () => {
+    if (!resumeData) return;
+    setShowV2Modal(true);
+    setV2BuilderLoading(true);
+    try {
+      const res = await runLocalAtsV2Preview({
+        userId: "builder-local-check",
+        builderData: resumeData as unknown as Record<string, unknown>,
+        jobDescription: targetJd?.trim() || undefined,
+      });
+      setV2BuilderResult(res);
+    } finally {
+      setV2BuilderLoading(false);
+    }
+  };
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<"ai" | "verbatim">("ai");
   const [starter, setStarter] = useState<"choose" | "scratch" | "uploaded">(() => {
@@ -1508,6 +1533,18 @@ export default function ResumeBuilder() {
                 >
                   <Palette className="h-3.5 w-3.5 text-emerald-400" />
                   <span className="hidden sm:inline">Templates</span>
+                </Button>
+
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={runBuilderV2Check}
+                  disabled={!resumeData}
+                  className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-emerald-500/30 text-xs transition-all shadow-sm"
+                  title="Run lightweight ATS Engine 2.0 quality check (0 scan credits)"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  <span className="hidden sm:inline">ATS 2.0 Check</span>
                 </Button>
 
                 <Button 
@@ -3622,6 +3659,29 @@ export default function ResumeBuilder() {
         summaryDiff={pendingSummaryDiff}
         onApplyChanges={handleApplyTailorDiff}
       />
+
+      {/* LIGHTWEIGHT LOCAL ATS ENGINE 2.0 QUALITY CHECK MODAL (0 SCAN CREDITS) */}
+      <Dialog open={showV2Modal} onOpenChange={setShowV2Modal}>
+        <DialogContent className="max-w-5xl max-h-[88vh] overflow-y-auto bg-background border-border">
+          <DialogHeader>
+            <DialogTitle>Working Resume — ATS Engine 2.0 Quality Check</DialogTitle>
+            <DialogDescription>
+              Lightweight local check (0 paid scan credits consumed). Your working resume is not modified automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <Suspense fallback={<div className="p-8 text-center text-xs text-muted-foreground">Loading ATS Engine 2.0...</div>}>
+            <AtsResultsDashboardV2
+              result={v2BuilderResult}
+              status={v2BuilderLoading ? "analyzing" : "success"}
+              statusDetail="Evaluating structured builder resume..."
+              onAddJd={() => {
+                setShowV2Modal(false);
+                setShowTargetJdDrawer(true);
+              }}
+            />
+          </Suspense>
+        </DialogContent>
+      </Dialog>
     </div>
     </DragDropContext>
   );

@@ -202,7 +202,11 @@ export function parseTextOrBuilderInput(
     },
   ];
   const { duplicateLines } = detectDuplicatesAndHeaders(pages);
-  const tablesDetected = /\|.+\|/.test(normalized) || /\t.+\t/.test(normalized);
+  // Only flag actual Markdown tables (header separator |---|) or multi-line TSV grids (3+ lines with 2+ tabs),
+  // NEVER single-line pipe-separated headings or contact headers.
+  const hasMarkdownTable = /(?:^|\n)\|[^\n]+\|\s*\n\|[\s:|-]+\|/.test(normalized);
+  const tabGridLines = normalized.split("\n").filter((l) => (l.match(/\t/g) || []).length >= 2).length;
+  const tablesDetected = hasMarkdownTable || tabGridLines >= 3;
   return {
     rawText: normalized,
     pages,

@@ -113,6 +113,8 @@ export function AtsResultsDashboardV2({
   const targetRole = result.structuredJd?.title?.value || (isGeneral ? "General Resume Audit" : "Target Role");
   const targetCompany = result.structuredJd?.company?.value;
 
+  const overallConfPct = Math.round(result.overallConfidence * 100);
+
   const handleInspectEvidence = (match: RequirementMatch) => {
     setSelectedMatchId(match.requirementId);
     setActiveTab("skills");
@@ -130,8 +132,8 @@ export function AtsResultsDashboardV2({
             <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
               {isGeneral ? "General Audit Mode" : "JD-Targeted Mode"}
             </span>
-            <span className="text-[11px] font-mono text-muted-foreground">
-              {Math.round(result.overallConfidence * 100)}% overall confidence · {result.performance.totalDurationMs}ms
+            <span className="text-[11px] font-mono text-muted-foreground" title={result.confidenceBasis || "Uncalibrated heuristic estimate"}>
+              Est. {overallConfPct}% conf. (uncalibrated) · {result.performance.totalDurationMs}ms
               {result.performance.cacheHit ? " · Cached" : ""}
             </span>
           </div>
@@ -249,13 +251,13 @@ export function AtsResultsDashboardV2({
 
         {safeTab === "writing-quality" && (
           <div role="tabpanel">
-            <WritingQualityPanel result={result} />
+            <WritingQualityPanel key={result.analysisId} result={result} />
           </div>
         )}
 
         {safeTab === "recommendations" && (
           <div role="tabpanel">
-            <RecommendationsAndComparePanel result={result} />
+            <RecommendationsAndComparePanel key={result.analysisId} result={result} />
           </div>
         )}
       </Suspense>

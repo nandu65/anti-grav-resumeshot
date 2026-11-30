@@ -2,14 +2,17 @@ import type { CanonicalResume } from "../types/canonical.ts";
 import type { BulletFeedback, WritingAnalysis } from "../types/analysis.ts";
 
 const STRONG_ACTION_VERBS = new Set([
-  "accelerated", "achieved", "architected", "automated", "built", "championed",
-  "consolidated", "created", "cut", "delivered", "designed", "developed", "devised",
-  "directed", "doubled", "drove", "engineered", "established", "exceeded", "executed",
-  "expanded", "formulated", "generated", "grew", "headed", "implemented", "improved",
-  "increased", "initiated", "launched", "led", "managed", "mentored", "modernized",
-  "negotiated", "optimized", "optimised", "orchestrated", "owned", "pioneered",
-  "produced", "reduced", "reengineered", "resolved", "revamped", "saved", "scaled",
-  "shipped", "spearheaded", "streamlined", "transformed", "tripled", "unified",
+  "accelerated", "achieved", "analyzed", "analysed", "architected", "audited", "automated",
+  "built", "championed", "configured", "consolidated", "coordinated", "created", "cut",
+  "delivered", "deployed", "designed", "developed", "devised", "diagnosed", "directed",
+  "doubled", "drafted", "drove", "engineered", "established", "evaluated", "exceeded",
+  "executed", "expanded", "formulated", "generated", "grew", "headed", "implemented",
+  "improved", "increased", "initiated", "integrated", "launched", "led", "maintained",
+  "managed", "mentored", "migrated", "modernized", "negotiated", "optimized", "optimised",
+  "orchestrated", "owned", "pioneered", "prevented", "produced", "published", "reconciled",
+  "reduced", "reengineered", "refactored", "resolved", "revamped", "saved", "scaled",
+  "shipped", "spearheaded", "standardized", "standardised", "streamlined", "supervised",
+  "transformed", "tripled", "unified",
 ]);
 
 const WEAK_OPENERS = /^(responsible\s+for|duties\s+included|helped\s+(?:with|to)|assisted\s+(?:with|in)|worked\s+on|tasked\s+with|handled|involved\s+in)\b/i;
@@ -20,7 +23,7 @@ const BUZZWORDS = [
   "passionate", "dynamic", "self-starter", "best-of-breed", "paradigm shift",
 ];
 
-const QUALITATIVE_OUTCOME_RE = /\b(adopted\s+by|approved\s+by|promoted|selected\s+for|recognized|awarded|zero\s+defects|compliant|audit-ready|published|patented|launched\s+across|standardized|unblocked|resolved\s+critical|eliminated\s+bottleneck)\b/i;
+const QUALITATIVE_OUTCOME_RE = /\b(adopted\s+by|approved\s+by|promoted|selected\s+for|recognized|awarded|zero\s+downtime|zero\s+defects|compliant|audit-ready|published|patented|launched\s+across|standardized|standardised|streamlined|unblocked|resolved\s+critical|eliminated\s+(?:bottleneck|downtime|errors?|risk)|risk\s+reduction|mitigated\s+risk|99\.\d+%\s+uptime|sla)\b/i;
 
 function detectMetrics(bullet: string): BulletFeedback["detectedMetrics"] {
   const metrics: BulletFeedback["detectedMetrics"] = [];
@@ -30,13 +33,18 @@ function detectMetrics(bullet: string): BulletFeedback["detectedMetrics"] {
   };
 
   // International currencies including INR (₹, Rs., INR, Lakhs, Crores), USD ($), EUR (€), GBP (£)
-  push("currency", /(?:₹|INR|Rs\.?|\$|USD|EUR|€|£|GBP)\s?\d[\d,.]*(?:\s*(?:k|m|b|lakh|lakhs|cr|crore|crores|million|billion))?/i);
-  push("percentage", /\b\d+(?:\.\d+)?\s*(?:%|percent)\b/i);
-  push("time_saved", /\b(?:saved|reduced\s+(?:time|latency|turnaround)|cut\s+time\s+by)\s+.*?\b\d+\s*(?:hours?|hrs?|days?|weeks?|minutes?|mins?|seconds?|ms|%)/i);
+  push("currency", /(?:₹|INR|Rs\.?|\$|USD|EUR|€|£|GBP)\s?\d[\d,.]*(?:\s*(?:k|m|b|t|lakh|lakhs|cr|crore|crores|million|billion))?/i);
+  // Percentages & decimal ratios without trailing \b bug on '%'
+  push("percentage", /(?<!\w)\d+(?:\.\d+)?\s*(?:%|percent)(?!\w)/i);
+  // Time saved & performance improvements
+  push("time_saved", /\b(?:saved|cutting|cut|reduced|improved|faster|speedup)\b.*?\b(?:\d+(?:\.\d+)?\s*(?:hours?|hrs?|days?|weeks?|minutes?|mins?|seconds?|ms|%|percent|x)|by\s+\d+(?:\.\d+)?%?)/i);
   push("cost_reduction", /\b(?:saved|reduced\s+costs?|cut\s+expenses?|cost\s+reduction)\b/i);
-  push("team_size", /\b(?:team\s+of|led|managed|mentored|supervised)\s+\d+\s+(?:engineers?|analysts?|employees?|members?|people|interns?|associates?|reps?)\b/i);
-  push("transaction_count", /\b\d[\d,.]*\+?\s*(?:transactions?|requests?|tickets?|orders?|clients?|customers?|users?|accounts?|records?|deployments?)\b/i);
-  push("volume", /\b\d[\d,.]*\s*(?:x|times)\b/i);
+  // Team sizes (numeric or spelled out)
+  push("team_size", /\b(?:team\s+of|led|managed|mentored|supervised)\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve)\+?\s+(?:engineers?|analysts?|employees?|members?|people|staff|interns?|associates?|reps?|developers?)\b/i);
+  // Transaction/scale volumes including 2M+, 500K+, 1.5B, 200+
+  push("transaction_count", /(?<!\w)\d[\d,.]*\s*(?:k|m|b|million|billion|thousand)?\+?\s*(?:transactions?|requests?|events?|tickets?|orders?|clients?|customers?|users?|accounts?|records?|deployments?|pages?|appointments?)\b/i);
+  push("volume", /(?<!\w)\d+(?:\.\d+)?\s*(?:x|times|k|m|b)\+?(?!\w)/i);
+  push("process_improvement", /\b(?:automated|streamlined|standardized|standardised|zero\s+downtime|zero\s+defects|latency|throughput)\b/i);
 
   if (metrics.length === 0 && QUALITATIVE_OUTCOME_RE.test(bullet)) {
     const m = bullet.match(QUALITATIVE_OUTCOME_RE);

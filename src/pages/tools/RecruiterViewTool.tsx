@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Play, RotateCcw, Timer, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Eye, Play, RotateCcw, Timer, AlertTriangle, CheckCircle2, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Navbar } from "@/components/Navbar";
+import {
+  buildV2RecruiterSummary,
+  runLocalAtsV2Preview,
+  type V2RecruiterSummary,
+} from "@/lib/atsService";
 
 // Simulates a recruiter's 6-second F-pattern skim: top-left dwells heavily,
 // second line moderately, then a vertical scan down the left rail.
@@ -54,7 +59,21 @@ export default function RecruiterViewTool() {
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [v2Summary, setV2Summary] = useState<V2RecruiterSummary | null>(null);
   const startedRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!resume.trim() || resume.trim().length < 20) {
+      setV2Summary(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      runLocalAtsV2Preview({ userId: "recruiter-view", resumeText: resume })
+        .then((res) => setV2Summary(buildV2RecruiterSummary(res)))
+        .catch(() => setV2Summary(null));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [resume]);
 
   const lines = useMemo(() => resume.split(/\n/), [resume]);
 
@@ -228,6 +247,41 @@ export default function RecruiterViewTool() {
                 )) : <li className="text-muted-foreground">Nothing critical is buried. Nice.</li>}
               </ul>
             </div>
+          </div>
+        )}
+
+        {v2Summary && (
+          <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card space-y-4" data-testid="v2-recruiter-summary">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-display font-semibold text-base">
+                <Briefcase className="h-4 w-4 text-primary" /> ATS Engine 2.0 Recruiter Quality Summary
+              </div>
+              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                Score C: {v2Summary.recruiterQualityScore !== null ? `${v2Summary.recruiterQualityScore}/100` : "Unavailable"}
+              </span>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-3 text-xs">
+              <div className="rounded-xl border border-border p-3">
+                <div className="text-muted-foreground">Inferred Career Level</div>
+                <div className="font-semibold text-sm capitalize mt-0.5">{v2Summary.careerLevel}</div>
+              </div>
+              <div className="rounded-xl border border-border p-3">
+                <div className="text-muted-foreground">Verified Work Experience</div>
+                <div className="font-semibold text-sm mt-0.5">{Math.round(v2Summary.totalExperienceMonths / 12 * 10) / 10} yrs ({v2Summary.totalExperienceMonths} mos)</div>
+              </div>
+              <div className="rounded-xl border border-border p-3">
+                <div className="text-muted-foreground">Presentation & Clarity</div>
+                <div className="font-medium mt-0.5">{v2Summary.clarityFindings.join(" ")}</div>
+              </div>
+            </div>
+            {v2Summary.potentialConcerns.length > 0 && (
+              <div className="text-xs text-amber-600 dark:text-amber-300">
+                Potential concerns: {v2Summary.potentialConcerns.join(" · ")}
+              </div>
+            )}
+            <p className="text-[11px] text-muted-foreground">
+              Structured presentation assessment only — does not predict actual recruiter decisions or guarantee interviews.
+            </p>
           </div>
         )}
       </div>
