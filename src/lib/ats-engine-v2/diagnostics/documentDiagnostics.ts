@@ -76,7 +76,7 @@ export function runDocumentDiagnostics(
 
   // 2. Image-only PDF & Insufficient text layer
   const isImageOnlyPdf = isPdf && !isCorrupted && doc.pageCount > 0 && doc.charCount < 35;
-  const hasInsufficientTextLayer = !isCorrupted && doc.wordCount < 40;
+  const hasInsufficientTextLayer = !isCorrupted && doc.wordCount < 15;
   const textInImagesSuspected = isImageOnlyPdf || (isPdf && doc.pageCount > 0 && doc.wordCount / doc.pageCount < 45);
 
   if (isImageOnlyPdf) {
@@ -104,6 +104,7 @@ export function runDocumentDiagnostics(
   // 3. CID & garbled glyphs
   const cidMatches = text.match(CID_PATTERN) || [];
   const replacementMatches = text.match(REPLACEMENT_CHAR_PATTERN) || [];
+  // eslint-disable-next-line no-control-regex
   const controlChars = (text.match(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g) || []).length;
   const cidGlyphCount = cidMatches.length;
   const garbledCount = cidGlyphCount * 6 + replacementMatches.length + controlChars;

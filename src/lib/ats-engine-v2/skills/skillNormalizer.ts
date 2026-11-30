@@ -44,7 +44,7 @@ export function escapeRegex(str: string): string {
 export function buildBoundedSkillRegex(term: string, caseSensitive = false): RegExp {
   const escaped = escapeRegex(term.trim());
   const flags = caseSensitive ? "g" : "gi";
-  return new RegExp(`(?<![\\w.+#])${escaped}(?![\\w.+#])`, flags);
+  return new RegExp(`(?<![\\w+#]|\\w\\.)${escaped}(?![\\w+#]|\\.\\w)`, flags);
 }
 
 export function lemmatizeText(text: string): string {

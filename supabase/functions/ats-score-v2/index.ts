@@ -58,8 +58,8 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (gate && (gate as any).allowed === false) {
-      const g = gate as any;
+    if (gate && (gate as { allowed?: boolean }).allowed === false) {
+      const g = gate as { reason?: string; plan?: string; used?: number; limit?: number };
       return new Response(
         JSON.stringify({
           error: `Scan limit reached (${g.used}/${g.limit} on ${g.plan} plan).`,

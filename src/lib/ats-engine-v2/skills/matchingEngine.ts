@@ -126,13 +126,25 @@ function matchSingleTerm(
       continue;
     }
 
-    if (checkTermInText(canonical, seg.text) || checkTermInText(term, seg.text)) {
+    if (checkTermInText(term, seg.text)) {
       hasDirect = true;
       if (seg.isExperienceBacked) hasExperienceBacked = true;
       evidence.push({
         text: seg.text,
         sourceSection: seg.section,
         matchLayer: seg.isExperienceBacked ? "experience_evidence" : "exact_normalized",
+        isNegatedOrAspirational: false,
+      });
+      continue;
+    }
+
+    if (canonical.toLowerCase() !== term.trim().toLowerCase() && checkTermInText(canonical, seg.text)) {
+      hasSynonym = true;
+      if (seg.isExperienceBacked) hasExperienceBacked = true;
+      evidence.push({
+        text: seg.text,
+        sourceSection: seg.section,
+        matchLayer: "validated_synonym",
         isNegatedOrAspirational: false,
       });
       continue;
@@ -293,13 +305,18 @@ function matchRequirement(
 
     for (const sk of reqSkills) {
       const res = matchSingleTerm(sk, segments, resumeSkills);
+      const literalInReq = checkTermInText(sk, req.originalText);
+      const adjustedClass =
+        res.classification === "direct_match" && !literalInReq
+          ? "equivalent_match"
+          : res.classification;
       combinedEvidence.push(...res.evidence);
-      if (res.classification === "direct_match" || res.classification === "equivalent_match" || res.classification === "contextually_supported") {
+      if (adjustedClass === "direct_match" || adjustedClass === "equivalent_match" || adjustedClass === "contextually_supported") {
         matchedCount++;
-        if (bestClass === "missing_evidence") bestClass = res.classification;
-      } else if (res.classification === "mentioned_without_evidence" && bestClass === "missing_evidence") {
+        if (bestClass === "missing_evidence") bestClass = adjustedClass;
+      } else if (adjustedClass === "mentioned_without_evidence" && bestClass === "missing_evidence") {
         bestClass = "mentioned_without_evidence";
-      } else if (res.classification === "transferable_related" && bestClass === "missing_evidence") {
+      } else if (adjustedClass === "transferable_related" && bestClass === "missing_evidence") {
         bestClass = "transferable_related";
       }
     }

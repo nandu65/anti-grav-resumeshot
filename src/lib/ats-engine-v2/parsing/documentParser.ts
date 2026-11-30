@@ -1,5 +1,18 @@
-import * as pdfjsLib from "pdfjs-dist";
-import mammoth from "mammoth";
+// Lazy-loaded at parse time to avoid Node/jsdom DOMMatrix errors and reduce initial bundle size
+type PdfJsModule = typeof import("pdfjs-dist");
+type MammothModule = typeof import("mammoth");
+
+async function loadPdfJs(): Promise<PdfJsModule> {
+  if (typeof window === "undefined" || typeof DOMMatrix === "undefined") {
+    return (await import("pdfjs-dist/legacy/build/pdf.mjs")) as unknown as PdfJsModule;
+  }
+  return await import("pdfjs-dist");
+}
+
+async function loadMammoth(): Promise<MammothModule> {
+  const mod = await import("mammoth");
+  return (mod as unknown as { default?: MammothModule }).default ?? mod;
+}
 
 export interface PositionedTextItem {
   str: string;
@@ -285,9 +298,16 @@ export async function parseDocumentInput(
 
   if (lowerName.endsWith(".docx")) {
     try {
+      const mammoth = await loadMammoth();
+      const mammothInput =
+        typeof Buffer !== "undefined" && typeof window === "undefined"
+          ? { buffer: Buffer.from(arrayBuffer) }
+          : typeof Buffer !== "undefined" && typeof DOMMatrix === "undefined"
+            ? { buffer: Buffer.from(arrayBuffer) }
+            : { arrayBuffer };
       const [rawRes, htmlRes] = await Promise.all([
-        mammoth.extractRawText({ arrayBuffer }),
-        mammoth.convertToHtml({ arrayBuffer }).catch(() => ({ value: "" })),
+        mammoth.extractRawText(mammothInput as Parameters<typeof mammoth.extractRawText>[0]),
+        mammoth.convertToHtml(mammothInput as Parameters<typeof mammoth.convertToHtml>[0]).catch(() => ({ value: "" })),
       ]);
       const normalized = normalizeUnicode(rawRes.value || "").trim();
       const tablesDetected = /<table[\s>]/i.test(htmlRes.value || "");
@@ -340,6 +360,7 @@ export async function parseDocumentInput(
 
   if (lowerName.endsWith(".pdf")) {
     try {
+      const pdfjsLib = await loadPdfJs();
       const uint8 = new Uint8Array(arrayBuffer);
       const loadingTask = pdfjsLib.getDocument({
         data: uint8,

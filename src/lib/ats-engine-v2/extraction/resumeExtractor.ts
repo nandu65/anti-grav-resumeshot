@@ -374,7 +374,7 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
         const parts = cleanedLine.split(/\s*[|–—]\s*/).map((p) => p.trim()).filter(Boolean);
         const degreeStr = parts[0] || cleanedLine;
         const instStr = parts[1] || "";
-        const gpaMatch = line.match(/\b(?:GPA|CGPA)\s*[:\-]?\s*(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?)/i);
+        const gpaMatch = line.match(/\b(?:GPA|CGPA)\s*[:-]?\s*(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?)/i);
         education.push({
           id: `edu_${education.length + 1}`,
           institution: makeFact(instStr || "Institution", line, "education", instStr ? 0.85 : 0.5, !instStr, i),

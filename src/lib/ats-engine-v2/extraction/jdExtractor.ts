@@ -80,12 +80,12 @@ export function extractStructuredJobDescription(jdText: string): StructuredJobDe
   let company: ExtractedStringFact | null = null;
 
   for (const line of lines.slice(0, 5)) {
-    const titlePrefix = line.match(/^(?:job\s*title|role|position)\s*[:\-]\s*(.+)$/i);
+    const titlePrefix = line.match(/^(?:job\s*title|role|position)\s*[:-]\s*(.+)$/i);
     if (titlePrefix && !title) {
       title = makeJdFact(titlePrefix[1], line, "header", 0.95);
       continue;
     }
-    const compPrefix = line.match(/^(?:company|organization|employer)\s*[:\-]\s*(.+)$/i);
+    const compPrefix = line.match(/^(?:company|organization|employer)\s*[:-]\s*(.+)$/i);
     if (compPrefix && !company) {
       company = makeJdFact(compPrefix[1], line, "header", 0.95);
       continue;
@@ -148,7 +148,7 @@ export function extractStructuredJobDescription(jdText: string): StructuredJobDe
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const cleanHeading = line.replace(/[:\-]+$/, "").trim();
+    const cleanHeading = line.replace(/[:-]+$/, "").trim();
 
     if (cleanHeading.length <= 55) {
       if (MANDATORY_SECTION_RE.test(cleanHeading)) {

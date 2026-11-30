@@ -57,6 +57,8 @@ export const SKILL_TAXONOMY: TaxonomySkill[] = [
   { canonical: "Supply Chain Management", category: "functional", industries: ["Operations & Supply Chain", "Manufacturing"], aliases: ["supply chain", "scm", "logistics", "procurement"], acronyms: ["SCM"], relatedButNotEquivalent: ["Inventory Management"] },
   { canonical: "SAP", category: "tool", industries: ["Operations & Supply Chain", "Finance & Accounting", "Manufacturing"], aliases: ["sap erp", "sap s/4hana"], acronyms: ["SAP"], relatedButNotEquivalent: ["Oracle ERP"] },
   { canonical: "HIPAA", category: "functional", industries: ["Healthcare"], aliases: ["hipaa compliance", "patient privacy"], acronyms: ["HIPAA"], relatedButNotEquivalent: ["General Compliance"] },
+  { canonical: "Patient Care", category: "functional", industries: ["Healthcare"], aliases: ["clinical care", "patient scheduling", "clinical operations"], acronyms: [], relatedButNotEquivalent: [] },
+  { canonical: "Electronic Health Records", category: "tool", industries: ["Healthcare"], aliases: ["ehr", "emr", "electronic medical records"], acronyms: ["EHR", "EMR"], relatedButNotEquivalent: [] },
   { canonical: "GDPR", category: "functional", industries: ["Legal", "Technology"], aliases: ["data privacy", "gdpr compliance"], acronyms: ["GDPR"], relatedButNotEquivalent: ["General Compliance"] },
   { canonical: "Figma", category: "tool", industries: ["Design", "Technology"], aliases: ["figma design", "prototyping in figma"], acronyms: [], relatedButNotEquivalent: ["UI/UX Design"] },
   { canonical: "UI/UX Design", category: "functional", industries: ["Design", "Technology"], aliases: ["ux design", "ui design", "product design", "user experience"], acronyms: [], relatedButNotEquivalent: ["Figma"] },
