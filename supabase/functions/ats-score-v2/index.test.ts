@@ -179,14 +179,14 @@ Deno.test("ats-score-v2: returns authoritative V2 scores, ignores client-sent sc
   const res1 = await handleAtsScoreV2Request(req1, deps);
   assertEquals(res1.status, 200);
   const body1 = await res1.json();
-  assertEquals(body1.engineVersion, "2.0.0");
+  assertEquals(body1.engineVersion, "2.1.0");
   assertExists(body1.scores.jobCompatibility);
   assertExists(body1.scores.atsReadiness);
   assertExists(body1.scores.recruiterQuality);
   assertEquals(body1.scores.jobCompatibility.score < 100, true);
   assertEquals(state.consumeCalls.length, 1);
   assertEquals(state.insertedOptimizations.length, 1);
-  assertEquals(state.insertedOptimizations[0].engine_version, "2.0.0");
+  assertEquals(state.insertedOptimizations[0].engine_version, "2.1.0");
 
   // 2. Duplicate identical request from User 1 -> cache hit, NO extra credit consumed
   const req1Dup = new Request("http://localhost/ats-score-v2", {
@@ -241,7 +241,7 @@ Deno.test("ats-score-v2: durable DB idempotency survives cold-start / new instan
   assertEquals(res1.status, 200);
   assertEquals(state.consumeCalls.length, 1);
   assertExists(state.insertedOptimizations[0].v2_result);
-  assertEquals(state.insertedOptimizations[0].scoring_config_version, "2.0.0");
+  assertEquals(state.insertedOptimizations[0].scoring_config_version, "2.1.0");
 
   // Cold instance 2 (empty in-memory cache) hits durableCache & consumes 0 credits
   const res2 = await handleAtsScoreV2Request(
@@ -256,4 +256,102 @@ Deno.test("ats-score-v2: durable DB idempotency survives cold-start / new instan
   const body2 = await res2.json();
   assertEquals(body2.performance.cacheHit, true);
   assertEquals(state.consumeCalls.length, 1);
+});
+
+Deno.test("ats-score-v2: atomic reservation prevents double-charge on simultaneous identical requests & invalidates on AI config change", async () => {
+  const atomicStore = new Map<string, { status: "reserved" | "completed"; v2_result: Record<string, unknown> | null }>();
+  let consumeCount = 0;
+
+  const createConcurrentDeps = (cache: UserIsolatedAnalysisCache, withAi: boolean): Parameters<typeof handleAtsScoreV2Request>[1] => ({
+    envGet: (k: string) => (k === "ATS_ENGINE_V2_ROLLOUT_PERCENT" ? "100" : undefined),
+    cache,
+    aiProvider: withAi
+      ? { enrichAnalysis: async () => ({ inputTokens: 12, outputTokens: 8, costInr: 0.01 }) }
+      : undefined,
+    createClients: (authHeader: string | null) => {
+      const uid = authHeader?.includes("valid-u1") ? "11111111-1111-1111-1111-111111111111" : null;
+      return {
+        userClient: {
+          auth: { getUser: async () => ({ data: { user: uid ? { id: uid } : null }, error: uid ? null : { message: "bad" } }) },
+          from: () => ({
+            select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+            insert: async () => ({ error: null }),
+          }),
+          rpc: async () => ({ data: null, error: null }),
+        },
+        adminClient: {
+          auth: { getUser: async () => ({ data: { user: null }, error: null }) },
+          from: (_t: string) => ({
+            select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { enabled: true, rollout_percent: 100 }, error: null }) }) }),
+            insert: async () => ({ error: null }),
+          }),
+          rpc: async (fn: string, params: Record<string, unknown>) => {
+            if (fn === "reserve_ats_idempotency") {
+              const k = `${params._user_id}:${params._idempotency_key}`;
+              const existing = atomicStore.get(k);
+              if (!existing) {
+                atomicStore.set(k, { status: "reserved", v2_result: null });
+                return { data: { outcome: "acquired", v2_result: null }, error: null };
+              }
+              if (existing.status === "completed") {
+                return { data: { outcome: "hit", v2_result: existing.v2_result }, error: null };
+              }
+              return { data: { outcome: "in_flight", v2_result: null }, error: null };
+            }
+            if (fn === "complete_ats_idempotency") {
+              const k = `${params._user_id}:${params._idempotency_key}`;
+              atomicStore.set(k, { status: "completed", v2_result: params._v2_result as Record<string, unknown> });
+              return { data: null, error: null };
+            }
+            if (fn === "release_ats_idempotency") {
+              const k = `${params._user_id}:${params._idempotency_key}`;
+              atomicStore.delete(k);
+              return { data: null, error: null };
+            }
+            if (fn === "consume_scan") {
+              consumeCount++;
+              return { data: { allowed: true, used: consumeCount, limit: 10, plan: "starter" }, error: null };
+            }
+            return { data: null, error: null };
+          },
+        },
+      };
+    },
+  });
+
+  // Two simultaneous identical requests on separate backend instances
+  const [r1, r2] = await Promise.all([
+    handleAtsScoreV2Request(
+      new Request("http://localhost/ats-score-v2", {
+        method: "POST",
+        headers: { Authorization: "Bearer valid-u1", "Content-Type": "application/json" },
+        body: JSON.stringify({ resume: SAMPLE_RESUME, jobDescription: SAMPLE_JD }),
+      }),
+      createConcurrentDeps(new UserIsolatedAnalysisCache(), false)
+    ),
+    handleAtsScoreV2Request(
+      new Request("http://localhost/ats-score-v2", {
+        method: "POST",
+        headers: { Authorization: "Bearer valid-u1", "Content-Type": "application/json" },
+        body: JSON.stringify({ resume: SAMPLE_RESUME, jobDescription: SAMPLE_JD }),
+      }),
+      createConcurrentDeps(new UserIsolatedAnalysisCache(), false)
+    ),
+  ]);
+
+  assertEquals(r1.status, 200);
+  assertEquals(r2.status, 200);
+  assertEquals(consumeCount, 1);
+
+  // Changing AI enrichment configuration MUST invalidate cache key
+  const r3 = await handleAtsScoreV2Request(
+    new Request("http://localhost/ats-score-v2", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-u1", "Content-Type": "application/json" },
+      body: JSON.stringify({ resume: SAMPLE_RESUME, jobDescription: SAMPLE_JD }),
+    }),
+    createConcurrentDeps(new UserIsolatedAnalysisCache(), true)
+  );
+  assertEquals(r3.status, 200);
+  assertEquals(consumeCount, 2);
 });

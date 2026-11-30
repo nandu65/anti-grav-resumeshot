@@ -2,6 +2,7 @@ import {
   buildBoundedSkillRegex,
   extractCanonicalResume,
   extractStructuredJobDescription,
+  parseTextOrBuilderInput,
   runAtsEngineV2,
   SCORING_CONFIG_VERSION,
   type AtsEngineV2Result,
@@ -252,6 +253,147 @@ export function buildV2RecruiterSummary(result: AtsEngineV2Result): V2RecruiterS
     potentialConcerns: concerns,
     recruiterQualityScore: result.scores.recruiterQuality?.score ?? null,
     clarityFindings,
+  };
+}
+
+export interface TailoringViolation {
+  type:
+    | "identity_changed"
+    | "employer_changed"
+    | "date_changed"
+    | "title_changed"
+    | "education_changed"
+    | "certification_fabricated"
+    | "metric_fabricated";
+  detail: string;
+}
+
+export interface TruthfulTailoringAudit {
+  isTruthful: boolean;
+  requiresUserConfirmation: boolean;
+  violations: TailoringViolation[];
+  preservedFacts: {
+    identityPreserved: boolean;
+    employersPreserved: boolean;
+    datesPreserved: boolean;
+    titlesPreserved: boolean;
+    educationPreserved: boolean;
+    certificationsPreserved: boolean;
+  };
+}
+
+function extractNumericMetrics(text: string): string[] {
+  const matches = text.match(/(?:[$₹€£]\s*\d+(?:\.\d+)?(?:\s*(?:Cr|Lakh|Lakhs|M|B|K))?|\d+(?:\.\d+)?\s*(?:%|x|X|\+|M\+|K\+|B\+))/g) || [];
+  return [...new Set(matches.map((m) => m.replace(/\s+/g, "").toLowerCase()))];
+}
+
+/**
+ * Verifies that an AI-tailored resume preserves factual candidate identity,
+ * employers, dates, titles, education, certifications, and never fabricates metrics.
+ */
+export function verifyTruthfulTailoring(
+  originalResumeText: string,
+  tailoredResumeText: string
+): TruthfulTailoringAudit {
+  const origDoc = parseTextOrBuilderInput({ kind: "text", text: originalResumeText });
+  const tailDoc = parseTextOrBuilderInput({ kind: "text", text: tailoredResumeText });
+  const orig = extractCanonicalResume(origDoc);
+  const tail = extractCanonicalResume(tailDoc);
+
+  const violations: TailoringViolation[] = [];
+
+  // 1. Identity preservation
+  const origName = (orig.contact.name?.value || "").trim().toLowerCase();
+  const tailName = (tail.contact.name?.value || "").trim().toLowerCase();
+  const origEmail = (orig.contact.email?.value || "").trim().toLowerCase();
+  const tailEmail = (tail.contact.email?.value || "").trim().toLowerCase();
+  const identityPreserved =
+    (!origName || origName === tailName) &&
+    (!origEmail || origEmail === tailEmail);
+  if (!identityPreserved) {
+    violations.push({
+      type: "identity_changed",
+      detail: `Candidate identity mismatch: expected "${orig.contact.name?.value || origEmail}" but got "${tail.contact.name?.value || tailEmail}".`,
+    });
+  }
+
+  // 2. Employers, Dates, Titles
+  const origCompanies = new Set(orig.workExperience.map((e) => e.company.value.trim().toLowerCase()).filter(Boolean));
+  const tailCompanies = new Set(tail.workExperience.map((e) => e.company.value.trim().toLowerCase()).filter(Boolean));
+  const employersPreserved =
+    [...origCompanies].every((c) => tailCompanies.has(c)) &&
+    [...tailCompanies].every((c) => origCompanies.has(c));
+  if (!employersPreserved) {
+    violations.push({
+      type: "employer_changed",
+      detail: "Employer list was modified or fabricated during tailoring.",
+    });
+  }
+
+  const origDates = new Set(orig.workExperience.map((e) => `${e.dates.normalizedStart || ""}_${e.dates.normalizedEnd || (e.dates.isCurrent ? "present" : "")}`));
+  const tailDates = new Set(tail.workExperience.map((e) => `${e.dates.normalizedStart || ""}_${e.dates.normalizedEnd || (e.dates.isCurrent ? "present" : "")}`));
+  const datesPreserved = [...origDates].every((d) => tailDates.has(d)) && [...tailDates].every((d) => origDates.has(d));
+  if (!datesPreserved) {
+    violations.push({
+      type: "date_changed",
+      detail: "Employment date intervals were altered during tailoring.",
+    });
+  }
+
+  const origTitles = new Set(orig.workExperience.map((e) => e.role.value.trim().toLowerCase()).filter(Boolean));
+  const tailTitles = new Set(tail.workExperience.map((e) => e.role.value.trim().toLowerCase()).filter(Boolean));
+  const titlesPreserved = [...origTitles].every((t) => tailTitles.has(t)) && [...tailTitles].every((t) => origTitles.has(t));
+  if (!titlesPreserved) {
+    violations.push({
+      type: "title_changed",
+      detail: "Job titles were altered or inflated during tailoring.",
+    });
+  }
+
+  // 3. Education & Certifications
+  const origEdu = new Set(orig.education.map((e) => e.degree.value.trim().toLowerCase()).filter(Boolean));
+  const tailEdu = new Set(tail.education.map((e) => e.degree.value.trim().toLowerCase()).filter(Boolean));
+  const educationPreserved = [...origEdu].every((e) => tailEdu.has(e)) && [...tailEdu].every((e) => origEdu.has(e));
+  if (!educationPreserved) {
+    violations.push({
+      type: "education_changed",
+      detail: "Education credentials were added or altered during tailoring.",
+    });
+  }
+
+  const origCerts = new Set([...orig.certifications, ...orig.professionalLicenses].map((c) => c.name.value.trim().toLowerCase()));
+  const tailCerts = new Set([...tail.certifications, ...tail.professionalLicenses].map((c) => c.name.value.trim().toLowerCase()));
+  const certificationsPreserved = [...origCerts].every((c) => tailCerts.has(c)) && [...tailCerts].every((c) => origCerts.has(c));
+  if (!certificationsPreserved) {
+    violations.push({
+      type: "certification_fabricated",
+      detail: "Certifications or professional licenses were added or altered without source evidence.",
+    });
+  }
+
+  // 4. Fabricated numerical metrics check
+  const origMetrics = new Set(extractNumericMetrics(originalResumeText));
+  const tailMetrics = extractNumericMetrics(tailoredResumeText);
+  const newMetrics = tailMetrics.filter((m) => !origMetrics.has(m));
+  if (newMetrics.length > 0) {
+    violations.push({
+      type: "metric_fabricated",
+      detail: `Unsupported numerical metrics introduced without user confirmation: ${newMetrics.join(", ")}.`,
+    });
+  }
+
+  return {
+    isTruthful: violations.length === 0,
+    requiresUserConfirmation: violations.length > 0,
+    violations,
+    preservedFacts: {
+      identityPreserved,
+      employersPreserved,
+      datesPreserved,
+      titlesPreserved,
+      educationPreserved,
+      certificationsPreserved,
+    },
   };
 }
 

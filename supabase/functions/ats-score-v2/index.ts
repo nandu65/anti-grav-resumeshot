@@ -9,6 +9,7 @@ import {
 } from "../../../src/lib/ats-engine-v2/ai/geminiEnrichment.ts";
 import { UserIsolatedAnalysisCache } from "../../../src/lib/ats-engine-v2/caching/analysisCache.ts";
 import { SCORING_CONFIG_VERSION } from "../../../src/lib/ats-engine-v2/scoring/scoringConfig.ts";
+import { ATS_ENGINE_V2_VERSION } from "../../../src/lib/ats-engine-v2/types/canonical.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -142,46 +143,7 @@ export async function handleAtsScoreV2Request(
       );
     }
 
-    // 3. Idempotent cache check BEFORE consuming scan credit (memory + durable DB idempotency)
-    const activeCache = deps.cache ?? serverCache;
-    const fingerprint = hasBuilder ? JSON.stringify(body.builderData) : resumeStr;
-    const cacheKey = activeCache.buildKey(userId, fingerprint, jobDescription);
-    const cachedResult = activeCache.get(cacheKey, userId);
-    if (cachedResult) {
-      return jsonResponse(cachedResult, 200);
-    }
-
-    const dbCacheQuery = adminClient.from("ats_idempotency_cache").select("v2_result, expires_at").eq("user_id", userId);
-    if (typeof dbCacheQuery.eq === "function" && body.forceReanalysis !== true) {
-      const { data: durableHit } = await dbCacheQuery.eq("idempotency_key", cacheKey).maybeSingle();
-      if (durableHit?.v2_result && typeof durableHit.v2_result === "object") {
-        const stored = durableHit.v2_result as Record<string, unknown>;
-        const perf = (stored.performance && typeof stored.performance === "object"
-          ? stored.performance
-          : {}) as Record<string, unknown>;
-        return jsonResponse({ ...stored, performance: { ...perf, cacheHit: true } }, 200);
-      }
-    }
-
-    // 4. Atomic monthly scan quota check & consumption
-    const { data: gate, error: gateErr } = await adminClient.rpc("consume_scan", { _user_id: userId });
-    if (gateErr) {
-      return jsonResponse({ error: "Could not verify scan quota" }, 500);
-    }
-    if (gate && gate.allowed === false) {
-      return jsonResponse(
-        {
-          error: `Scan limit reached (${gate.used}/${gate.limit} on ${gate.plan} plan).`,
-          code: gate.reason,
-          plan: gate.plan,
-          used: gate.used,
-          limit: gate.limit,
-        },
-        402
-      );
-    }
-
-    // 5. Optional real Gemini AI enrichment (never delegates numeric scoring to LLM)
+    // 3. Determine AI enrichment config + versioned idempotency key BEFORE consuming scan credit
     const geminiKey = deps.envGet("GEMINI_API_KEY");
     const lovableKey = deps.envGet("LOVABLE_API_KEY");
     const aiProvider =
@@ -189,61 +151,174 @@ export async function handleAtsScoreV2Request(
       (geminiKey || lovableKey
         ? createGeminiEnrichmentProvider({ geminiApiKey: geminiKey, lovableApiKey: lovableKey })
         : undefined);
+    const aiConfigVersion = aiProvider ? "gemini_enrichment_v1" : "deterministic_only";
 
-    // 6. Authoritative server-side ATS Engine 2.0 execution (ignores any client-sent scores)
-    const result = await runAtsEngineV2Core({
-      userId,
-      input: hasBuilder
-        ? { kind: "builder", data: body.builderData as Record<string, unknown> }
-        : { kind: "text", text: resumeStr, fileName: typeof body.fileName === "string" ? body.fileName : undefined },
-      jobDescription,
-      aiProvider,
-      aiTimeoutMs: 7000,
-      cache: activeCache,
-    });
-
-    // 7. Persist full immutable V2 result + summary to optimizations & durable idempotency table
-    if (body.persist !== false) {
-      await adminClient
-        .from("optimizations")
-        .insert({
-          user_id: userId,
-          ats_score: result.scores.jobCompatibility?.score ?? result.scores.atsReadiness.score,
-          recruiter_score: result.scores.recruiterQuality?.score ?? null,
-          engine_version: result.engineVersion,
-          scoring_config_version: SCORING_CONFIG_VERSION,
-          idempotency_key: cacheKey,
-          v2_scores: {
-            scoringConfigVersion: SCORING_CONFIG_VERSION,
-            analysisMode: result.analysisMode,
-            mandatoryEligibilityStatus: result.mandatoryEligibilityStatus,
-            jobCompatibility: result.scores.jobCompatibility?.score ?? null,
-            atsReadiness: result.scores.atsReadiness.score,
-            recruiterQuality: result.scores.recruiterQuality?.score ?? null,
-          },
-          v2_result: result,
-          job_description: jobDescription || null,
-        })
-        .catch(() => null);
+    const activeCache = deps.cache ?? serverCache;
+    const fingerprint = hasBuilder ? JSON.stringify(body.builderData) : resumeStr;
+    const cacheKey = activeCache.buildKey(userId, fingerprint, jobDescription, aiConfigVersion);
+    const cachedResult = activeCache.get(cacheKey, userId);
+    if (cachedResult && body.forceReanalysis !== true) {
+      return jsonResponse(cachedResult, 200);
     }
 
-    const idempTable = adminClient.from("ats_idempotency_cache");
-    if (typeof idempTable.upsert === "function") {
-      await idempTable
-        .upsert(
+    let reservationAcquired = false;
+    if (body.forceReanalysis !== true) {
+      // Atomic DB-level reservation prevents duplicate credit consumption on simultaneous identical requests
+      const reserveRes = await adminClient.rpc("reserve_ats_idempotency", {
+        _user_id: userId,
+        _idempotency_key: cacheKey,
+        _engine_version: ATS_ENGINE_V2_VERSION,
+        _scoring_config_version: SCORING_CONFIG_VERSION,
+        _ai_enrichment_version: aiConfigVersion,
+      }).catch(() => ({ data: null, error: { message: "rpc_unavailable" } }));
+
+      const reserveData = reserveRes?.data as { outcome?: string; v2_result?: Record<string, unknown> } | null;
+      if (reserveData?.outcome === "hit" && reserveData.v2_result) {
+        const stored = reserveData.v2_result;
+        const perf = (stored.performance && typeof stored.performance === "object"
+          ? stored.performance
+          : {}) as Record<string, unknown>;
+        return jsonResponse({ ...stored, performance: { ...perf, cacheHit: true } }, 200);
+      }
+      if (reserveData?.outcome === "in_flight") {
+        // Wait briefly for in-flight peer instance to complete, then read durable result
+        for (let attempt = 0; attempt < 15; attempt++) {
+          await new Promise((r) => setTimeout(r, 30));
+          const retryCheck = await adminClient.rpc("reserve_ats_idempotency", {
+            _user_id: userId,
+            _idempotency_key: cacheKey,
+            _engine_version: ATS_ENGINE_V2_VERSION,
+            _scoring_config_version: SCORING_CONFIG_VERSION,
+            _ai_enrichment_version: aiConfigVersion,
+          }).catch(() => ({ data: null }));
+          const retryData = retryCheck?.data as { outcome?: string; v2_result?: Record<string, unknown> } | null;
+          if (retryData?.outcome === "hit" && retryData.v2_result) {
+            const stored = retryData.v2_result;
+            const perf = (stored.performance && typeof stored.performance === "object"
+              ? stored.performance
+              : {}) as Record<string, unknown>;
+            return jsonResponse({ ...stored, performance: { ...perf, cacheHit: true } }, 200);
+          }
+        }
+        return jsonResponse({ error: "Identical analysis is currently in progress. Please retry momentarily." }, 409);
+      }
+      if (reserveData?.outcome === "acquired") {
+        reservationAcquired = true;
+      } else {
+        const dbCacheQuery = adminClient.from("ats_idempotency_cache").select("v2_result, expires_at").eq("user_id", userId);
+        if (typeof dbCacheQuery.eq === "function") {
+          const { data: durableHit } = await dbCacheQuery.eq("idempotency_key", cacheKey).maybeSingle();
+          if (durableHit?.v2_result && typeof durableHit.v2_result === "object") {
+            const stored = durableHit.v2_result as Record<string, unknown>;
+            const perf = (stored.performance && typeof stored.performance === "object"
+              ? stored.performance
+              : {}) as Record<string, unknown>;
+            return jsonResponse({ ...stored, performance: { ...perf, cacheHit: true } }, 200);
+          }
+        }
+      }
+    }
+
+    try {
+      // 4. Atomic monthly scan quota check & consumption
+      const { data: gate, error: gateErr } = await adminClient.rpc("consume_scan", { _user_id: userId });
+      if (gateErr) {
+        if (reservationAcquired) {
+          await adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }).catch(() => null);
+        }
+        return jsonResponse({ error: "Could not verify scan quota" }, 500);
+      }
+      if (gate && gate.allowed === false) {
+        if (reservationAcquired) {
+          await adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }).catch(() => null);
+        }
+        return jsonResponse(
           {
+            error: `Scan limit reached (${gate.used}/${gate.limit} on ${gate.plan} plan).`,
+            code: gate.reason,
+            plan: gate.plan,
+            used: gate.used,
+            limit: gate.limit,
+          },
+          402
+        );
+      }
+
+      // 5. Authoritative server-side ATS Engine 2.0 execution (ignores any client-sent scores)
+      const result = await runAtsEngineV2Core({
+        userId,
+        input: hasBuilder
+          ? { kind: "builder", data: body.builderData as Record<string, unknown> }
+          : { kind: "text", text: resumeStr, fileName: typeof body.fileName === "string" ? body.fileName : undefined },
+        jobDescription,
+        aiProvider,
+        aiConfigVersion,
+        aiTimeoutMs: 7000,
+        cache: activeCache,
+      });
+
+      // 6. Persist full immutable V2 result + summary to optimizations & complete durable idempotency
+      if (body.persist !== false) {
+        await adminClient
+          .from("optimizations")
+          .insert({
             user_id: userId,
-            idempotency_key: cacheKey,
+            ats_score: result.scores.jobCompatibility?.score ?? result.scores.atsReadiness.score,
+            recruiter_score: result.scores.recruiterQuality?.score ?? null,
             engine_version: result.engineVersion,
             scoring_config_version: SCORING_CONFIG_VERSION,
+            idempotency_key: cacheKey,
+            v2_scores: {
+              scoringConfigVersion: SCORING_CONFIG_VERSION,
+              aiConfigVersion,
+              analysisMode: result.analysisMode,
+              mandatoryEligibilityStatus: result.mandatoryEligibilityStatus,
+              jobCompatibility: result.scores.jobCompatibility?.score ?? null,
+              atsReadiness: result.scores.atsReadiness.score,
+              recruiterQuality: result.scores.recruiterQuality?.score ?? null,
+            },
             v2_result: result,
-          },
-          { onConflict: "user_id,idempotency_key" }
-        )
-        .catch(() => null);
-    }
+            job_description: jobDescription || null,
+          })
+          .catch(() => null);
+      }
 
-    return jsonResponse(result, 200);
+      if (reservationAcquired) {
+        await adminClient.rpc("complete_ats_idempotency", {
+          _user_id: userId,
+          _idempotency_key: cacheKey,
+          _engine_version: result.engineVersion,
+          _scoring_config_version: SCORING_CONFIG_VERSION,
+          _ai_enrichment_version: aiConfigVersion,
+          _v2_result: result,
+        }).catch(() => null);
+      } else {
+        const idempTable = adminClient.from("ats_idempotency_cache");
+        if (typeof idempTable.upsert === "function") {
+          await idempTable
+            .upsert(
+              {
+                user_id: userId,
+                idempotency_key: cacheKey,
+                engine_version: result.engineVersion,
+                scoring_config_version: SCORING_CONFIG_VERSION,
+                ai_enrichment_version: aiConfigVersion,
+                status: "completed",
+                v2_result: result,
+              },
+              { onConflict: "user_id,idempotency_key" }
+            )
+            .catch(() => null);
+        }
+      }
+
+      return jsonResponse(result, 200);
+    } catch (innerErr) {
+      if (reservationAcquired) {
+        await adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }).catch(() => null);
+      }
+      throw innerErr;
+    }
   } catch (err) {
     return jsonResponse(
       { error: err instanceof Error ? err.message : "Internal server error" },

@@ -23,19 +23,34 @@ export function computeRecruiterQualityScore(
     return null;
   }
 
-  // 1. Achievement quality (30 pts): target ~50% bullets having quantified OR qualitative outcomes
-  const impactRatio = Math.min(1, writing.quantifiedOrQualitativeImpactRatio / 0.55);
+  // 1. Achievement quality (30 pts): balance impact ratio with quantified substance and bullet depth
+  // Prevents minimal 1-2 bullet resumes from automatically hitting 100/100 without depth.
+  const baseImpactRatio = Math.min(1, writing.quantifiedOrQualitativeImpactRatio / 0.65);
+  const depthFactor =
+    writing.totalBulletsAnalyzed >= 5
+      ? 1.0
+      : writing.totalBulletsAnalyzed >= 3
+        ? 0.85
+        : writing.totalBulletsAnalyzed >= 1
+          ? 0.65
+          : 0.25;
+  const impactedBullets = Math.round(writing.totalBulletsAnalyzed * writing.quantifiedOrQualitativeImpactRatio);
+  const quantifiedBonus = impactedBullets >= 2 ? 1.0 : impactedBullets === 1 ? 0.88 : 0.72;
+  const impactRatio = Math.min(1, baseImpactRatio * depthFactor * quantifiedBonus);
 
   // 2. Action verb strength & variety (20 pts)
   const repetitionPenalty = Math.min(0.25, writing.repeatedActionVerbs.length * 0.08);
-  const verbRatio = Math.max(0, Math.min(1, writing.strongActionVerbRatio / 0.75 - repetitionPenalty));
+  const verbDepthFactor = writing.totalBulletsAnalyzed >= 4 ? 1.0 : writing.totalBulletsAnalyzed >= 2 ? 0.88 : 0.7;
+  const verbRatio = Math.max(0, Math.min(1, (writing.strongActionVerbRatio / 0.8) * verbDepthFactor - repetitionPenalty));
 
   // 3. Clarity & Readability (20 pts)
-  let clarityRatio = 0.5;
+  let clarityRatio = 0.45;
   if (writing.totalBulletsAnalyzed > 0) {
     const lenScore =
       writing.averageBulletWordCount >= 8 && writing.averageBulletWordCount <= 28
-        ? 1.0
+        ? writing.totalBulletsAnalyzed >= 4
+          ? 1.0
+          : 0.85
         : writing.averageBulletWordCount <= 35
           ? 0.75
           : 0.45;
@@ -51,12 +66,14 @@ export function computeRecruiterQualityScore(
   consistencyRatio = Math.max(0, consistencyRatio);
 
   // 5. Career-level appropriateness (15 pts)
-  let careerFitRatio = 0.85;
+  let careerFitRatio = 0.75;
   if (experience.inferredCareerLevel === "student_fresher" || experience.inferredCareerLevel === "intern") {
     const hasEduAndProjects = resume.education.length > 0 && (resume.projects.length > 0 || resume.internshipExperience.length > 0);
-    careerFitRatio = hasEduAndProjects ? 1.0 : 0.65;
+    careerFitRatio = hasEduAndProjects ? (writing.totalBulletsAnalyzed >= 3 ? 1.0 : 0.85) : 0.6;
   } else if (resume.workExperience.length > 0 && resume.summary) {
-    careerFitRatio = 1.0;
+    careerFitRatio = writing.totalBulletsAnalyzed >= 4 ? 1.0 : 0.82;
+  } else if (resume.workExperience.length > 0) {
+    careerFitRatio = 0.8;
   }
 
   const subcomponents: ScoreSubcomponent[] = [

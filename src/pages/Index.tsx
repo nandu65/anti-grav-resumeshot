@@ -159,21 +159,21 @@ const Index = () => {
                   Build a recruiter-ready resume in <span className="text-emerald-600 dark:text-emerald-400">3 minutes</span>
                 </h2>
                 <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  No existing resume? Pick an ATS-approved template and let AI generate metric-driven, impactful bullet points for you.
+                  No existing resume? Pick an ATS-friendly single-column template and let AI refine your real experience into clear, impactful bullet points.
                 </p>
 
-                {/* Interactive Mini Resume Showcase Preview */}
+                {/* Interactive Mini Resume Showcase Preview (Fictional Example) */}
                 <div className="mt-5 rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-slate-50 dark:bg-[#161922] p-4 sm:p-5 shadow-inner">
                   {/* Candidate Header preview */}
                   <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-white/[0.08]">
                     <div>
                       <div className="font-bold text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                        Sarah Jenkins <span className="text-[11px] text-zinc-400 font-normal">· Lead Engineer</span>
+                        Sarah Jenkins <span className="text-[11px] text-zinc-400 font-normal">· Fictional Sample</span>
                       </div>
-                      <div className="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Stanford Template · ATS Optimized</div>
+                      <div className="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Stanford Template · Single-Column Layout</div>
                     </div>
                     <div className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" /> ATS Pass: 98%
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" /> Sample JD Match
                     </div>
                   </div>
 
@@ -253,7 +253,7 @@ const Index = () => {
             { icon: Zap, title: "AI-Rewritten Bullets", desc: "Action-driven, quantifiable achievement lines that mirror the terminology recruiters search for." },
             { icon: BarChart3, title: "Missing Keyword Radar", desc: "Detect missing industry skills, tools, and certifications and incorporate them seamlessly." },
             { icon: FileText, title: "Tailored Summary", desc: "Generate a captivating 3-4 sentence executive summary targeted for the exact opportunity." },
-            { icon: ShieldCheck, title: "Pixel-Perfect PDF Export", desc: "Export clean, standard single-column PDF templates tested against Workday, Greenhouse & Lever." },
+            { icon: ShieldCheck, title: "Clean PDF & DOCX Export", desc: "Export selectable-text PDF and DOCX templates structured for reliable text extraction across common ATS parsers." },
             { icon: Sparkles, title: "Cross-Industry Adaptation", desc: "From software engineering and data to product, marketing, and operations." },
           ].map(({ icon: Icon, title, desc }) => (
             <SpotlightCard
@@ -486,7 +486,7 @@ const Index = () => {
               { q: "How does the free plan work?", a: "Sign up and you get 1 free resume optimization — no credit card required. You'll see your full ATS score, keyword gaps, and a tailored rewrite." },
               { q: "Can I cancel my subscription anytime?", a: "Yes — 100%. Go to Pricing → Manage subscription → Cancel. You keep access till the end of your billing cycle. No cancellation fees." },
               { q: "Is my resume data safe? Do you train AI on it?", a: "Your resume is encrypted in transit (TLS 1.3) and at rest (AES-256). We never sell your data, never share it with third parties, and never train AI models on it." },
-              { q: "Will my resume pass modern ATS scanners?", a: "Yes. We test against parsers used by Workday, Greenhouse, Lever, and Taleo. Our PDF exports use selectable text and clean single-column hierarchy." },
+              { q: "Will my resume parse cleanly in ATS software?", a: "Our templates use selectable text, standard section headings, and clean hierarchy to reduce parsing errors across common ATS platforms, though individual employer ATS configurations vary." },
             ].map((f, i) => (
               <AccordionItem key={i} value={`item-${i}`} className="border-zinc-200/80 dark:border-white/[0.08]">
                 <AccordionTrigger className="text-left font-semibold text-sm text-zinc-800 dark:text-zinc-200 hover:text-emerald-600 dark:hover:text-emerald-400 px-3">{f.q}</AccordionTrigger>

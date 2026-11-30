@@ -223,9 +223,12 @@ export default function RecruiterViewTool() {
         {(finished || (scored.length > 0 && !playing)) && resume.trim() && (
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-primary/30 bg-gradient-card p-5 shadow-glow">
-              <div className="text-xs uppercase font-semibold text-muted-foreground mb-1">Recruiter grade</div>
+              <div className="text-xs uppercase font-semibold text-muted-foreground mb-1">First-Impression Visibility</div>
               <div className="text-5xl font-bold text-primary">{overallGrade.grade}</div>
               <p className="text-sm text-muted-foreground mt-2">{overallGrade.note}</p>
+              <p className="text-[11px] text-muted-foreground mt-2 pt-2 border-t border-border/60">
+                Heuristic F-pattern layout simulation (distinct from Score C Recruiter Quality, which evaluates full content &amp; writing depth). Does not reproduce actual recruiter eye movements.
+              </p>
             </div>
             <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
               <div className="flex items-center gap-2 text-sm font-semibold mb-3">

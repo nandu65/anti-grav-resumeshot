@@ -28,12 +28,17 @@ export class UserIsolatedAnalysisCache {
     return `${(h1 >>> 0).toString(16)}_${(h2 >>> 0).toString(16)}`;
   }
 
-  public buildKey(userId: string, resumeFingerprint: string, jdText: string): string {
+  public buildKey(
+    userId: string,
+    resumeFingerprint: string,
+    jdText: string,
+    aiConfigVersion = "deterministic_only"
+  ): string {
     if (!userId || !userId.trim()) {
       throw new Error("Cache key requires an authenticated, non-empty userId for tenant isolation.");
     }
-    const contentHash = this.hashString(`${resumeFingerprint}\n---\n${jdText || "GENERAL_AUDIT"}`);
-    return `${userId.trim()}:${ATS_ENGINE_V2_VERSION}:${SCORING_CONFIG_VERSION}:${contentHash}`;
+    const contentHash = this.hashString(`${resumeFingerprint}\n---\n${jdText || "GENERAL_AUDIT"}\n---\n${aiConfigVersion}`);
+    return `${userId.trim()}:${ATS_ENGINE_V2_VERSION}:${SCORING_CONFIG_VERSION}:${aiConfigVersion}:${contentHash}`;
   }
 
   public get(key: string, requestingUserId: string): AtsEngineV2Result | null {

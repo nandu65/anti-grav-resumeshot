@@ -1,0 +1,163 @@
+{
+  "totalPairs": 312,
+  "totalReqsChecked": 337,
+  "confusionMatrix": {
+    "tp": 138,
+    "fp": 0,
+    "tn": 166,
+    "fn": 33
+  },
+  "precision": 1,
+  "recall": 0.807,
+  "f1": 0.8932,
+  "falsePositiveRate": 0,
+  "falseNegativeRate": 0.193,
+  "eligibilityAccuracy": 0.8878,
+  "byIndustry": {
+    "Finance & Accounting": {
+      "total": 24,
+      "eligCorrect": 22,
+      "reqCorrect": 29,
+      "reqTotal": 31
+    },
+    "Investment Banking": {
+      "total": 12,
+      "eligCorrect": 8,
+      "reqCorrect": 16,
+      "reqTotal": 16
+    },
+    "Banking Operations": {
+      "total": 12,
+      "eligCorrect": 11,
+      "reqCorrect": 13,
+      "reqTotal": 15
+    },
+    "Consulting": {
+      "total": 16,
+      "eligCorrect": 14,
+      "reqCorrect": 16,
+      "reqTotal": 17
+    },
+    "Marketing": {
+      "total": 20,
+      "eligCorrect": 19,
+      "reqCorrect": 20,
+      "reqTotal": 20
+    },
+    "Sales": {
+      "total": 20,
+      "eligCorrect": 16,
+      "reqCorrect": 14,
+      "reqTotal": 20
+    },
+    "HR": {
+      "total": 20,
+      "eligCorrect": 19,
+      "reqCorrect": 21,
+      "reqTotal": 21
+    },
+    "Operations": {
+      "total": 20,
+      "eligCorrect": 17,
+      "reqCorrect": 14,
+      "reqTotal": 20
+    },
+    "Supply Chain": {
+      "total": 12,
+      "eligCorrect": 10,
+      "reqCorrect": 12,
+      "reqTotal": 12
+    },
+    "Business Analytics": {
+      "total": 12,
+      "eligCorrect": 11,
+      "reqCorrect": 12,
+      "reqTotal": 12
+    },
+    "Data Science": {
+      "total": 24,
+      "eligCorrect": 22,
+      "reqCorrect": 21,
+      "reqTotal": 29
+    },
+    "Software Engineering": {
+      "total": 36,
+      "eligCorrect": 32,
+      "reqCorrect": 38,
+      "reqTotal": 40
+    },
+    "Healthcare": {
+      "total": 16,
+      "eligCorrect": 13,
+      "reqCorrect": 16,
+      "reqTotal": 16
+    },
+    "Legal": {
+      "total": 16,
+      "eligCorrect": 15,
+      "reqCorrect": 14,
+      "reqTotal": 16
+    },
+    "Education": {
+      "total": 12,
+      "eligCorrect": 12,
+      "reqCorrect": 11,
+      "reqTotal": 12
+    },
+    "Manufacturing": {
+      "total": 16,
+      "eligCorrect": 15,
+      "reqCorrect": 13,
+      "reqTotal": 16
+    },
+    "Design": {
+      "total": 12,
+      "eligCorrect": 11,
+      "reqCorrect": 12,
+      "reqTotal": 12
+    },
+    "Hospitality": {
+      "total": 12,
+      "eligCorrect": 10,
+      "reqCorrect": 12,
+      "reqTotal": 12
+    }
+  },
+  "byLevel": {
+    "experienced": {
+      "total": 160,
+      "eligAccuracy": 0.8875,
+      "strongAvgScore": 83.8,
+      "weakAvgScore": 17.9,
+      "unrelatedAvgScore": 11.5
+    },
+    "career_switcher": {
+      "total": 28,
+      "eligAccuracy": 0.8571,
+      "strongAvgScore": 81.4,
+      "weakAvgScore": 17,
+      "unrelatedAvgScore": 10
+    },
+    "fresher": {
+      "total": 56,
+      "eligAccuracy": 0.8929,
+      "strongAvgScore": 87.9,
+      "weakAvgScore": 36.9,
+      "unrelatedAvgScore": 21
+    },
+    "manager_executive": {
+      "total": 52,
+      "eligAccuracy": 0.8846,
+      "strongAvgScore": 82.2,
+      "weakAvgScore": 26.5,
+      "unrelatedAvgScore": 21.7
+    },
+    "internship": {
+      "total": 16,
+      "eligAccuracy": 0.9375,
+      "strongAvgScore": 92.3,
+      "weakAvgScore": 26.5,
+      "unrelatedAvgScore": 22.8
+    }
+  }
+}

@@ -13,6 +13,7 @@ export interface AnalyzeV2Request {
     | { kind: "builder"; data: Record<string, unknown> };
   jobDescription?: string;
   aiProvider?: AiEnrichmentProvider;
+  aiConfigVersion?: string;
   aiTimeoutMs?: number;
   bypassCache?: boolean;
   cache?: UserIsolatedAnalysisCache;
@@ -38,6 +39,7 @@ export async function runAtsEngineV2(req: AnalyzeV2Request): Promise<AtsEngineV2
       input: req.input,
       jobDescription: req.jobDescription,
       aiProvider: req.aiProvider,
+      aiConfigVersion: req.aiConfigVersion,
       aiTimeoutMs: req.aiTimeoutMs,
       bypassCache: req.bypassCache,
       cache: req.cache,

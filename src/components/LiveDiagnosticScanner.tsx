@@ -30,8 +30,8 @@ const SCAN_STEPS: Step[] = [
   {
     id: 4,
     label: "Synthesizing Metric-Driven Bullets",
-    detail: "Injecting quantifiable impact metrics, active power verbs & XYZ formula phrasing.",
-    badge: "98% Match Target",
+    detail: "Highlighting action verbs, verifiable scope & structured impact phrasing.",
+    badge: "JD Alignment Ready",
   },
 ];
 

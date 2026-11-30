@@ -81,6 +81,19 @@ export function isShortTokenDisambiguatedMatch(term: string, text: string): bool
     const skillsListMatch = /(?:^|[,;|•])\s*Go\s*(?:[,;|•]|$)/m.test(text);
     return golangMatch || skillsListMatch;
   }
+  if (lowerTerm === "ifc") {
+    const hasIfc = /\bIFC\b/.test(text);
+    if (!hasIfc) return false;
+    const isConstructionBim = /\b(revit|bim|building\s+information|structural|mep|cad|3d\s+model)\b/i.test(text);
+    const isFinanceAudit = /\b(internal\s+financial\s+controls?|audit|sox|icfr|accounting|finance|compliance|testing)\b/i.test(text);
+    return !isConstructionBim && isFinanceAudit;
+  }
+  if (lowerTerm === "capm") {
+    const hasCapm = /\bCAPM\b/.test(text);
+    if (!hasCapm) return false;
+    const isPmi = /\b(pmi|project\s+management\s+institute|certified\s+associate\s+in\s+project\s+management)\b/i.test(text);
+    return !isPmi;
+  }
   return buildBoundedSkillRegex(term, false).test(text);
 }
 
@@ -134,10 +147,14 @@ export function extractUnseenSkillsFromJd(jdText: string): DynamicExtractedSkill
     });
   };
 
-  // 1. CamelCase / PascalCase / alphanumeric standards (FastAPI, LangGraph, ISO 27001, SOX 404)
-  const techTokenRe = /\b([A-Z][a-z]+[A-Z][A-Za-z0-9]+|[A-Z]{2,6}\s+\d{3,5}|Series\s+\d{1,2})\b/g;
+  // 1. CamelCase / PascalCase / alphanumeric standards / domain acronyms (FastAPI, LangGraph, ISO 27001, SOX 404, DCF, WACC, CAPM, IFRS, Ind AS, GST, TDS, KYC, AML, ICD-10, RAG, BRSR)
+  const techTokenRe = /(?<![A-Za-z0-9&])([A-Z][a-z]+[A-Z][A-Za-z0-9]+|[A-Z]{3,6}(?:-\d{1,4}|\s+\d{3,5})?|Ind\s+AS|Series\s+\d{1,2})(?![A-Za-z0-9&])/g;
   for (const m of jdText.matchAll(techTokenRe)) {
-    addIfUnseen(m[1]);
+    const tok = m[1];
+    if (/^(?:OR|AND|THE|FOR|WITH|FROM|THAT|THIS|WILL|MUST|HAVE|YOUR|ROLE|WORK|YEAR|YEARS|TEAM|PLUS|ONLY|NONE|EACH|BOTH|SOME|MORE|MOST|FULL|PART|TIME|REMOTE|HYBRID)$/i.test(tok)) {
+      continue;
+    }
+    addIfUnseen(tok);
   }
 
   // 2. Explicit skill-phrase targets ("proficiency in X", "experience with X", "knowledge of X")

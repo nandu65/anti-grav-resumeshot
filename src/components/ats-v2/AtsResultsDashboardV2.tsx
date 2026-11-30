@@ -43,6 +43,7 @@ interface AtsResultsDashboardV2Props {
   status: AnalysisStatus;
   statusDetail?: string | null;
   errorMessage?: string | null;
+  executionSource?: "local_preview" | "server_authoritative";
   onRetry?: () => void;
   onAddJd?: () => void;
   onOpenHistory?: () => void;
@@ -65,6 +66,7 @@ export function AtsResultsDashboardV2({
   status,
   statusDetail,
   errorMessage,
+  executionSource = "local_preview",
   onRetry,
   onAddJd,
   onOpenHistory,
@@ -132,6 +134,9 @@ export function AtsResultsDashboardV2({
             <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
               {isGeneral ? "General Audit Mode" : "JD-Targeted Mode"}
             </span>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted/60 text-muted-foreground border border-border">
+              {executionSource === "server_authoritative" ? "Server-Authoritative" : "Local Preview"}
+            </span>
             <span className="text-[11px] font-mono text-muted-foreground" title={result.confidenceBasis || "Uncalibrated heuristic estimate"}>
               Est. {overallConfPct}% conf. (uncalibrated) · {result.performance.totalDurationMs}ms
               {result.performance.cacheHit ? " · Cached" : ""}
@@ -141,10 +146,15 @@ export function AtsResultsDashboardV2({
             {candidateName} — {targetRole}
             {targetCompany ? ` @ ${targetCompany}` : ""}
           </h1>
-          <p className="text-xs text-muted-foreground">
-            Analysis ID: <span className="font-mono">{result.analysisId}</span>
-            {result.structuredJd ? ` · Domain: ${result.structuredJd.industry}` : ""}
-          </p>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            {result.structuredJd && <span>Domain: {result.structuredJd.industry}</span>}
+            <details className="inline-block">
+              <summary className="cursor-pointer hover:text-foreground select-none">Technical Details</summary>
+              <span className="ml-2 font-mono text-[11px]">
+                ID: {result.analysisId} · Schema v{result.schemaVersion} · Config v{result.scores.atsReadiness.configVersion}
+              </span>
+            </details>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

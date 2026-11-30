@@ -11,7 +11,7 @@ import {
   lemmatizeText,
 } from "./skillNormalizer.ts";
 
-const NEGATION_OR_ASPIRATION_RE = /\b(interested\s+in\s+learning|want\s+to\s+learn|eager\s+to\s+learn|hoping\s+to\s+learn|no\s+experience\s+(?:in|with)|not\s+proficient\s+in|beginner\s+interest\s+in|planning\s+to\s+study)\b/i;
+const NEGATION_OR_ASPIRATION_RE = /\b(interested\s+in\s+learning|want\s+to\s+learn|eager\s+to\s+learn|hoping\s+to\s+learn|no\s+(?:production\s+|hands-on\s+)?experience\s+(?:in|with|yet)|not\s+proficient\s+in|beginner\s+interest\s+in|planning\s+to\s+(?:study|learn|transition)|without\s+(?:production\s+|hands-on\s+)?experience)\b/i;
 
 const STOP_WORDS = new Set([
   "the", "a", "an", "and", "or", "of", "to", "in", "for", "on", "with", "by", "at", "as",
@@ -378,6 +378,64 @@ function matchRequirement(
     if (experiencedSkills.length > 0) parts.push(`demonstrated in experience/projects: ${experiencedSkills.join(", ")}`);
     if (listedOnlySkills.length > 0) parts.push(`listed in skills only (no hands-on experience bullet): ${listedOnlySkills.join(", ")}`);
     if (missingSkills.length > 0) parts.push(`missing evidence: ${missingSkills.join(", ")}`);
+
+    // Skill-specific experience duration check: N+ years of <Skill> cannot be satisfied by unrelated employment tenure
+    const yearsMatch = req.originalText.match(/\b(\d+)\s*\+?\s*(?:years?|yrs?)\b/i);
+    if (
+      yearsMatch &&
+      (finalClass === "direct_match" || finalClass === "equivalent_match") &&
+      resume.workExperience.length > 0
+    ) {
+      const requiredYears = parseInt(yearsMatch[1], 10);
+      if (requiredYears >= 2) {
+        let skillMonths = 0;
+        let hasDatedSkillEntry = false;
+        for (const exp of resume.workExperience) {
+          const expText = `${exp.role.value} ${exp.bullets.map((b) => b.value).join(" ")}`;
+          const usesReqSkill = reqSkills.some((sk) => {
+            const entry = findTaxonomyEntry(sk);
+            const terms = entry ? [entry.canonical, ...entry.aliases, ...entry.acronyms] : [sk];
+            return terms.some((t) => checkTermInText(t, expText));
+          });
+          if (usesReqSkill) {
+            const explicitSkillBulletYears = exp.bullets
+              .filter((b) =>
+                reqSkills.some((sk) => {
+                  const entry = findTaxonomyEntry(sk);
+                  const terms = entry ? [entry.canonical, ...entry.aliases, ...entry.acronyms] : [sk];
+                  return terms.some((t) => checkTermInText(t, b.value));
+                })
+              )
+              .map((b) => b.value.match(/\((\d+)\s+years?\)/i)?.[1])
+              .filter(Boolean)
+              .map((y) => parseInt(y as string, 10) * 12);
+
+            if (explicitSkillBulletYears.length > 0) {
+              skillMonths += Math.max(...explicitSkillBulletYears);
+              hasDatedSkillEntry = true;
+            } else if (exp.dates.durationMonths !== null) {
+              skillMonths += exp.dates.durationMonths;
+              hasDatedSkillEntry = true;
+            }
+          }
+        }
+        // Also check if bullets inside the matching role explicitly state a shorter sub-duration like "(1 year)"
+        if (hasDatedSkillEntry && skillMonths > 0 && skillMonths < requiredYears * 12 - 6) {
+          finalClass = "partially_matched";
+          const skillYrs = (skillMonths / 12).toFixed(1);
+          return {
+            requirementId: req.id,
+            requirement: req,
+            classification: finalClass,
+            confidence: 0.82,
+            resumeEvidence: combinedEvidence.slice(0, 6),
+            explanation: `Skill-specific duration (${skillYrs} yr(s)) is below the ${requiredYears}+ year requirement despite total employment tenure.`,
+            scoreContribution: Number((maxContribution * classificationMultiplier("partially_matched")).toFixed(2)),
+            maxContribution,
+          };
+        }
+      }
+    }
 
     return {
       requirementId: req.id,

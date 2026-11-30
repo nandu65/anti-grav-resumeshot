@@ -1,4 +1,4 @@
-export const SCORING_CONFIG_VERSION = "2.0.0";
+export const SCORING_CONFIG_VERSION = "2.1.0";
 
 export const SCORE_A_WEIGHTS = {
   mandatoryRequirements: 40,

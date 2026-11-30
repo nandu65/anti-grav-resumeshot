@@ -54,9 +54,12 @@ export function runDocumentDiagnostics(
 
   if (!isBinaryDocument) {
     unavailableDiagnostics.push(
+      "pdf_text_layer_check",
+      "font_encoding_check",
       "image_only_pdf_check",
       "pdf_text_clipping_check",
-      "pdf_column_geometry_check"
+      "pdf_column_geometry_check",
+      "physical_table_layout_check"
     );
   }
 

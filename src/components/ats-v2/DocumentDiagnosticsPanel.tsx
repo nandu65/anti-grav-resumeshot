@@ -1,6 +1,23 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, FileWarning, Info, Slash } from "lucide-react";
 import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
 
+const DIAGNOSTIC_LABELS: Record<string, string> = {
+  pdf_text_layer_check: "PDF / DOCX text layer verification (requires uploaded file)",
+  font_encoding_check: "Embedded font & Unicode glyph encoding check",
+  image_only_pdf_check: "Scanned / image-only PDF detection",
+  pdf_text_clipping_check: "Page margin & text clipping geometry check",
+  pdf_column_geometry_check: "Multi-column bounding-box & reading-order geometry",
+  physical_table_layout_check: "Physical PDF/DOCX table layout detection",
+  reading_order_check: "Document reading-order verification",
+  section_extraction_check: "Section heading recognition",
+  date_format_check: "Date format extraction & consistency",
+  contact_extraction_check: "Contact header extraction",
+};
+
+function formatDiagnosticLabel(code: string): string {
+  return DIAGNOSTIC_LABELS[code] || code.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
+}
+
 export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result }) {
   const diag = result.documentDiagnostics;
   const confirmedErrors = diag.issues.filter((i) => i.severity === "confirmed_error");
@@ -8,24 +25,35 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
   const infos = diag.issues.filter((i) => i.severity === "info");
 
   const isUnreadable = diag.status === "unreadable";
+  const isBinaryDoc =
+    result.canonicalResume.metadata.fileType === "pdf" ||
+    result.canonicalResume.metadata.fileType === "docx";
+
   const passedChecks: string[] = [];
   if (!isUnreadable) {
-    if (!diag.isCorrupted && !diag.fontEncodingIssues) {
-      passedChecks.push("Document text layer parsed without font or structure corruption");
+    if (isBinaryDoc) {
+      if (!diag.isCorrupted && !diag.fontEncodingIssues) {
+        passedChecks.push("Physical document text layer parsed without font or structure corruption");
+      }
+      if (!diag.isImageOnlyPdf && !diag.hasInsufficientTextLayer) {
+        passedChecks.push("Extractable PDF/DOCX text layer verified");
+      }
+      if (diag.readingOrderConfidence !== null && !diag.multiColumnInterleavingRisk) {
+        passedChecks.push(
+          diag.multiColumnDetected
+            ? "Multi-column layout separated cleanly without interleaving risk"
+            : "Clean single-stream physical reading order"
+        );
+      }
+      if (!diag.complexTablesDetected) passedChecks.push("No complex document layout tables detected");
+    } else {
+      passedChecks.push("Text / structured content readable (content-structure check only)");
+      if (diag.missingSections.length === 0) {
+        passedChecks.push("Standard content sections detected (Experience, Education, Skills)");
+      }
     }
-    if (!diag.isImageOnlyPdf && !diag.hasInsufficientTextLayer) {
-      passedChecks.push("Extractable text layer verified");
-    }
-    if (diag.readingOrderConfidence !== null && !diag.multiColumnInterleavingRisk) {
-      passedChecks.push(
-        diag.multiColumnDetected
-          ? "Multi-column layout separated cleanly without interleaving risk"
-          : "Clean single-stream reading order"
-      );
-    }
-    if (!diag.complexTablesDetected) passedChecks.push("No layout tables detected");
     if (diag.contactExtractionStatus.emailFound && diag.contactExtractionStatus.phoneFound) {
-      passedChecks.push("Contact email and phone extracted from text body");
+      passedChecks.push("Contact email and phone extracted from content");
     }
     if (diag.dateFormatConsistency.consistent) passedChecks.push("Date formatting is consistent across entries");
   }
@@ -146,9 +174,9 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
               <p>
                 Because this analysis used <span className="font-medium text-foreground">{result.canonicalResume.metadata.fileType}</span> input instead of an uploaded PDF/DOCX file, the following checks were not applicable:
               </p>
-              <ul className="list-disc pl-4 space-y-0.5 font-mono text-[11px]">
+              <ul className="list-disc pl-4 space-y-1 text-xs">
                 {diag.unavailableDiagnostics.map((u) => (
-                  <li key={u}>{u}</li>
+                  <li key={u}>{formatDiagnosticLabel(u)}</li>
                 ))}
               </ul>
             </div>

@@ -173,11 +173,9 @@ export async function parseDocumentInput(
     try {
       const mammoth = await loadMammoth();
       const nodeBuffer = (globalThis as { Buffer?: { from(ab: ArrayBuffer): Uint8Array } }).Buffer;
-      const hasDomMatrix = typeof (globalThis as { DOMMatrix?: unknown }).DOMMatrix !== "undefined";
-      const mammothInput =
-        nodeBuffer && (typeof window === "undefined" || !hasDomMatrix)
-          ? { buffer: nodeBuffer.from(arrayBuffer) }
-          : { arrayBuffer };
+      const mammothInput = nodeBuffer
+        ? { buffer: nodeBuffer.from(arrayBuffer) }
+        : { arrayBuffer };
       const [rawRes, htmlRes] = await Promise.all([
         mammoth.extractRawText(mammothInput as Parameters<typeof mammoth.extractRawText>[0]),
         mammoth.convertToHtml(mammothInput as Parameters<typeof mammoth.convertToHtml>[0]).catch(() => ({ value: "" })),

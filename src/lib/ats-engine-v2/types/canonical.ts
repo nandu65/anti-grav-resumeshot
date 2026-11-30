@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ATS_ENGINE_V2_VERSION = "2.0.0";
+export const ATS_ENGINE_V2_VERSION = "2.1.0";
 export const CANONICAL_SCHEMA_VERSION = "2.0.0";
 
 export const SourceLocationSchema = z.object({

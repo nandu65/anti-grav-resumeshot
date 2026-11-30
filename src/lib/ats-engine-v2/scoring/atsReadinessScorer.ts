@@ -12,10 +12,11 @@ export function computeAtsReadinessScore(
   resume: CanonicalResume,
   diagnostics: DocumentDiagnostics
 ): IndependentScore {
+  const isBinaryDocument = resume.metadata.fileType === "pdf" || resume.metadata.fileType === "docx";
   const limitations: string[] = [];
   if (diagnostics.unavailableDiagnostics.length > 0) {
     limitations.push(
-      `Unavailable layout checks for ${resume.metadata.fileType}: ${diagnostics.unavailableDiagnostics.join(", ")}.`
+      `Partial ATS readiness assessment (${resume.metadata.fileType}): physical layout checks unavailable (${diagnostics.unavailableDiagnostics.join(", ")}).`
     );
   }
 
@@ -61,29 +62,33 @@ export function computeAtsReadinessScore(
   const subcomponents: ScoreSubcomponent[] = [
     {
       key: "text_extraction",
-      label: "Text Extraction & Integrity",
+      label: isBinaryDocument ? "Text Extraction & Integrity" : "Text Readability (Physical PDF/DOCX Not Tested)",
       earned: Number((SCORE_B_WEIGHTS.textExtractionAndIntegrity * integrityRatio).toFixed(2)),
       max: SCORE_B_WEIGHTS.textExtractionAndIntegrity,
       weight: SCORE_B_WEIGHTS.textExtractionAndIntegrity,
-      applicable: true,
-      detail: diagnostics.isImageOnlyPdf
-        ? "Image-only PDF: no text layer"
-        : diagnostics.fontEncodingIssues
-          ? `Font/CID issues detected (${diagnostics.cidGlyphCount} CID tokens)`
-          : "Clean extractable text layer",
+      applicable: isBinaryDocument,
+      detail: !isBinaryDocument
+        ? "Raw text / builder JSON provided — physical PDF text layer and font encoding were not tested"
+        : diagnostics.isImageOnlyPdf
+          ? "Image-only PDF: no text layer"
+          : diagnostics.fontEncodingIssues
+            ? `Font/CID issues detected (${diagnostics.cidGlyphCount} CID tokens)`
+            : "Clean extractable text layer",
     },
     {
       key: "reading_order_layout",
-      label: "Reading Order & Layout",
+      label: isBinaryDocument ? "Reading Order & Layout" : "Layout Geometry (Requires PDF/DOCX Export)",
       earned: Number((SCORE_B_WEIGHTS.readingOrderAndLayout * layoutRatio).toFixed(2)),
       max: SCORE_B_WEIGHTS.readingOrderAndLayout,
       weight: SCORE_B_WEIGHTS.readingOrderAndLayout,
-      applicable: true,
-      detail: diagnostics.multiColumnInterleavingRisk
-        ? "Multi-column interleaving risk detected"
-        : diagnostics.complexTablesDetected
-          ? "Table layout detected"
-          : "Clean reading order",
+      applicable: isBinaryDocument,
+      detail: !isBinaryDocument
+        ? "Column geometry and physical layout tables cannot be verified from raw text or builder JSON"
+        : diagnostics.multiColumnInterleavingRisk
+          ? "Multi-column interleaving risk detected"
+          : diagnostics.complexTablesDetected
+            ? "Table layout detected"
+            : "Clean reading order",
     },
     {
       key: "section_recognition",

@@ -1,0 +1,6392 @@
+[
+  {
+    "id": "p2e_001",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 84,
+    "reqChecks": [
+      {
+        "req": "FP&A",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      },
+      {
+        "req": "MS Excel",
+        "expected": "equivalent_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_002",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 81,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "FP&A",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_003",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 34,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "FP&A",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "US GAAP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_004",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "FP&A",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "US GAAP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_005",
+    "split": "dev",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 62,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      },
+      {
+        "req": "Financial Modeling",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_006",
+    "split": "dev",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 53,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_007",
+    "split": "dev",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 31,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "M&A",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_008",
+    "split": "dev",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "M&A",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_009",
+    "split": "dev",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 53,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "KYC",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      },
+      {
+        "req": "Trade Finance",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_010",
+    "split": "dev",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 42,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "KYC",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_011",
+    "split": "dev",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 10,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "KYC",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "Trade Finance",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_012",
+    "split": "dev",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "KYC",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "Trade Finance",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_013",
+    "split": "dev",
+    "industry": "Consulting",
+    "careerLevel": "career_switcher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 86,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Supply Chain",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      },
+      {
+        "req": "Microsoft Excel",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_014",
+    "split": "dev",
+    "industry": "Consulting",
+    "careerLevel": "career_switcher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 56,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Supply Chain",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_015",
+    "split": "dev",
+    "industry": "Consulting",
+    "careerLevel": "career_switcher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Supply Chain",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_016",
+    "split": "dev",
+    "industry": "Consulting",
+    "careerLevel": "career_switcher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Supply Chain",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_017",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "SEO",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_018",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 88,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "SEO",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_019",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 59,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SEO",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_020",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 29,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SEO",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_021",
+    "split": "dev",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 52,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_022",
+    "split": "dev",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 46,
+    "atsReadiness": 94,
+    "recruiterQuality": 61,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_023",
+    "split": "dev",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_024",
+    "split": "dev",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_025",
+    "split": "dev",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "Workday",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      },
+      {
+        "req": "Talent Acquisition",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_026",
+    "split": "dev",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Workday",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_027",
+    "split": "dev",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Talent Acquisition",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_028",
+    "split": "dev",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Talent Acquisition",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_029",
+    "split": "dev",
+    "industry": "Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 72,
+    "atsReadiness": 94,
+    "recruiterQuality": 84,
+    "reqChecks": [
+      {
+        "req": "Operations Management",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_030",
+    "split": "dev",
+    "industry": "Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 48,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Operations Management",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_031",
+    "split": "dev",
+    "industry": "Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 19,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "P&L",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_032",
+    "split": "dev",
+    "industry": "Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 19,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "P&L",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_033",
+    "split": "dev",
+    "industry": "Supply Chain",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 87,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Demand Forecasting",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_034",
+    "split": "dev",
+    "industry": "Supply Chain",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 50,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Demand Forecasting",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_035",
+    "split": "dev",
+    "industry": "Supply Chain",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Demand Forecasting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_036",
+    "split": "dev",
+    "industry": "Supply Chain",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Demand Forecasting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_037",
+    "split": "dev",
+    "industry": "Business Analytics",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 90,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_038",
+    "split": "dev",
+    "industry": "Business Analytics",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 49,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_039",
+    "split": "dev",
+    "industry": "Business Analytics",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_040",
+    "split": "dev",
+    "industry": "Business Analytics",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_041",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 75,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      },
+      {
+        "req": "Machine Learning",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_042",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 79,
+    "atsReadiness": 94,
+    "recruiterQuality": 61,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_043",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 45,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "Machine Learning",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_044",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 6,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "Machine Learning",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_045",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 84,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      },
+      {
+        "req": "Docker and Kubernetes",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_046",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 67,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_047",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "Docker and Kubernetes",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_048",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      },
+      {
+        "req": "Docker and Kubernetes",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_049",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 84,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "HIPAA",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_050",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 81,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "HIPAA",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_051",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 35,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "HIPAA",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_052",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "HIPAA",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_053",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 86,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Contract Drafting",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_054",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 60,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Contract Drafting",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_055",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 36,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "GDPR",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_056",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "GDPR",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_057",
+    "split": "dev",
+    "industry": "Education",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 69,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Curriculum Design",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_058",
+    "split": "dev",
+    "industry": "Education",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 43,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Curriculum Design",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_059",
+    "split": "dev",
+    "industry": "Education",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "Curriculum Design",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_060",
+    "split": "dev",
+    "industry": "Education",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Curriculum Design",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_061",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 77,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Root Cause Analysis",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_062",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Root Cause Analysis",
+        "expected": "direct_match",
+        "actual": "missing_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_063",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SPC",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_064",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SPC",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_065",
+    "split": "dev",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 78,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Figma",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_066",
+    "split": "dev",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 64,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Figma",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_067",
+    "split": "dev",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Design Systems",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_068",
+    "split": "dev",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Design Systems",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_069",
+    "split": "dev",
+    "industry": "Hospitality",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 84,
+    "atsReadiness": 94,
+    "recruiterQuality": 73,
+    "reqChecks": [
+      {
+        "req": "Revenue Management",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_070",
+    "split": "dev",
+    "industry": "Hospitality",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 84,
+    "atsReadiness": 94,
+    "recruiterQuality": 77,
+    "reqChecks": [
+      {
+        "req": "Revenue Management",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_071",
+    "split": "dev",
+    "industry": "Hospitality",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 48,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Revenue Management",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_072",
+    "split": "dev",
+    "industry": "Hospitality",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Revenue Management",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_073",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "internship",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 96,
+    "atsReadiness": 94,
+    "recruiterQuality": 56,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_074",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "internship",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 78,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_075",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "internship",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_076",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "internship",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_077",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "GST",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      },
+      {
+        "req": "Ind AS",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_078",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 64,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "GST",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_079",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 31,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "GST",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_080",
+    "split": "dev",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "GST",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_081",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 37,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_082",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 11,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_083",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_084",
+    "split": "dev",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_085",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "C and Go",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_086",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 61,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "C and Go",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_087",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "C and Go",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_088",
+    "split": "dev",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "C and Go",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_089",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "SAP S/4HANA",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_090",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 36,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "SAP S/4HANA",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_091",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SAP S/4HANA",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_092",
+    "split": "dev",
+    "industry": "Manufacturing",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SAP S/4HANA",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_093",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Google Ads",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_094",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 64,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Google Ads",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_095",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Google Ads",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_096",
+    "split": "dev",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Google Ads",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_097",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 52,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "ICH-GCP",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_098",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 46,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "ICH-GCP",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_099",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 46,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "ICH-GCP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_100",
+    "split": "dev",
+    "industry": "Healthcare",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "ICH-GCP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_101",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 89,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "Regulatory Compliance",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_102",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 62,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Regulatory Compliance",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_103",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Board Governance",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_104",
+    "split": "dev",
+    "industry": "Legal",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Board Governance",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_105",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "IFRS",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      },
+      {
+        "req": "IFC",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_106",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 79,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "IFRS",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_107",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 31,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "IFRS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_108",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "IFRS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_109",
+    "split": "validation",
+    "industry": "Investment Banking",
+    "careerLevel": "internship",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 56,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      },
+      {
+        "req": "CAPM",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_110",
+    "split": "validation",
+    "industry": "Investment Banking",
+    "careerLevel": "internship",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 88,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_111",
+    "split": "validation",
+    "industry": "Investment Banking",
+    "careerLevel": "internship",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_112",
+    "split": "validation",
+    "industry": "Investment Banking",
+    "careerLevel": "internship",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_113",
+    "split": "validation",
+    "industry": "Banking Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 89,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "Trade Finance",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_114",
+    "split": "validation",
+    "industry": "Banking Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 48,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Trade Finance",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_115",
+    "split": "validation",
+    "industry": "Banking Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Trade Finance",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_116",
+    "split": "validation",
+    "industry": "Banking Operations",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Trade Finance",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_117",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 71,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "Management Consulting",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_118",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 65,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Management Consulting",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_119",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "Market Sizing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_120",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Market Sizing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_121",
+    "split": "validation",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 83,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "Marketo",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_122",
+    "split": "validation",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 59,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Marketo",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_123",
+    "split": "validation",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Lifecycle Marketing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_124",
+    "split": "validation",
+    "industry": "Marketing",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Lifecycle Marketing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_125",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 78,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_126",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 67,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_127",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Outbound Prospecting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_128",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Outbound Prospecting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_129",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "career_switcher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 92,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Employee Relations",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_130",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "career_switcher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 56,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Employee Relations",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_131",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "career_switcher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "HRIS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_132",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "career_switcher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "HRIS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_133",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 60,
+    "atsReadiness": 94,
+    "recruiterQuality": 84,
+    "reqChecks": [
+      {
+        "req": "Vendor Management",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_134",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 48,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Vendor Management",
+        "expected": "direct_match",
+        "actual": "missing_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_135",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Vendor Management",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_136",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Vendor Management",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_137",
+    "split": "validation",
+    "industry": "Supply Chain",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 80,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Strategic Sourcing",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_138",
+    "split": "validation",
+    "industry": "Supply Chain",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 74,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Strategic Sourcing",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_139",
+    "split": "validation",
+    "industry": "Supply Chain",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "SAP Ariba",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_140",
+    "split": "validation",
+    "industry": "Supply Chain",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SAP Ariba",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_141",
+    "split": "validation",
+    "industry": "Business Analytics",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_142",
+    "split": "validation",
+    "industry": "Business Analytics",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 74,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_143",
+    "split": "validation",
+    "industry": "Business Analytics",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 51,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Power BI",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_144",
+    "split": "validation",
+    "industry": "Business Analytics",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 29,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Power BI",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_145",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 80,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "Machine Learning",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_146",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 69,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Machine Learning",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_147",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 50,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Machine Learning",
+        "expected": "missing_evidence",
+        "actual": "partially_matched",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_148",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "Machine Learning",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_149",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 72,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_150",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 57,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_151",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "TypeScript",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_152",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "TypeScript",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_153",
+    "split": "validation",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 78,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Registered Nurse",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_154",
+    "split": "validation",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 49,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Registered Nurse",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_155",
+    "split": "validation",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Registered Nurse",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_156",
+    "split": "validation",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Registered Nurse",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_157",
+    "split": "validation",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 81,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "Intellectual Property",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_158",
+    "split": "validation",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 63,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Intellectual Property",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_159",
+    "split": "validation",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Patent",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_160",
+    "split": "validation",
+    "industry": "Legal",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Patent",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_161",
+    "split": "validation",
+    "industry": "Education",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 83,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Assessment Design",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_162",
+    "split": "validation",
+    "industry": "Education",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 73,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Assessment Design",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_163",
+    "split": "validation",
+    "industry": "Education",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 38,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "Curriculum Mapping",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_164",
+    "split": "validation",
+    "industry": "Education",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 38,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Curriculum Mapping",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_165",
+    "split": "validation",
+    "industry": "Manufacturing",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 80,
+    "atsReadiness": 94,
+    "recruiterQuality": 75,
+    "reqChecks": [
+      {
+        "req": "Lean Manufacturing",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_166",
+    "split": "validation",
+    "industry": "Manufacturing",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 59,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Lean Manufacturing",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_167",
+    "split": "validation",
+    "industry": "Manufacturing",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "OEE",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_168",
+    "split": "validation",
+    "industry": "Manufacturing",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "OEE",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_169",
+    "split": "validation",
+    "industry": "Design",
+    "careerLevel": "internship",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 80,
+    "atsReadiness": 94,
+    "recruiterQuality": 56,
+    "reqChecks": [
+      {
+        "req": "Figma",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_170",
+    "split": "validation",
+    "industry": "Design",
+    "careerLevel": "internship",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 63,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Figma",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_171",
+    "split": "validation",
+    "industry": "Design",
+    "careerLevel": "internship",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 44,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Usability Testing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_172",
+    "split": "validation",
+    "industry": "Design",
+    "careerLevel": "internship",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 29,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Usability Testing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_173",
+    "split": "validation",
+    "industry": "Hospitality",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 87,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Revenue Management",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_174",
+    "split": "validation",
+    "industry": "Hospitality",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 76,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Revenue Management",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_175",
+    "split": "validation",
+    "industry": "Hospitality",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 48,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Opera PMS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_176",
+    "split": "validation",
+    "industry": "Hospitality",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Opera PMS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_177",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "career_switcher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      },
+      {
+        "req": "PostgreSQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_178",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "career_switcher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 83,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_179",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "career_switcher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 38,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_180",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "career_switcher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "React",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_181",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Bank Reconciliation",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_182",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 80,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Bank Reconciliation",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_183",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 15,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SAP ECC",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_184",
+    "split": "validation",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "SAP ECC",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_185",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 90,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "Terraform",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_186",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 62,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Terraform",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_187",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "unconfirmed",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 19,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Terraform",
+        "expected": "mentioned_without_evidence",
+        "actual": "mentioned_without_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_188",
+    "split": "validation",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Terraform",
+        "expected": "mentioned_without_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_189",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 93,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "ESG Reporting",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_190",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 73,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "ESG Reporting",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_191",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "Carbon Accounting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_192",
+    "split": "validation",
+    "industry": "Consulting",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Carbon Accounting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_193",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 92,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Enterprise Sales",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_194",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 47,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Enterprise Sales",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_195",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Revenue Forecasting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_196",
+    "split": "validation",
+    "industry": "Sales",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Revenue Forecasting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_197",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 90,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Onboarding",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_198",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 75,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Onboarding",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_199",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 29,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "HRIS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_200",
+    "split": "validation",
+    "industry": "HR",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 29,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "HRIS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_201",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "career_switcher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 49,
+    "atsReadiness": 94,
+    "recruiterQuality": 58,
+    "reqChecks": [
+      {
+        "req": "SLA Management",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_202",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "career_switcher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 35,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SLA Management",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_203",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "career_switcher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_204",
+    "split": "validation",
+    "industry": "Operations",
+    "careerLevel": "career_switcher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_205",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 75,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_206",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 84,
+    "atsReadiness": 94,
+    "recruiterQuality": 61,
+    "reqChecks": [
+      {
+        "req": "Python",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_207",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 44,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Tableau",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_208",
+    "split": "validation",
+    "industry": "Data Science",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 29,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Tableau",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_209",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 88,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "FP&A",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      },
+      {
+        "req": "US GAAP",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_210",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 74,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "FP&A",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_211",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 40,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "Board Reporting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_212",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Board Reporting",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_213",
+    "split": "held_out_eval",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 75,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "LBO Modeling",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_214",
+    "split": "held_out_eval",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 75,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "LBO Modeling",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_215",
+    "split": "held_out_eval",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_216",
+    "split": "held_out_eval",
+    "industry": "Investment Banking",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "DCF",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_217",
+    "split": "held_out_eval",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Anti-Money Laundering",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_218",
+    "split": "held_out_eval",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 86,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Anti-Money Laundering",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_219",
+    "split": "held_out_eval",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SAR Filing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_220",
+    "split": "held_out_eval",
+    "industry": "Banking Operations",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SAR Filing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_221",
+    "split": "held_out_eval",
+    "industry": "Consulting",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Microsoft Excel",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_222",
+    "split": "held_out_eval",
+    "industry": "Consulting",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 64,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Microsoft Excel",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_223",
+    "split": "held_out_eval",
+    "industry": "Consulting",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 36,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_224",
+    "split": "held_out_eval",
+    "industry": "Consulting",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_225",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 91,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Demand Generation",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_226",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 85,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Demand Generation",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_227",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "ABM",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_228",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "ABM",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_229",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 90,
+    "atsReadiness": 94,
+    "recruiterQuality": 75,
+    "reqChecks": [
+      {
+        "req": "Account Management",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_230",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "unconfirmed",
+    "jobCompatibility": 50,
+    "atsReadiness": 94,
+    "recruiterQuality": 61,
+    "reqChecks": [
+      {
+        "req": "Account Management",
+        "expected": "direct_match",
+        "actual": "mentioned_without_evidence",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_231",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_232",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Salesforce",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_233",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 91,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Compensation Benchmarking",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_234",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 30,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Compensation Benchmarking",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_235",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "ESOP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_236",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "ESOP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_237",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 76,
+    "atsReadiness": 94,
+    "recruiterQuality": 84,
+    "reqChecks": [
+      {
+        "req": "Warehouse Operations",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_238",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 52,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Warehouse Operations",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_239",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 19,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "WMS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_240",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 19,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "WMS",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_241",
+    "split": "held_out_eval",
+    "industry": "Supply Chain",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 100,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_242",
+    "split": "held_out_eval",
+    "industry": "Supply Chain",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 57,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_243",
+    "split": "held_out_eval",
+    "industry": "Supply Chain",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Power BI",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_244",
+    "split": "held_out_eval",
+    "industry": "Supply Chain",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Power BI",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_245",
+    "split": "held_out_eval",
+    "industry": "Business Analytics",
+    "careerLevel": "career_switcher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 81,
+    "atsReadiness": 94,
+    "recruiterQuality": 58,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_246",
+    "split": "held_out_eval",
+    "industry": "Business Analytics",
+    "careerLevel": "career_switcher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 73,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SQL",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_247",
+    "split": "held_out_eval",
+    "industry": "Business Analytics",
+    "careerLevel": "career_switcher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Tableau",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_248",
+    "split": "held_out_eval",
+    "industry": "Business Analytics",
+    "careerLevel": "career_switcher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Tableau",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_249",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "NLP",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      },
+      {
+        "req": "RAG",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_250",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 78,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "NLP",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_251",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "RAG",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_252",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "RAG",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_253",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 61,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Engineering Management",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_254",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 54,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Engineering Management",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_255",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "System Design",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_256",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "System Design",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_257",
+    "split": "held_out_eval",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 91,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "ICD-10",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_258",
+    "split": "held_out_eval",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 82,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "ICD-10",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_259",
+    "split": "held_out_eval",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "CPT Coding",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_260",
+    "split": "held_out_eval",
+    "industry": "Healthcare",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "CPT Coding",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_261",
+    "split": "held_out_eval",
+    "industry": "Legal",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 85,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Legal Research",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_262",
+    "split": "held_out_eval",
+    "industry": "Legal",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 73,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Legal Research",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_263",
+    "split": "held_out_eval",
+    "industry": "Legal",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 51,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Contract Review",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_264",
+    "split": "held_out_eval",
+    "industry": "Legal",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 29,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Contract Review",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_265",
+    "split": "held_out_eval",
+    "industry": "Education",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 86,
+    "atsReadiness": 94,
+    "recruiterQuality": 84,
+    "reqChecks": [
+      {
+        "req": "Academic Leadership",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_266",
+    "split": "held_out_eval",
+    "industry": "Education",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 72,
+    "atsReadiness": 94,
+    "recruiterQuality": 79,
+    "reqChecks": [
+      {
+        "req": "Academic Leadership",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_267",
+    "split": "held_out_eval",
+    "industry": "Education",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Accreditation",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_268",
+    "split": "held_out_eval",
+    "industry": "Education",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Accreditation",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_269",
+    "split": "held_out_eval",
+    "industry": "Manufacturing",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 96,
+    "atsReadiness": 94,
+    "recruiterQuality": 45,
+    "reqChecks": [
+      {
+        "req": "SolidWorks",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_270",
+    "split": "held_out_eval",
+    "industry": "Manufacturing",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 58,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "SolidWorks",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_271",
+    "split": "held_out_eval",
+    "industry": "Manufacturing",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "GD&T",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_272",
+    "split": "held_out_eval",
+    "industry": "Manufacturing",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "GD&T",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_273",
+    "split": "held_out_eval",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 74,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "User Research",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_274",
+    "split": "held_out_eval",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 54,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "User Research",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_275",
+    "split": "held_out_eval",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 38,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Usability Testing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_276",
+    "split": "held_out_eval",
+    "industry": "Design",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Usability Testing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_277",
+    "split": "held_out_eval",
+    "industry": "Hospitality",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 91,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Opera PMS",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_278",
+    "split": "held_out_eval",
+    "industry": "Hospitality",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 78,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Opera PMS",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_279",
+    "split": "held_out_eval",
+    "industry": "Hospitality",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 54,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Guest Relations",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_280",
+    "split": "held_out_eval",
+    "industry": "Hospitality",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Guest Relations",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_281",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 94,
+    "atsReadiness": 94,
+    "recruiterQuality": 69,
+    "reqChecks": [
+      {
+        "req": "OWASP",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_282",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 42,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "OWASP",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_283",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Penetration Testing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_284",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Penetration Testing",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_285",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "Internal Audit",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      },
+      {
+        "req": "IFC",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_286",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 95,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Internal Audit",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_287",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 54,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Internal Audit",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_288",
+    "split": "held_out_eval",
+    "industry": "Finance & Accounting",
+    "careerLevel": "experienced",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 25,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Internal Audit",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_289",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "career_switcher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 93,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "dbt",
+        "expected": "direct_match",
+        "actual": "equivalent_match",
+        "pass": true
+      },
+      {
+        "req": "Snowflake",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_290",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "career_switcher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 57,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "dbt",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_291",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "career_switcher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "dbt",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_292",
+    "split": "held_out_eval",
+    "industry": "Data Science",
+    "careerLevel": "career_switcher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 8,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "dbt",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_293",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 79,
+    "atsReadiness": 94,
+    "recruiterQuality": 78,
+    "reqChecks": [
+      {
+        "req": "Flutter",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_294",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 75,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Flutter",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_295",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Flutter",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_296",
+    "split": "held_out_eval",
+    "industry": "Software Engineering",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Flutter",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_297",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "internship",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 93,
+    "atsReadiness": 94,
+    "recruiterQuality": 56,
+    "reqChecks": [
+      {
+        "req": "Google Analytics",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_298",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "internship",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 53,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Google Analytics",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_299",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "internship",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Google Analytics",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_300",
+    "split": "held_out_eval",
+    "industry": "Marketing",
+    "careerLevel": "internship",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 27,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Google Analytics",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_301",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "career_switcher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 69,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Pre-Sales",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_302",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "career_switcher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 61,
+    "atsReadiness": 94,
+    "recruiterQuality": 44,
+    "reqChecks": [
+      {
+        "req": "Pre-Sales",
+        "expected": "direct_match",
+        "actual": "contextually_supported",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_303",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "career_switcher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "RFP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_304",
+    "split": "held_out_eval",
+    "industry": "Sales",
+    "careerLevel": "career_switcher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 60,
+    "reqChecks": [
+      {
+        "req": "RFP",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_305",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "manager_executive",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "eligible",
+    "jobCompatibility": 77,
+    "atsReadiness": 94,
+    "recruiterQuality": 64,
+    "reqChecks": [
+      {
+        "req": "Organizational Design",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_306",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "manager_executive",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 52,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "Organizational Design",
+        "expected": "direct_match",
+        "actual": "direct_match",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_307",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "manager_executive",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Organizational Design",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_308",
+    "split": "held_out_eval",
+    "industry": "HR",
+    "careerLevel": "manager_executive",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 21,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Organizational Design",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_309",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "fresher",
+    "matchTier": "strong",
+    "expectedEligibility": "eligible",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 81,
+    "atsReadiness": 94,
+    "recruiterQuality": 55,
+    "reqChecks": [
+      {
+        "req": "KPI Reporting",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_310",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "fresher",
+    "matchTier": "moderate",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 55,
+    "atsReadiness": 94,
+    "recruiterQuality": 62,
+    "reqChecks": [
+      {
+        "req": "KPI Reporting",
+        "expected": "direct_match",
+        "actual": "partially_matched",
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "p2e_311",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "fresher",
+    "matchTier": "weak",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Process Mapping",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "p2e_312",
+    "split": "held_out_eval",
+    "industry": "Operations",
+    "careerLevel": "fresher",
+    "matchTier": "unrelated",
+    "expectedEligibility": "missing_mandatory",
+    "actualEligibility": "missing_mandatory",
+    "jobCompatibility": 0,
+    "atsReadiness": 94,
+    "recruiterQuality": 42,
+    "reqChecks": [
+      {
+        "req": "Process Mapping",
+        "expected": "missing_evidence",
+        "actual": "missing_evidence",
+        "pass": true
+      }
+    ]
+  }
+]

@@ -31,6 +31,7 @@ export interface AnalyzeCoreRequest {
     | { kind: "builder"; data: Record<string, unknown> };
   jobDescription?: string;
   aiProvider?: AiEnrichmentProvider;
+  aiConfigVersion?: string;
   aiTimeoutMs?: number;
   bypassCache?: boolean;
   cache?: UserIsolatedAnalysisCache;
@@ -172,10 +173,13 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
           redactedJdText: redactPiiForAi(sanitizedJd).slice(0, 10000),
           timeoutMs,
         });
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("AI enrichment timed out")), timeoutMs)
-        );
-        const aiRes = await Promise.race([aiPromise, timeoutPromise]);
+        let aiTimer: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          aiTimer = setTimeout(() => reject(new Error("AI enrichment timed out")), timeoutMs);
+        });
+        const aiRes = await Promise.race([aiPromise, timeoutPromise]).finally(() => {
+          if (aiTimer !== undefined) clearTimeout(aiTimer);
+        });
         aiUsed = true;
         inputTokens = aiRes.inputTokens;
         outputTokens = aiRes.outputTokens;
@@ -248,6 +252,7 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
         ? JSON.stringify(req.input.data)
         : req.input.document.rawText;
 
-  const cacheKey = cache.buildKey(req.userId, fingerprint, sanitizedJd);
+  const aiConfigKey = req.aiConfigVersion ?? "default";
+  const cacheKey = cache.buildKey(req.userId, fingerprint, sanitizedJd, aiConfigKey);
   return cache.deduplicate(cacheKey, req.userId, execute);
 }

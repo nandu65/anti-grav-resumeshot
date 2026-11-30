@@ -205,7 +205,7 @@ export function InteractiveTailorDemo() {
 
           <div className="pt-4 mt-4 border-t border-zinc-200/80 dark:border-white/[0.06] flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
             <ShieldCheck className="h-4 w-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
-            <span>Passes Taleo, Greenhouse & Workday parser standards</span>
+            <span>Structured single-column layout for clean ATS text extraction</span>
           </div>
         </div>
 
