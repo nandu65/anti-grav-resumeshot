@@ -47,6 +47,8 @@ const Admin = lazy(() => import("./pages/Admin.tsx"));
 const SharePage = lazy(() => import("./pages/SharePage.tsx"));
 const Applications = lazy(() => import("./pages/Applications.tsx"));
 const Notifications = lazy(() => import("./pages/Notifications.tsx"));
+const IS_DEV_MODE = import.meta.env.DEV || import.meta.env.MODE === "development";
+const AtsV2DevHarness = IS_DEV_MODE ? lazy(() => import("./pages/dev/AtsV2DevHarness.tsx")) : null;
 
 function PageFallback() {
   return (
@@ -122,6 +124,9 @@ function AppRoutes() {
         <Route path="/admin" element={<Admin />} />
         <Route path="/applications" element={<ProtectedRoute><Applications /></ProtectedRoute>} />
         <Route path="/share/:token" element={<SharePage />} />
+        {IS_DEV_MODE && AtsV2DevHarness && (
+          <Route path="/dev/ats-v2" element={<AtsV2DevHarness />} />
+        )}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Download, Loader2, Target, Sparkles, ListChecks, Lightbulb, Tag, FileText, Mail, Building2, GraduationCap, BarChart3, Eye, Code2, ExternalLink, TrendingUp, TrendingDown, Minus, Award, Wand2, Lock, MapPin, Briefcase, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,15 @@ import { ShareScoreDialog } from "@/components/ShareScoreDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCoverLetterPdf } from "@/lib/pdfExport";
 import { downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeTxtFromData, downloadResumeMarkdownFromData, TemplateId, ResumePreview, normalizeResumeSkills } from "@/lib/resumeTemplates";
+import { useFeatureFlag } from "@/lib/featureFlags";
+import { invokeAtsScoreV2 } from "@/components/ats-v2/apiClient";
+import type { AnalysisStatus } from "@/components/ats-v2/types";
+import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { toast } from "sonner";
+
+const AtsResultsDashboardV2 = lazy(() =>
+  import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
+);
 
 interface KeywordDensity { keyword: string; jd_count: number; resume_count: number; importance: "high" | "medium" | "low"; }
 interface SkillGap { skill: string; priority: "critical" | "important" | "nice-to-have"; why: string; time_to_learn?: string; resources: { name: string; type: string; provider: string; cost?: string }[]; }
@@ -40,6 +48,8 @@ interface Optimization {
   skill_gaps: SkillGap[] | null;
   resume_text: string | null;
   job_description: string | null;
+  engine_version?: string | null;
+  v2_scores?: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -73,6 +83,26 @@ export default function Results() {
   const [briefUrl, setBriefUrl] = useState("");
   const [isExporting, setIsExporting] = useState(false);
   const [exportData, setExportData] = useState<any>(null);
+  const v2Enabled = useFeatureFlag("ats_engine_v2");
+  const [showV2, setShowV2] = useState(false);
+  const [v2Status, setV2Status] = useState<AnalysisStatus>("idle");
+  const [v2Result, setV2Result] = useState<AtsEngineV2Result | null>(null);
+  const [v2Error, setV2Error] = useState<string | null>(null);
+
+  const runV2Audit = async () => {
+    if (!opt?.resume_text) return;
+    setShowV2(true);
+    setV2Status("analyzing");
+    setV2Error(null);
+    const res = await invokeAtsScoreV2({
+      resumeText: opt.resume_text,
+      jobDescription: opt.job_description || undefined,
+      onProgress: (st) => setV2Status(st),
+    });
+    setV2Status(res.status);
+    setV2Result(res.result);
+    setV2Error(res.errorMessage);
+  };
 
   const load = () => {
     if (!id) return;
@@ -281,6 +311,17 @@ export default function Results() {
               role={opt.role}
               title={opt.title}
             />
+            {(v2Enabled || opt.engine_version === "2.0.0") && (
+              <Button
+                size="lg"
+                variant={showV2 ? "secondary" : "outline"}
+                onClick={() => (v2Result ? setShowV2((v) => !v) : void runV2Audit())}
+                className="w-full sm:w-auto"
+              >
+                <BarChart3 className="h-4 w-4 mr-2" />
+                {showV2 ? "View V1 Tailoring" : "ATS Engine 2.0 Report"}
+              </Button>
+            )}
             <Button
               size="lg"
               variant="outline"
@@ -367,6 +408,21 @@ export default function Results() {
             )}
           </div>
         </div>
+
+        {showV2 && (
+          <div className="mb-8">
+            <Suspense fallback={<div className="p-8 text-center text-xs text-muted-foreground">Loading ATS Engine 2.0 Dashboard...</div>}>
+              <AtsResultsDashboardV2
+                result={v2Result}
+                status={v2Status}
+                errorMessage={v2Error}
+                onRetry={() => void runV2Audit()}
+                onOpenHistory={() => navigate("/history")}
+                onOpenBuilder={() => navigate("/tools/builder")}
+              />
+            </Suspense>
+          </div>
+        )}
 
         {/* Score panel */}
         <div className="grid lg:grid-cols-5 gap-5 mb-6">

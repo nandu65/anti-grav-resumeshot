@@ -16,6 +16,7 @@ type Row = {
   ats_score: number | null;
   previous_ats_score: number | null;
   rewrite_level: string | null;
+  engine_version?: string | null;
   created_at: string;
 };
 
@@ -32,7 +33,7 @@ export default function HistoryPage() {
     setLoading(true);
     supabase
       .from("optimizations")
-      .select("id, title, company, role, ats_score, previous_ats_score, rewrite_level, created_at")
+      .select("id, title, company, role, ats_score, previous_ats_score, rewrite_level, engine_version, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
@@ -111,6 +112,9 @@ export default function HistoryPage() {
                         )}
                         <span>· {new Date(h.created_at).toLocaleString()}</span>
                         {h.rewrite_level && <span className="rounded-full bg-accent px-2 capitalize">{h.rewrite_level}</span>}
+                        <span className="rounded-full border border-border px-2 font-mono text-[10px]">
+                          v{h.engine_version || "1.0.0"}
+                        </span>
                       </div>
                     </button>
                     <div className="text-right shrink-0">
