@@ -1,4 +1,4 @@
-import type { ParsedDocument } from "../parsing/documentParser";
+import type { ParsedDocument } from "../parsing/textParser.ts";
 import {
   CANONICAL_SCHEMA_VERSION,
   type AwardEntry,
@@ -15,8 +15,8 @@ import {
   type OrganizationRoleEntry,
   type ProjectEntry,
   type PublicationEntry,
-} from "../types/canonical";
-import { extractDateRangeFromLine, parseDateInterval } from "./dateParser";
+} from "../types/canonical.ts";
+import { extractDateRangeFromLine, parseDateInterval } from "./dateParser.ts";
 
 const SECTION_HEADINGS: { canonical: string; re: RegExp }[] = [
   { canonical: "summary", re: /^(?:professional\s+summary|executive\s+summary|summary|profile|career\s+objective|objective|about\s+me)$/i },
@@ -67,7 +67,7 @@ function classifyEducationLevel(degreeText: string): EducationLevel {
   if (/\b(ph\.?d|doctorate|doctor\s+of\s+philosophy|d\.phil|ed\.d|m\.d\.?)\b/.test(d)) return "doctorate";
   if (/\b(cpa|cfa|chartered\s+accountant|\bca\b|acca|frm|actuary|bar\s+exam)\b/.test(d)) return "professional_charter";
   if (/\b(m\.?tech|m\.?s\.?|m\.?sc|mba|m\.?com|m\.?a\.?|master|masters|post\s*graduate|pgdm|mca)\b/.test(d)) return "masters";
-  if (/\b(b\.?tech|b\.?e\.?|b\.?s\.?|b\.?sc|b\.?com|b\.?a\.?|bachelor|bachelors|undergraduate|bba|bca)\b/.test(d)) return "bachelors";
+  if (/\b(b\.?tech|b\.?e\.?|b\.?s\.?|b\.?sc|b\.?com|b\.?a\.?|ll\.?b\.?|bachelor|bachelors|undergraduate|bba|bca)\b/.test(d)) return "bachelors";
   if (/\b(associate|a\.?a\.?|a\.?s\.?)\b/.test(d)) return "associate";
   if (/\b(diploma|polytechnic)\b/.test(d)) return "diploma";
   if (/\b(bootcamp|nanodegree|specialization)\b/.test(d)) return "bootcamp_certificate";

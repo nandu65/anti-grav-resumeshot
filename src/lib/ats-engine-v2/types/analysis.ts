@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { CanonicalResumeSchema } from "./canonical";
-import { DocumentDiagnosticsSchema } from "./diagnostics";
-import { JobRequirementSchema, StructuredJobDescriptionSchema } from "./jobDescription";
+import { CanonicalResumeSchema } from "./canonical.ts";
+import { DocumentDiagnosticsSchema } from "./diagnostics.ts";
+import { JobRequirementSchema, StructuredJobDescriptionSchema } from "./jobDescription.ts";
 
 export const MatchClassificationEnum = z.enum([
   "direct_match",
@@ -163,11 +163,20 @@ export const PrioritizedRecommendationSchema = z.object({
 });
 export type PrioritizedRecommendation = z.infer<typeof PrioritizedRecommendationSchema>;
 
+export const MandatoryEligibilityStatusEnum = z.enum([
+  "eligible",
+  "missing_mandatory",
+  "unconfirmed",
+  "not_applicable",
+]);
+export type MandatoryEligibilityStatus = z.infer<typeof MandatoryEligibilityStatusEnum>;
+
 export const AtsEngineV2ResultSchema = z.object({
   analysisId: z.string(),
   engineVersion: z.string(),
   schemaVersion: z.string(),
   analysisMode: z.enum(["jd_targeted", "general_audit"]),
+  mandatoryEligibilityStatus: MandatoryEligibilityStatusEnum,
   scores: z.object({
     jobCompatibility: IndependentScoreSchema.nullable(),
     atsReadiness: IndependentScoreSchema,

@@ -1,12 +1,12 @@
-import type { DocumentDiagnostics } from "../types/diagnostics";
-import type { StructuredJobDescription } from "../types/jobDescription";
+import type { DocumentDiagnostics } from "../types/diagnostics.ts";
+import type { StructuredJobDescription } from "../types/jobDescription.ts";
 import type {
   ExperienceAnalysis,
   IndependentScore,
   RequirementMatch,
   ScoreSubcomponent,
-} from "../types/analysis";
-import { SCORE_A_WEIGHTS, SCORING_CONFIG_VERSION } from "./scoringConfig";
+} from "../types/analysis.ts";
+import { SCORE_A_WEIGHTS, SCORING_CONFIG_VERSION } from "./scoringConfig.ts";
 
 /**
  * Score A: Job Compatibility (0-100)
@@ -23,15 +23,7 @@ export function computeJobCompatibilityScore(
   if (!jd) return null;
 
   if (diagnostics.status === "unreadable") {
-    return {
-      score: 0,
-      configVersion: SCORING_CONFIG_VERSION,
-      confidence: 0,
-      unavailableReason:
-        "Document could not be parsed reliably; Job Compatibility score cannot be computed from an unreadable resume.",
-      subcomponents: [],
-      limitations: ["Document text layer is missing, corrupted, or unreadable."],
-    };
+    return null;
   }
 
   const mandatoryMatches = matches.filter((m) => m.requirement.priority === "mandatory");

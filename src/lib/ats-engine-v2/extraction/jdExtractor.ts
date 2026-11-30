@@ -1,13 +1,13 @@
 import {
   CANONICAL_SCHEMA_VERSION,
   type ExtractedStringFact,
-} from "../types/canonical";
+} from "../types/canonical.ts";
 import type {
   JobRequirement,
   RequirementPriority,
   SeniorityLevel,
   StructuredJobDescription,
-} from "../types/jobDescription";
+} from "../types/jobDescription.ts";
 
 const INDUSTRY_PATTERNS: { industry: string; re: RegExp }[] = [
   { industry: "Finance & Accounting", re: /\b(financial\s+planning|fp&a|accounting|gaap|ifrs|audit|tax|chartered\s+accountant|balance\s+sheet|reconciliation|bookkeeping)\b/i },

@@ -117,8 +117,8 @@ describe("ATS Engine 2.0 — Core Architecture & Quality Gates", () => {
 
     expect(res.documentDiagnostics.status).toBe("unreadable");
     expect(res.documentDiagnostics.fontEncodingIssues).toBe(true);
-    expect(res.scores.jobCompatibility?.score).toBe(0);
-    expect(res.scores.jobCompatibility?.unavailableReason).toBeTruthy();
+    expect(res.scores.jobCompatibility).toBeNull();
+    expect(res.mandatoryEligibilityStatus).toBe("not_applicable");
   });
 
   it("supports general audit mode without JD and omits Job Compatibility score", async () => {

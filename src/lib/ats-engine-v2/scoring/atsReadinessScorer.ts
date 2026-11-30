@@ -1,7 +1,7 @@
-import type { CanonicalResume } from "../types/canonical";
-import type { DocumentDiagnostics } from "../types/diagnostics";
-import type { IndependentScore, ScoreSubcomponent } from "../types/analysis";
-import { SCORE_B_WEIGHTS, SCORING_CONFIG_VERSION } from "./scoringConfig";
+import type { CanonicalResume } from "../types/canonical.ts";
+import type { DocumentDiagnostics } from "../types/diagnostics.ts";
+import type { IndependentScore, ScoreSubcomponent } from "../types/analysis.ts";
+import { SCORE_B_WEIGHTS, SCORING_CONFIG_VERSION } from "./scoringConfig.ts";
 
 /**
  * Score B: ATS Readiness (0-100)

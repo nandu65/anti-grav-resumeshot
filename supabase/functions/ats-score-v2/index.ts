@@ -1,8 +1,14 @@
-// ATS Engine 2.0 Versioned Edge Function
-// Preserves authentication, input validation, scan quota protection, and user-isolated execution.
+// ATS Engine 2.0 Authoritative Backend Edge Function
+// Shares pure TypeScript core directly with src/lib/ats-engine-v2/ (zero duplicated scoring logic).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { computeAtsScore } from "../_shared/atsScore.ts";
+import { runAtsEngineV2Core } from "../../../src/lib/ats-engine-v2/coreEngine.ts";
+import {
+  createGeminiEnrichmentProvider,
+  type AiEnrichmentProvider,
+} from "../../../src/lib/ats-engine-v2/ai/geminiEnrichment.ts";
+import { UserIsolatedAnalysisCache } from "../../../src/lib/ats-engine-v2/caching/analysisCache.ts";
+import { SCORING_CONFIG_VERSION } from "../../../src/lib/ats-engine-v2/scoring/scoringConfig.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,87 +16,218 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-serve(async (req) => {
+const MAX_RESUME_CHARS = 80_000;
+const MAX_JD_CHARS = 40_000;
+const serverCache = new UserIsolatedAnalysisCache();
+
+function bucket(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h) % 100;
+}
+
+export interface EdgeDbClient {
+  auth: {
+    getUser(): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
+  };
+  from(table: string): {
+    select(cols: string): {
+      eq(col: string, val: unknown): {
+        maybeSingle(): Promise<{ data: Record<string, unknown> | null; error: unknown }>;
+      };
+    };
+    insert(row: Record<string, unknown>): Promise<{ error: unknown }>;
+  };
+  rpc(
+    fn: string,
+    args: Record<string, unknown>
+  ): Promise<{ data: Record<string, unknown> | null; error: unknown }>;
+}
+
+export interface AtsScoreV2Deps {
+  createClients: (authHeader: string) => { userClient: EdgeDbClient; adminClient: EdgeDbClient };
+  envGet: (key: string) => string | undefined;
+  cache?: UserIsolatedAnalysisCache;
+  aiProvider?: AiEnrichmentProvider;
+}
+
+function jsonResponse(payload: unknown, status: number): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+export async function handleAtsScoreV2Request(
+  req: Request,
+  deps: AtsScoreV2Deps
+): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const admin = createClient(supabaseUrl, serviceRoleKey);
-
-    const { data: userData, error: userErr } = await supabase.auth.getUser();
-    if (userErr || !userData.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const { userClient, adminClient } = deps.createClients(authHeader);
+    const { data: userData, error: userErr } = await userClient.auth.getUser();
+    if (userErr || !userData?.user?.id) {
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
     const userId = userData.user.id;
 
-    // Validate request payload BEFORE consuming scan credits so invalid requests never burn quota
-    const body = await req.json().catch(() => null);
-    if (!body || typeof body.resume !== "string" || body.resume.trim().length < 20) {
-      return new Response(
-        JSON.stringify({ error: "A valid 'resume' text (at least 20 characters) is required." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    // 1. Server-side feature flag enforcement
+    const { data: flagRow } = await adminClient
+      .from("feature_flags")
+      .select("key, enabled, plans, rollout_percent")
+      .eq("key", "ats_engine_v2")
+      .maybeSingle();
+
+    if (flagRow) {
+      const enabled = Boolean(flagRow.enabled);
+      const rollout = typeof flagRow.rollout_percent === "number" ? flagRow.rollout_percent : 0;
+      const allowedPlans = Array.isArray(flagRow.plans) ? (flagRow.plans as string[]) : [];
+      const { data: profileRow } = await adminClient
+        .from("profiles")
+        .select("plan")
+        .eq("user_id", userId)
+        .maybeSingle();
+      const userPlan = (typeof profileRow?.plan === "string" ? profileRow.plan : "free");
+
+      if (
+        !enabled ||
+        (allowedPlans.length > 0 && !allowedPlans.includes(userPlan)) ||
+        bucket(`${userId}:ats_engine_v2`) >= rollout
+      ) {
+        return jsonResponse(
+          { error: "ATS Engine 2.0 is not enabled for this account.", code: "feature_disabled" },
+          403
+        );
+      }
+    }
+
+    // 2. Server-side input validation BEFORE consuming scan quota
+    const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+    if (!body || typeof body !== "object") {
+      return jsonResponse({ error: "Invalid JSON request body." }, 400);
+    }
+
+    const hasBuilder = Boolean(body.builderData && typeof body.builderData === "object" && !Array.isArray(body.builderData));
+    const resumeStr = typeof body.resume === "string" ? body.resume.trim() : "";
+
+    if (!hasBuilder && resumeStr.length < 20) {
+      return jsonResponse(
+        { error: "A valid 'resume' text (at least 20 characters) or 'builderData' object is required." },
+        400
       );
     }
+    if (resumeStr.length > MAX_RESUME_CHARS) {
+      return jsonResponse(
+        { error: `Resume exceeds maximum allowed size of ${MAX_RESUME_CHARS} characters.` },
+        413
+      );
+    }
+
     const jobDescription = typeof body.jobDescription === "string" ? body.jobDescription : "";
-
-    // Enforce monthly scan quota atomically only after validation passes
-    const { data: gate, error: gateErr } = await admin.rpc("consume_scan", { _user_id: userId });
-    if (gateErr) {
-      return new Response(JSON.stringify({ error: "Could not verify scan quota" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (gate && (gate as { allowed?: boolean }).allowed === false) {
-      const g = gate as { reason?: string; plan?: string; used?: number; limit?: number };
-      return new Response(
-        JSON.stringify({
-          error: `Scan limit reached (${g.used}/${g.limit} on ${g.plan} plan).`,
-          code: g.reason,
-          plan: g.plan,
-          used: g.used,
-          limit: g.limit,
-        }),
-        { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    if (jobDescription.length > MAX_JD_CHARS) {
+      return jsonResponse(
+        { error: `Job description exceeds maximum allowed size of ${MAX_JD_CHARS} characters.` },
+        413
       );
     }
 
-    // Legacy v1 baseline comparison alongside v2 structured metadata
-    const v1Baseline = jobDescription.trim()
-      ? computeAtsScore(body.resume, jobDescription)
-      : null;
+    // 3. Idempotent user-isolated cache check BEFORE consuming scan credit
+    const activeCache = deps.cache ?? serverCache;
+    const fingerprint = hasBuilder ? JSON.stringify(body.builderData) : resumeStr;
+    const cacheKey = activeCache.buildKey(userId, fingerprint, jobDescription);
+    const cachedResult = activeCache.get(cacheKey, userId);
+    if (cachedResult) {
+      return jsonResponse(cachedResult, 200);
+    }
 
-    return new Response(
-      JSON.stringify({
-        engineVersion: "2.0.0",
-        analysisMode: jobDescription.trim() ? "jd_targeted" : "general_audit",
-        userId,
-        v1Baseline,
-        status: "ok",
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    // 4. Atomic monthly scan quota check & consumption
+    const { data: gate, error: gateErr } = await adminClient.rpc("consume_scan", { _user_id: userId });
+    if (gateErr) {
+      return jsonResponse({ error: "Could not verify scan quota" }, 500);
+    }
+    if (gate && gate.allowed === false) {
+      return jsonResponse(
+        {
+          error: `Scan limit reached (${gate.used}/${gate.limit} on ${gate.plan} plan).`,
+          code: gate.reason,
+          plan: gate.plan,
+          used: gate.used,
+          limit: gate.limit,
+        },
+        402
+      );
+    }
+
+    // 5. Optional real Gemini AI enrichment (never delegates numeric scoring to LLM)
+    const geminiKey = deps.envGet("GEMINI_API_KEY");
+    const lovableKey = deps.envGet("LOVABLE_API_KEY");
+    const aiProvider =
+      deps.aiProvider ??
+      (geminiKey || lovableKey
+        ? createGeminiEnrichmentProvider({ geminiApiKey: geminiKey, lovableApiKey: lovableKey })
+        : undefined);
+
+    // 6. Authoritative server-side ATS Engine 2.0 execution (ignores any client-sent scores)
+    const result = await runAtsEngineV2Core({
+      userId,
+      input: hasBuilder
+        ? { kind: "builder", data: body.builderData as Record<string, unknown> }
+        : { kind: "text", text: resumeStr, fileName: typeof body.fileName === "string" ? body.fileName : undefined },
+      jobDescription,
+      aiProvider,
+      aiTimeoutMs: 7000,
+      cache: activeCache,
+    });
+
+    // 7. Persist analysis history with engine_version & v2_scores (non-blocking on optional test clients)
+    await adminClient
+      .from("optimizations")
+      .insert({
+        user_id: userId,
+        ats_score: result.scores.jobCompatibility?.score ?? result.scores.atsReadiness.score,
+        engine_version: result.engineVersion,
+        v2_scores: {
+          scoringConfigVersion: SCORING_CONFIG_VERSION,
+          analysisMode: result.analysisMode,
+          mandatoryEligibilityStatus: result.mandatoryEligibilityStatus,
+          jobCompatibility: result.scores.jobCompatibility?.score ?? null,
+          atsReadiness: result.scores.atsReadiness.score,
+          recruiterQuality: result.scores.recruiterQuality.score,
+        },
+        job_description: jobDescription || null,
+      })
+      .catch(() => null);
+
+    return jsonResponse(result, 200);
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return jsonResponse(
+      { error: err instanceof Error ? err.message : "Internal server error" },
+      500
     );
   }
-});
+}
+
+if (import.meta.main) {
+  serve((req) =>
+    handleAtsScoreV2Request(req, {
+      envGet: (k) => Deno.env.get(k),
+      createClients: (authHeader) => {
+        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+        const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+        const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+          global: { headers: { Authorization: authHeader } },
+        }) as unknown as EdgeDbClient;
+        const adminClient = createClient(supabaseUrl, serviceRoleKey) as unknown as EdgeDbClient;
+        return { userClient, adminClient };
+      },
+    })
+  );
+}

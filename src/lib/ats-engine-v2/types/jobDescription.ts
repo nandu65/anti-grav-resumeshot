@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ExtractedStringFactSchema } from "./canonical";
+import { ExtractedStringFactSchema } from "./canonical.ts";
 
 export const RequirementCategoryEnum = z.enum([
   "technical_skill",

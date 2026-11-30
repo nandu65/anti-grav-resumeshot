@@ -1,4 +1,4 @@
-import type { DateInterval } from "../types/canonical";
+import type { DateInterval } from "../types/canonical.ts";
 
 const MONTHS: Record<string, number> = {
   jan: 1, january: 1,

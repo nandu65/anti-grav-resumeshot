@@ -1,14 +1,15 @@
-import type { CanonicalResume } from "../types/canonical";
-import type { JobRequirement, StructuredJobDescription } from "../types/jobDescription";
-import type { MatchClassification, RequirementMatch } from "../types/analysis";
+import type { CanonicalResume } from "../types/canonical.ts";
+import type { JobRequirement, StructuredJobDescription } from "../types/jobDescription.ts";
+import type { MatchClassification, RequirementMatch } from "../types/analysis.ts";
 import {
   areRelatedButNonEquivalent,
   buildBoundedSkillRegex,
   extractDynamicSkillsFromText,
+  extractUnseenSkillsFromJd,
   findTaxonomyEntry,
   isShortTokenDisambiguatedMatch,
   lemmatizeText,
-} from "./skillNormalizer";
+} from "./skillNormalizer.ts";
 
 const NEGATION_OR_ASPIRATION_RE = /\b(interested\s+in\s+learning|want\s+to\s+learn|eager\s+to\s+learn|hoping\s+to\s+learn|no\s+experience\s+(?:in|with)|not\s+proficient\s+in|beginner\s+interest\s+in|planning\s+to\s+study)\b/i;
 
@@ -259,11 +260,41 @@ function matchSingleTerm(
 
 function matchRequirement(
   req: JobRequirement,
+  resume: CanonicalResume,
   segments: { text: string; section: string; isExperienceBacked: boolean }[],
   resumeSkills: string[],
   resumeTokensSet: Set<string>
 ): RequirementMatch {
   const maxContribution = req.priority === "mandatory" ? 10 : 5;
+
+  // Handle education requirements using structured education levels rather than raw word overlap
+  if (req.category === "education" && resume.education.length > 0) {
+    const hasBachelorsOrHigher = resume.education.some((e) =>
+      ["bachelors", "masters", "doctorate", "professional_charter"].includes(e.normalizedLevel)
+    );
+    const reqNeedsMasters = /\b(master|mba|ph\.?d|doctorate)\b/i.test(req.originalText);
+    const hasMastersOrHigher = resume.education.some((e) =>
+      ["masters", "doctorate", "professional_charter"].includes(e.normalizedLevel)
+    );
+    const met = reqNeedsMasters ? hasMastersOrHigher : hasBachelorsOrHigher;
+    if (met) {
+      return {
+        requirementId: req.id,
+        requirement: req,
+        classification: "direct_match",
+        confidence: 0.92,
+        resumeEvidence: resume.education.map((e) => ({
+          text: `${e.degree.value} (${e.institution.value})`,
+          sourceSection: "education",
+          matchLayer: "qualification_verification" as const,
+          isNegatedOrAspirational: false,
+        })),
+        explanation: `Verified education level satisfies '${req.originalText}'.`,
+        scoreContribution: maxContribution,
+        maxContribution,
+      };
+    }
+  }
 
   // Handle OR alternatives (e.g., "CA or MBA Finance", "Python or R")
   if (req.logicalOperator === "OR" && req.alternatives.length >= 2) {
@@ -296,8 +327,10 @@ function matchRequirement(
     }
   }
 
-  // Try extracting taxonomy skills inside the requirement text
-  const reqSkills = extractDynamicSkillsFromText(req.originalText);
+  // Try extracting taxonomy + dynamic unseen skills inside the requirement text
+  const curatedReqSkills = extractDynamicSkillsFromText(req.originalText);
+  const unseenReqSkills = extractUnseenSkillsFromJd(req.originalText).map((u) => u.name);
+  const reqSkills = [...new Set([...curatedReqSkills, ...unseenReqSkills])];
   if (reqSkills.length > 0) {
     let matchedCount = 0;
     const combinedEvidence: RequirementMatch["resumeEvidence"] = [];
@@ -399,12 +432,12 @@ function matchRequirement(
 export function classificationMultiplier(c: MatchClassification): number {
   switch (c) {
     case "direct_match": return 1.0;
-    case "equivalent_match": return 0.95;
+    case "equivalent_match": return 1.0; // True equivalent skills receive same credit as exact matches
     case "contextually_supported": return 0.8;
     case "transferable_related": return 0.45;
     case "partially_matched": return 0.4;
     case "mentioned_without_evidence": return 0.3;
-    case "uncertain": return 0.2;
+    case "uncertain": return 0.0; // Uncertain evidence never satisfies requirements
     case "missing_evidence": return 0;
     case "not_applicable": return 1.0;
   }
@@ -428,9 +461,10 @@ export function runHybridMatching(
     }
   }
 
-  // Also ensure any dynamic JD skills not captured as requirement lines are evaluated once
+  // Also ensure any dynamic JD skills (curated + unseen) not captured as requirement lines are evaluated once
   const jdSkills = extractDynamicSkillsFromText(jd.rawText);
-  for (const sk of jdSkills) {
+  const unseenSkills = extractUnseenSkillsFromJd(jd.rawText).map((u) => u.name);
+  for (const sk of [...jdSkills, ...unseenSkills]) {
     const norm = sk.toLowerCase();
     const alreadyCovered = uniqueReqs.some(
       (r) =>
@@ -447,10 +481,10 @@ export function runHybridMatching(
         logicalOperator: "SINGLE",
         alternatives: [],
         canonicalTerms: [sk],
-        confidence: 0.85,
+        confidence: 0.82,
       });
     }
   }
 
-  return uniqueReqs.map((req) => matchRequirement(req, segments, resumeSkills, resumeTokensSet));
+  return uniqueReqs.map((req) => matchRequirement(req, resume, segments, resumeSkills, resumeTokensSet));
 }

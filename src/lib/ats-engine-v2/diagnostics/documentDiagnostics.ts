@@ -1,6 +1,6 @@
-import type { CanonicalResume } from "../types/canonical";
-import type { DiagnosticIssue, DocumentDiagnostics } from "../types/diagnostics";
-import type { ParsedDocument } from "../parsing/documentParser";
+import type { CanonicalResume } from "../types/canonical.ts";
+import type { DiagnosticIssue, DocumentDiagnostics } from "../types/diagnostics.ts";
+import type { ParsedDocument } from "../parsing/textParser.ts";
 
 const CID_PATTERN = /\(cid:\d+\)/g;
 const REPLACEMENT_CHAR_PATTERN = /\uFFFD/g;

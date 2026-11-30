@@ -1,4 +1,4 @@
-import { SKILL_TAXONOMY, type TaxonomySkill } from "./taxonomy";
+import { SKILL_TAXONOMY, type TaxonomySkill } from "./taxonomy.ts";
 
 const LEMMA_MAP: Record<string, string> = {
   leading: "leadership",
@@ -33,14 +33,23 @@ const LEMMA_MAP: Record<string, string> = {
   mentored: "mentoring",
 };
 
+const UNSEEN_NON_SKILL_STOP = new Set([
+  "Required", "Preferred", "Requirements", "Qualifications", "Responsibilities",
+  "Bachelor", "Master", "Doctorate", "Experience", "Minimum", "Years", "Degree",
+  "Strong", "Excellent", "Ability", "Knowledge", "Skills", "Proficient", "English",
+  "Remote", "Hybrid", "Full-Time", "Part-Time", "Company", "Role", "Title",
+]);
+
+export interface DynamicExtractedSkill {
+  skillId: string;
+  name: string;
+  source: "curated_taxonomy" | "dynamic_unseen";
+}
+
 export function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * Bounded term regex verified from srbhr/Resume-Matcher:
- * Prevents matching 'C' inside 'CSS' or 'Go' inside 'Google'.
- */
 export function buildBoundedSkillRegex(term: string, caseSensitive = false): RegExp {
   const escaped = escapeRegex(term.trim());
   const flags = caseSensitive ? "g" : "gi";
@@ -57,7 +66,6 @@ export function lemmatizeText(text: string): string {
 
 export function isShortTokenDisambiguatedMatch(term: string, text: string): boolean {
   const lowerTerm = term.trim().toLowerCase();
-  // Require case-sensitive uppercase or explicit programming context for C, R, Go
   if (lowerTerm === "c") {
     const exactUpper = new RegExp(`(?<![\\w.+#])C(?![\\w.+#-])`).test(text);
     const contextMatch = /\b(c\s+programming|c\/c\+\+|ansi\s+c|c,\s*(?:c\+\+|python|java))\b/i.test(text);
@@ -101,6 +109,44 @@ export function extractDynamicSkillsFromText(text: string): string[] {
     }
   }
   return [...found];
+}
+
+/**
+ * Extracts previously unseen job-specific skills beyond the curated taxonomy
+ * (e.g., FastAPI, LangGraph, ISO 27001, SOX 404, FINRA Series 7, Looker, Snowpark).
+ */
+export function extractUnseenSkillsFromJd(jdText: string): DynamicExtractedSkill[] {
+  const curated = new Set(extractDynamicSkillsFromText(jdText).map((s) => s.toLowerCase()));
+  const results: DynamicExtractedSkill[] = [];
+  const seen = new Set<string>();
+
+  const addIfUnseen = (raw: string) => {
+    const clean = raw.trim().replace(/[.,;:]+$/, "");
+    const lower = clean.toLowerCase();
+    if (clean.length < 2 || clean.length > 45) return;
+    if (UNSEEN_NON_SKILL_STOP.has(clean) || curated.has(lower) || seen.has(lower)) return;
+    if (findTaxonomyEntry(clean)) return;
+    seen.add(lower);
+    results.push({
+      skillId: `dynamic_jd:${lower.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`,
+      name: clean,
+      source: "dynamic_unseen",
+    });
+  };
+
+  // 1. CamelCase / PascalCase / alphanumeric standards (FastAPI, LangGraph, ISO 27001, SOX 404)
+  const techTokenRe = /\b([A-Z][a-z]+[A-Z][A-Za-z0-9]+|[A-Z]{2,6}\s+\d{3,5}|Series\s+\d{1,2})\b/g;
+  for (const m of jdText.matchAll(techTokenRe)) {
+    addIfUnseen(m[1]);
+  }
+
+  // 2. Explicit skill-phrase targets ("proficiency in X", "experience with X", "knowledge of X")
+  const phraseRe = /\b(?:proficiency\s+in|experience\s+(?:with|in)|knowledge\s+of|certified\s+in|familiarity\s+with)\s+([A-Z][A-Za-z0-9+.#/-]{1,30}(?:\s+[A-Z0-9][A-Za-z0-9+.#/-]{1,25}){0,2})/g;
+  for (const m of jdText.matchAll(phraseRe)) {
+    addIfUnseen(m[1]);
+  }
+
+  return results;
 }
 
 export function areRelatedButNonEquivalent(a: string, b: string): boolean {

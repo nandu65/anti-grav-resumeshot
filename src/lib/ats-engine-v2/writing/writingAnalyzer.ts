@@ -1,5 +1,5 @@
-import type { CanonicalResume } from "../types/canonical";
-import type { BulletFeedback, WritingAnalysis } from "../types/analysis";
+import type { CanonicalResume } from "../types/canonical.ts";
+import type { BulletFeedback, WritingAnalysis } from "../types/analysis.ts";
 
 const STRONG_ACTION_VERBS = new Set([
   "accelerated", "achieved", "architected", "automated", "built", "championed",

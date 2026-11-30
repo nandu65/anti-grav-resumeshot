@@ -1,10 +1,10 @@
-import type { DocumentDiagnostics } from "../types/diagnostics";
+import type { DocumentDiagnostics } from "../types/diagnostics.ts";
 import type {
   ExperienceAnalysis,
   PrioritizedRecommendation,
   RequirementMatch,
   WritingAnalysis,
-} from "../types/analysis";
+} from "../types/analysis.ts";
 
 export function generatePrioritizedRecommendations(
   diagnostics: DocumentDiagnostics,

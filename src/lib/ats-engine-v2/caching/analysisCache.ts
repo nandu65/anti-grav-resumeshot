@@ -1,6 +1,6 @@
-import { ATS_ENGINE_V2_VERSION } from "../types/canonical";
-import type { AtsEngineV2Result } from "../types/analysis";
-import { SCORING_CONFIG_VERSION } from "../scoring/scoringConfig";
+import { ATS_ENGINE_V2_VERSION } from "../types/canonical.ts";
+import type { AtsEngineV2Result } from "../types/analysis.ts";
+import { SCORING_CONFIG_VERSION } from "../scoring/scoringConfig.ts";
 
 interface CacheEntry {
   userId: string;

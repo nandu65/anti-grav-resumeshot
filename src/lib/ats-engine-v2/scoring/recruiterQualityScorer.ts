@@ -1,12 +1,12 @@
-import type { CanonicalResume } from "../types/canonical";
-import type { DocumentDiagnostics } from "../types/diagnostics";
+import type { CanonicalResume } from "../types/canonical.ts";
+import type { DocumentDiagnostics } from "../types/diagnostics.ts";
 import type {
   ExperienceAnalysis,
   IndependentScore,
   ScoreSubcomponent,
   WritingAnalysis,
-} from "../types/analysis";
-import { SCORE_C_WEIGHTS, SCORING_CONFIG_VERSION } from "./scoringConfig";
+} from "../types/analysis.ts";
+import { SCORE_C_WEIGHTS, SCORING_CONFIG_VERSION } from "./scoringConfig.ts";
 
 /**
  * Score C: Recruiter Quality (0-100)

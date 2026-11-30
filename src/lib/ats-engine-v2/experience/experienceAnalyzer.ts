@@ -1,7 +1,7 @@
-import type { CanonicalResume, EducationLevel, ExperienceEntry } from "../types/canonical";
-import type { StructuredJobDescription } from "../types/jobDescription";
-import type { ExperienceAnalysis } from "../types/analysis";
-import { extractDynamicSkillsFromText } from "../skills/skillNormalizer";
+import type { CanonicalResume, EducationLevel, ExperienceEntry } from "../types/canonical.ts";
+import type { StructuredJobDescription } from "../types/jobDescription.ts";
+import type { ExperienceAnalysis } from "../types/analysis.ts";
+import { extractDynamicSkillsFromText } from "../skills/skillNormalizer.ts";
 
 interface MonthRange {
   start: number;
