@@ -38,7 +38,7 @@ if (!geminiApiKey && !lovableApiKey) {
 const provider = createGeminiEnrichmentProvider({
   geminiApiKey,
   lovableApiKey,
-  model: "gemini-2.5-flash",
+  model: "gemini-3-flash-preview",
 });
 
 const CASES = [
@@ -101,9 +101,10 @@ async function main() {
       input: { kind: "text", text: c.resume },
       jobDescription: c.jd,
       aiProvider: provider,
-      aiTimeoutMs: c.timeoutMs,
+      aiTimeoutMs: c.timeoutMs === 1 ? 1 : 12000,
       bypassCache: true,
     });
+    const audit = res.aiIntelligence?.validationAudit ?? [];
     results.push({
       case: c.name,
       latencyMs: Date.now() - t0,
@@ -117,6 +118,13 @@ async function main() {
       eligibility: res.mandatoryEligibilityStatus,
       jobCompatibility: res.scores.jobCompatibility?.score ?? null,
       unsupportedInferenceRate: res.aiIntelligence?.unsupportedInferenceRate ?? 0,
+      acceptedClaims: audit.filter((a) => a.decision === "accepted").length,
+      rejectedClaims: audit.filter((a) => a.decision === "rejected").length,
+      downgradedClaims: audit.filter((a) => a.decision === "downgraded_to_uncertain").length,
+      requirementMatches: res.requirementMatches.map((m) => ({
+        req: m.requirement.originalText,
+        classification: m.classification,
+      })),
     });
   }
   console.log(JSON.stringify(results, null, 2));

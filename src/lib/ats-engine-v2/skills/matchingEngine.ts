@@ -269,6 +269,8 @@ function matchRequirement(
 
   // Handle education requirements using structured education levels rather than raw word overlap
   if (req.category === "education" && resume.education.length > 0) {
+    const reqNeedsCharter = /\b(chartered\s+accountant|\bca\b|cpa|cfa|ll\.?b|mbbs|\bmd\b)\b/i.test(req.originalText);
+    const hasCharter = resume.education.some((e) => e.normalizedLevel === "professional_charter");
     const hasBachelorsOrHigher = resume.education.some((e) =>
       ["bachelors", "masters", "doctorate", "professional_charter"].includes(e.normalizedLevel)
     );
@@ -276,7 +278,7 @@ function matchRequirement(
     const hasMastersOrHigher = resume.education.some((e) =>
       ["masters", "doctorate", "professional_charter"].includes(e.normalizedLevel)
     );
-    const met = reqNeedsMasters ? hasMastersOrHigher : hasBachelorsOrHigher;
+    const met = reqNeedsCharter ? hasCharter : reqNeedsMasters ? hasMastersOrHigher : hasBachelorsOrHigher;
     if (met) {
       return {
         requirementId: req.id,
