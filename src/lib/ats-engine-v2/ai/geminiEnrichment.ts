@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { computeModelCostInr, DEFAULT_AI_MODEL_ID } from "./modelConfig.ts";
 
 export const AiEnrichmentOutputSchema = z.object({
   unseenSkillsExtracted: z.array(z.string()).default([]),
@@ -38,6 +39,7 @@ export interface AiEnrichmentProvider {
     enrichment?: AiEnrichmentOutput;
     inputTokens: number;
     outputTokens: number;
+    thinkingTokens?: number;
     costInr: number;
     model?: string;
   }>;
@@ -55,12 +57,10 @@ export function computeGeminiCostInr(
   model: string,
   inputTokens: number,
   outputTokens: number,
-  usdToInr = 83
+  usdToInr = 83,
+  thinkingTokens = 0
 ): number {
-  const clean = model.replace(/^google\//, "");
-  const p = MODEL_PRICES_USD_PER_1M[clean] ?? MODEL_PRICES_USD_PER_1M["gemini-2.5-flash"];
-  const usd = (inputTokens / 1_000_000) * p.in + (outputTokens / 1_000_000) * p.out;
-  return Number((usd * usdToInr).toFixed(6));
+  return computeModelCostInr(model, inputTokens, outputTokens, thinkingTokens, usdToInr);
 }
 
 const SYSTEM_PROMPT = `You are a strict, evidence-grounded ATS extraction assistant.
@@ -97,7 +97,7 @@ export interface GeminiProviderConfig {
 }
 
 export function createGeminiEnrichmentProvider(config: GeminiProviderConfig): AiEnrichmentProvider {
-  const model = config.model ?? "gemini-3-flash-preview";
+  const model = config.model ?? DEFAULT_AI_MODEL_ID;
   const fetchFn = config.fetchImpl ?? fetch;
 
   return {
@@ -125,17 +125,23 @@ export function createGeminiEnrichmentProvider(config: GeminiProviderConfig): Ai
           if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
           const data = await res.json() as {
             candidates?: { content?: { parts?: { text?: string }[] } }[];
-            usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+            usageMetadata?: {
+              promptTokenCount?: number;
+              candidatesTokenCount?: number;
+              thoughtsTokenCount?: number;
+            };
           };
           const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
           const parsed = AiEnrichmentOutputSchema.parse(JSON.parse(rawText));
           const inputTokens = data.usageMetadata?.promptTokenCount ?? Math.ceil((SYSTEM_PROMPT.length + userPrompt.length) / 4);
           const outputTokens = data.usageMetadata?.candidatesTokenCount ?? Math.ceil(rawText.length / 4);
+          const thinkingTokens = data.usageMetadata?.thoughtsTokenCount ?? 0;
           return {
             enrichment: parsed,
             inputTokens,
             outputTokens,
-            costInr: computeGeminiCostInr(model, inputTokens, outputTokens, config.usdToInr),
+            thinkingTokens,
+            costInr: computeGeminiCostInr(model, inputTokens, outputTokens, config.usdToInr, thinkingTokens),
             model,
           };
         }

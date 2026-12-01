@@ -99,7 +99,7 @@ Return JSON with this schema:
       systemPrompt,
       userPrompt,
       jsonMode: true,
-      model: "gemini-2.5-flash",
+      model: "gemini-3-flash-preview",
     });
 
     let analysis: any;

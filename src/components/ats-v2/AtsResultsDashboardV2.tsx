@@ -37,6 +37,9 @@ const WritingQualityPanel = lazy(() =>
 const RecommendationsAndComparePanel = lazy(() =>
   import("./RecommendationsAndComparePanel").then((m) => ({ default: m.RecommendationsAndComparePanel }))
 );
+const TailoringWorkspaceV2 = lazy(() =>
+  import("./TailoringWorkspaceV2").then((m) => ({ default: m.TailoringWorkspaceV2 }))
+);
 
 interface AtsResultsDashboardV2Props {
   result: AtsEngineV2Result | null;
@@ -272,8 +275,16 @@ export function AtsResultsDashboardV2({
         )}
 
         {safeTab === "recommendations" && (
-          <div role="tabpanel">
+          <div className="space-y-6" role="tabpanel">
             <RecommendationsAndComparePanel key={result.analysisId} result={result} />
+            {result.structuredJd && result.canonicalResume.rawText && (
+              <TailoringWorkspaceV2
+                key={`tailor_${result.analysisId}`}
+                resumeText={result.canonicalResume.rawText}
+                jobDescription={result.structuredJd.rawText}
+                onOpenBuilderWithText={onOpenBuilder ? () => onOpenBuilder() : undefined}
+              />
+            )}
           </div>
         )}
       </Suspense>

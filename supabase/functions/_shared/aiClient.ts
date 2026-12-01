@@ -13,6 +13,7 @@ export interface AiCallResult {
   content: string;
   inputTokens: number;
   outputTokens: number;
+  thinkingTokens: number;
   model: string;
 }
 
@@ -21,7 +22,7 @@ export async function callAi({
   userPrompt,
   jsonMode = true,
   responseSchema,
-  model = "gemini-1.5-flash",
+  model = "gemini-3-flash-preview",
 }: AiCallOptions): Promise<AiCallResult> {
   const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -61,13 +62,13 @@ export async function callAi({
       console.warn(`Gemini API (${cleanModel}) error: ${resp.status}`, errText);
 
       // Fallback model retry if 404
-      if (resp.status === 404 && cleanModel !== "gemini-1.5-flash") {
+      if (resp.status === 404 && cleanModel !== "gemini-flash-latest") {
         return callAi({
           systemPrompt,
           userPrompt,
           jsonMode,
           responseSchema,
-          model: "gemini-1.5-flash",
+          model: "gemini-flash-latest",
         });
       }
       throw new Error(`Gemini API error (${resp.status}): ${errText || "Request failed"}`);
@@ -79,8 +80,9 @@ export async function callAi({
     const inputTokens =
       usage.promptTokenCount ?? Math.ceil((systemPrompt.length + userPrompt.length) / 4);
     const outputTokens = usage.candidatesTokenCount ?? Math.ceil(content.length / 4);
+    const thinkingTokens = usage.thoughtsTokenCount ?? 0;
 
-    return { content, inputTokens, outputTokens, model: cleanModel };
+    return { content, inputTokens, outputTokens, thinkingTokens, model: cleanModel };
   }
 
   // 2. Otherwise use Lovable AI Gateway
@@ -114,5 +116,5 @@ export async function callAi({
     usage.prompt_tokens ?? Math.ceil((systemPrompt.length + userPrompt.length) / 4);
   const outputTokens = usage.completion_tokens ?? Math.ceil(content.length / 4);
 
-  return { content, inputTokens, outputTokens, model: gatewayModel };
+  return { content, inputTokens, outputTokens, thinkingTokens: 0, model: gatewayModel };
 }
