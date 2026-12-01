@@ -330,7 +330,21 @@ function matchRequirement(
   // Try extracting taxonomy + dynamic unseen skills inside the requirement text
   const curatedReqSkills = extractDynamicSkillsFromText(req.originalText);
   const unseenReqSkills = extractUnseenSkillsFromJd(req.originalText).map((u) => u.name);
-  const reqSkills = [...new Set([...curatedReqSkills, ...unseenReqSkills])];
+  let reqSkills = [...new Set([...curatedReqSkills, ...unseenReqSkills])];
+  // Avoid penalizing a specific tool requirement (e.g., "Salesforce CRM proficiency") for its generic category ("CRM")
+  if (reqSkills.length > 1) {
+    const lowerSet = new Set(reqSkills.map((s) => s.toLowerCase()));
+    reqSkills = reqSkills.filter((sk) => {
+      const l = sk.toLowerCase();
+      if (l === "crm" && (lowerSet.has("salesforce") || lowerSet.has("hubspot"))) return false;
+      if (l === "erp" && (lowerSet.has("sap") || lowerSet.has("netsuite") || lowerSet.has("oracle"))) return false;
+      // Drop unseen multi-word phrase if every component word is already covered by another extracted skill
+      if (unseenReqSkills.includes(sk) && curatedReqSkills.some((c) => sk.toLowerCase().includes(c.toLowerCase()) && c.length >= 3)) {
+        return false;
+      }
+      return true;
+    });
+  }
   if (reqSkills.length > 0) {
     const experiencedSkills: string[] = [];
     const listedOnlySkills: string[] = [];
@@ -451,7 +465,8 @@ function matchRequirement(
 
   // Fallback contextual token overlap for non-taxonomy responsibility/qualification lines
   // Note: semantic/token overlap alone NEVER establishes a mandatory qualification as direct_match!
-  const reqTokens = contentTokens(req.originalText);
+  const cleanedReqText = req.originalText.replace(/^(?:minimum\s+|at\s+least\s+)?\d+\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:experience\s+(?:in|with)\s+|in\s+)?/i, "");
+  const reqTokens = contentTokens(cleanedReqText);
   if (reqTokens.length > 0) {
     const overlap = reqTokens.filter((t) => resumeTokensSet.has(t));
     const ratio = overlap.length / reqTokens.length;

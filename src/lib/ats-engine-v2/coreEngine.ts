@@ -22,6 +22,11 @@ import { generatePrioritizedRecommendations } from "./recommendations/recommenda
 import { globalAnalysisCache, UserIsolatedAnalysisCache } from "./caching/analysisCache.ts";
 import { redactPiiForAi, sanitizeUntrustedText, validateJdInput } from "./security/inputSanitizer.ts";
 import type { AiEnrichmentProvider } from "./ai/geminiEnrichment.ts";
+import { executeUnifiedAiEnrichment, routeAnalysisTasks } from "./ai/unifiedAiService.ts";
+import { validateAiFindings } from "./ai/evidenceValidator.ts";
+import { buildCandidateEvidenceGraph } from "./intelligence/candidateEvidenceGraph.ts";
+import { extractUnseenSkillsFromJd } from "./skills/skillNormalizer.ts";
+import { classificationMultiplier } from "./skills/matchingEngine.ts";
 
 export interface AnalyzeCoreRequest {
   userId: string;
@@ -75,12 +80,6 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
     const experienceAnalysis = analyzeExperienceAndQualifications(canonicalResume, structuredJd);
     const writingAnalysis = analyzeWritingQuality(canonicalResume);
 
-    const jobCompatibility = computeJobCompatibilityScore(
-      structuredJd,
-      requirementMatches,
-      experienceAnalysis,
-      diagnostics
-    );
     const atsReadiness = computeAtsReadinessScore(canonicalResume, diagnostics);
     const recruiterQuality = computeRecruiterQualityScore(
       canonicalResume,
@@ -151,11 +150,35 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
       writingAnalysis
     );
 
-    let aiUsed = false;
-    let aiFallbackUsed = false;
-    let inputTokens = 0;
-    let outputTokens = 0;
-    let estimatedCostInr = 0;
+    const candidateName = canonicalResume.contact.name?.value;
+    const unseenSkills = structuredJd ? extractUnseenSkillsFromJd(structuredJd.rawText) : [];
+    const routing = routeAnalysisTasks({
+      jd: structuredJd,
+      deterministicMatches: requirementMatches,
+      experience: experienceAnalysis,
+      unseenSkillCount: unseenSkills.length,
+      hasProvider: Boolean(req.aiProvider),
+    });
+
+    const shouldInvokeAi =
+      Boolean(req.aiProvider) &&
+      diagnostics.status !== "unreadable" &&
+      (routing.shouldEscalate || req.aiTimeoutMs !== undefined);
+
+    const { enrichment: rawAiEnrichment, telemetry: aiTelemetry } = await executeUnifiedAiEnrichment({
+      provider: req.aiProvider,
+      redactedResumeText: redactPiiForAi(safeResumeText, candidateName),
+      redactedJdText: redactPiiForAi(sanitizedJd),
+      timeoutMs: req.aiTimeoutMs ?? 7000,
+      routingDecisions: routing.decisions,
+      shouldEscalate: shouldInvokeAi,
+    });
+
+    const aiUsed = aiTelemetry.aiUsed;
+    const aiFallbackUsed = aiTelemetry.aiFallbackUsed;
+    const inputTokens = aiTelemetry.inputTokens;
+    const outputTokens = aiTelemetry.outputTokens;
+    const estimatedCostInr = aiTelemetry.estimatedCostInr;
     const limitations: string[] = [];
 
     if (resumeInjection || jdInjection) {
@@ -165,39 +188,65 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
       limitations.push("Document is unreadable; Job Compatibility score is null (unavailable) rather than fabricated.");
     }
 
-    if (req.aiProvider && diagnostics.status !== "unreadable") {
-      const timeoutMs = req.aiTimeoutMs ?? 8000;
-      try {
-        const aiPromise = req.aiProvider.enrichAnalysis({
-          redactedResumeText: redactPiiForAi(safeResumeText).slice(0, 18000),
-          redactedJdText: redactPiiForAi(sanitizedJd).slice(0, 10000),
-          timeoutMs,
-        });
-        let aiTimer: ReturnType<typeof setTimeout> | undefined;
-        const timeoutPromise = new Promise<never>((_, reject) => {
-          aiTimer = setTimeout(() => reject(new Error("AI enrichment timed out")), timeoutMs);
-        });
-        const aiRes = await Promise.race([aiPromise, timeoutPromise]).finally(() => {
-          if (aiTimer !== undefined) clearTimeout(aiTimer);
-        });
-        aiUsed = true;
-        inputTokens = aiRes.inputTokens;
-        outputTokens = aiRes.outputTokens;
-        estimatedCostInr = aiRes.costInr;
-        if (aiRes.enrichment?.negationOrAmbiguityFlags?.length) {
-          limitations.push(...aiRes.enrichment.negationOrAmbiguityFlags.slice(0, 3));
-        }
-      } catch {
-        aiFallbackUsed = true;
-        limitations.push("AI qualitative enrichment unavailable or timed out; deterministic analysis returned.");
+    let validationAudit: ReturnType<typeof validateAiFindings>["auditTrail"] = [];
+    let unsupportedInferenceRate = 0;
+
+    if (rawAiEnrichment) {
+      const validated = validateAiFindings(rawAiEnrichment, safeResumeText, requirementMatches);
+      validationAudit = validated.auditTrail;
+      unsupportedInferenceRate = validated.unsupportedInferenceRate;
+
+      if (rawAiEnrichment.negationOrAmbiguityFlags?.length) {
+        limitations.push(...rawAiEnrichment.negationOrAmbiguityFlags.slice(0, 3));
       }
+
+      // Apply ONLY evidence-grounded, validated AI claims to uncertain/missing/partial matches
+      for (const claim of validated.acceptedClaims) {
+        const target = requirementMatches.find(
+          (m) =>
+            (m.classification === "missing_evidence" ||
+              m.classification === "partially_matched" ||
+              m.classification === "uncertain") &&
+            (m.requirement.originalText.toLowerCase().includes(claim.requirementText.toLowerCase()) ||
+              claim.requirementText.toLowerCase().includes(m.requirement.originalText.toLowerCase()))
+        );
+        if (target) {
+          target.classification = claim.proposedClassification;
+          target.confidence = Math.min(0.85, claim.confidence);
+          target.explanation = `${claim.rationale} (AI-assisted, source-verified)`;
+          target.resumeEvidence = [
+            ...target.resumeEvidence,
+            {
+              text: claim.resumeExcerpt,
+              sourceSection: claim.sourceSection,
+              matchLayer: "contextual",
+              isNegatedOrAspirational: false,
+            },
+          ];
+          target.scoreContribution = Number(
+            (target.maxContribution * classificationMultiplier(claim.proposedClassification)).toFixed(2)
+          );
+        }
+      }
+    } else if (aiFallbackUsed) {
+      limitations.push("AI qualitative enrichment unavailable or timed out; deterministic analysis returned.");
     }
+
+    const evidenceGraph = buildCandidateEvidenceGraph(canonicalResume, structuredJd, requirementMatches);
+
+    // Recompute deterministic score after validated AI evidence grounding (AI never generates numeric scores)
+    const finalJobCompatibility = computeJobCompatibilityScore(
+      structuredJd,
+      requirementMatches,
+      experienceAnalysis,
+      diagnostics
+    );
 
     const recConf = recruiterQuality ? recruiterQuality.confidence : diagnostics.parseConfidence;
     const overallConfidence = Number(
       (
         (diagnostics.parseConfidence +
-          (jobCompatibility ? jobCompatibility.confidence : atsReadiness.confidence) +
+          (finalJobCompatibility ? finalJobCompatibility.confidence : atsReadiness.confidence) +
           recConf) /
         3
       ).toFixed(1)
@@ -210,7 +259,7 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
       analysisMode,
       mandatoryEligibilityStatus,
       scores: {
-        jobCompatibility,
+        jobCompatibility: finalJobCompatibility,
         atsReadiness,
         recruiterQuality,
       },
@@ -227,6 +276,15 @@ export async function runAtsEngineV2Core(req: AnalyzeCoreRequest): Promise<AtsEn
       confidenceBasis:
         "Uncalibrated heuristic estimate derived from document parseability, extractable section coverage, and structured match evidence.",
       limitations,
+      evidenceGraphSummary: evidenceGraph.summaryStats,
+      aiIntelligence: {
+        mode: aiUsed ? "hybrid_ai_enriched" : "deterministic_only",
+        modelUsed: aiTelemetry.modelUsed,
+        errorCategory: aiTelemetry.errorCategory,
+        unsupportedInferenceRate,
+        routingDecisions: aiTelemetry.routingDecisions,
+        validationAudit,
+      },
       performance: {
         totalDurationMs: Math.max(1, Date.now() - startedAt),
         aiUsed,

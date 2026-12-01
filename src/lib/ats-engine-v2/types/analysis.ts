@@ -194,6 +194,39 @@ export const AtsEngineV2ResultSchema = z.object({
   isConfidenceCalibrated: z.boolean().default(false),
   confidenceBasis: z.string().optional(),
   limitations: z.array(z.string()),
+  evidenceGraphSummary: z
+    .object({
+      totalNodes: z.number().int().nonnegative(),
+      totalEdges: z.number().int().nonnegative(),
+      leadershipFactCount: z.number().int().nonnegative(),
+      outcomeFactCount: z.number().int().nonnegative(),
+      processImprovementCount: z.number().int().nonnegative(),
+    })
+    .optional(),
+  aiIntelligence: z
+    .object({
+      mode: z.enum(["deterministic_only", "hybrid_ai_enriched"]),
+      modelUsed: z.string().nullable(),
+      errorCategory: z.string(),
+      unsupportedInferenceRate: z.number().min(0).max(1),
+      routingDecisions: z.array(
+        z.object({
+          task: z.string(),
+          mode: z.enum(["deterministic", "ai_escalated", "skipped"]),
+          reason: z.string(),
+          model: z.string().optional(),
+        })
+      ),
+      validationAudit: z.array(
+        z.object({
+          claimId: z.string(),
+          requirementText: z.string(),
+          decision: z.enum(["accepted", "rejected", "downgraded_to_uncertain"]),
+          reason: z.string(),
+        })
+      ),
+    })
+    .optional(),
   performance: z.object({
     totalDurationMs: z.number().nonnegative(),
     aiUsed: z.boolean(),

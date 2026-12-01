@@ -137,6 +137,9 @@ export function AtsResultsDashboardV2({
             <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted/60 text-muted-foreground border border-border">
               {executionSource === "server_authoritative" ? "Server-Authoritative" : "Local Preview"}
             </span>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+              {result.aiIntelligence?.mode === "hybrid_ai_enriched" ? "Hybrid AI-Enriched" : "Deterministic Core"}
+            </span>
             <span className="text-[11px] font-mono text-muted-foreground" title={result.confidenceBasis || "Uncalibrated heuristic estimate"}>
               Est. {overallConfPct}% conf. (uncalibrated) · {result.performance.totalDurationMs}ms
               {result.performance.cacheHit ? " · Cached" : ""}
@@ -152,6 +155,9 @@ export function AtsResultsDashboardV2({
               <summary className="cursor-pointer hover:text-foreground select-none">Technical Details</summary>
               <span className="ml-2 font-mono text-[11px]">
                 ID: {result.analysisId} · Schema v{result.schemaVersion} · Config v{result.scores.atsReadiness.configVersion}
+                {result.evidenceGraphSummary
+                  ? ` · Evidence Graph: ${result.evidenceGraphSummary.totalNodes} nodes / ${result.evidenceGraphSummary.totalEdges} edges`
+                  : ""}
               </span>
             </details>
           </div>
