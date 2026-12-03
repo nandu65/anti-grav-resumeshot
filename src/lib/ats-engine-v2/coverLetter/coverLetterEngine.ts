@@ -9,6 +9,7 @@ import {
   createImmutableFactSnapshot,
   verifyTailoringSuggestion,
 } from "../tailoring/factualVerifier.ts";
+import { classifyContextualClaims } from "../tailoring/claimClassifier.ts";
 import type { ClaimVerificationEntry } from "../tailoring/factualVerifier.ts";
 import { computeModelCostInr, DEFAULT_AI_MODEL_ID } from "../ai/modelConfig.ts";
 import { sanitizeUntrustedText } from "../security/inputSanitizer.ts";
@@ -100,6 +101,15 @@ export interface CoverLetterGenerationInput {
   aiModel?: string;
 }
 
+export type CoverLetterLifecycleState =
+  | "draft"
+  | "partially_verified"
+  | "requires_confirmation"
+  | "contains_unsupported_claims"
+  | "verified"
+  | "user_approved"
+  | "exported";
+
 export interface CoverLetterSessionResult {
   configVersion: string;
   promptVersion: string;
@@ -109,6 +119,7 @@ export interface CoverLetterSessionResult {
   paragraphs: CoverLetterParagraph[];
   fullText: string;
   overallStatus: ParagraphVerificationStatus;
+  lifecycleState: CoverLetterLifecycleState;
   companyResearchDisclaimer?: string;
   confirmationQuestions: string[];
   aiUsage?: {
@@ -146,7 +157,7 @@ const REFERRAL_PATTERNS = [
 ];
 
 const REVENUE_OR_PROFIT_PATTERN =
-  /(?:revenue|profit|ebitda|turnover|valuation|arr|market cap)[^.]{0,40}?(?:₹|\$|€|£|USD|INR|crore|million|billion|\d+%)/i;
+  /(?:(?:revenue|profit|ebitda|turnover|valuation|arr|market cap)[^.]{0,40}?(?:₹|\$|€|£|USD|INR|crore|million|billion|\d+%)|(?:₹|\$|€|£|USD|INR|crore|million|billion)\s*[\d,.]+[^.]{0,30}?(?:revenue|profit|ebitda|turnover|valuation|arr|market cap))/i;
 
 const URL_PATTERN = /https?:\/\/[^\s)]+/gi;
 
@@ -187,15 +198,28 @@ export function verifyCoverLetterParagraph(
     }
   }
 
-  // 1) Reuse shared P3C claim-level factual verifier for candidate facts
+  // 1) Classify sentences contextually before invoking candidate-fact verification
+  const classified = classifyContextualClaims(textForCandidateCheck, {
+    targetJobTitle: context.targetJobTitle,
+    targetCompany: context.targetCompany,
+  });
+
+  const candidateSentencesToVerify = classified
+    .filter((c) => c.requiresFactualVerification && c.sourceEvidenceType === "candidate_resume")
+    .map((c) => c.sentence)
+    .join(" ")
+    .trim();
+
   const snapshot = createImmutableFactSnapshot(context.canonicalResume, context.evidenceGraph);
-  const candidateCheck = verifyTailoringSuggestion(
-    snapshot,
-    context.relevantExperience.join(" ") || context.targetJobTitle,
-    textForCandidateCheck,
-    context.rawResumeText,
-    context.userConfirmedInformation.map((f) => f.statement)
-  );
+  const candidateCheck = candidateSentencesToVerify
+    ? verifyTailoringSuggestion(
+        snapshot,
+        context.relevantExperience.join(" ") || context.targetJobTitle,
+        candidateSentencesToVerify,
+        context.rawResumeText,
+        context.userConfirmedInformation.map((f) => f.statement)
+      )
+    : { status: "verified_wording" as const, violations: [], claims: [], confirmationQuestions: [] };
 
   const unsupported: string[] = [];
   const confirmations: string[] = [];
@@ -207,6 +231,18 @@ export function verifyCoverLetterParagraph(
   } else if (candidateCheck.status === "requires_confirmation") {
     status = "requires_confirmation";
     confirmations.push(...candidateCheck.confirmationQuestions);
+  }
+
+  // Verify employer_requirement / jd_reference sentences against JD instead of candidate resume
+  const jdLower = (context.jobDescription || "").toLowerCase();
+  for (const c of classified) {
+    if (c.sourceEvidenceType === "job_description" && c.requiresFactualVerification && jdLower) {
+      const keyTokens = c.object.toLowerCase().split(/\W+/).filter((t) => t.length > 4).slice(0, 3);
+      if (keyTokens.length > 0 && !keyTokens.some((t) => jdLower.includes(t))) {
+        status = "unsupported";
+        unsupported.push(`Job requirement claim "${c.sentence}" is not evidenced in the target job description.`);
+      }
+    }
   }
 
   // 2) Hiring manager fabrication check
@@ -375,26 +411,55 @@ function generateDeterministicParagraphs(
       ? ` Following my conversation with ${userMotivation.personalConnectionsOrReferral.trim()},`
       : "";
 
+  const candidateRoles = [...context.canonicalResume.workExperience, ...context.canonicalResume.internshipExperience]
+    .map((e) => e.role.value)
+    .filter((r) => r && r !== "Unspecified Role" && r !== "Professional");
+  const primaryRole = candidateRoles[0];
+  const candidateSkills = [
+    ...context.canonicalResume.technicalSkills,
+    ...context.canonicalResume.functionalSkills,
+  ]
+    .map((s) => s.value)
+    .filter(Boolean)
+    .slice(0, 4);
+
+  const domainPhrase =
+    primaryRole
+      ? `as a ${primaryRole}`
+      : candidateSkills.length > 0
+      ? `in ${candidateSkills.slice(0, 2).join(" and ")}`
+      : context.functionalDomain !== "general"
+      ? `in ${context.functionalDomain}`
+      : "";
+
   const opening =
     plan.careerPersona === "fresh_graduate" || plan.careerPersona === "internship"
-      ? `I am writing to apply for the ${context.targetJobTitle} position at ${context.targetCompany}.${verifiedReferral} My academic training and hands-on project background align with the core requirements of this role.`
+      ? `I am writing to apply for the ${context.targetJobTitle} position at ${context.targetCompany}.${verifiedReferral} My academic training and hands-on project work align with the core requirements of this role.`
       : plan.careerPersona === "career_switcher"
-      ? `I am writing to express my interest in the ${context.targetJobTitle} role at ${context.targetCompany}.${verifiedReferral} While transitioning into this function, I bring transferable experience that directly supports the team's objectives.`
-      : `I am writing to apply for the ${context.targetJobTitle} role at ${context.targetCompany}.${verifiedReferral} With my background in ${context.functionalDomain}, I am well-positioned to contribute to your team.`;
+      ? `I am writing to express my interest in the ${context.targetJobTitle} role at ${context.targetCompany}.${verifiedReferral} While transitioning into this function, I bring transferable experience${domainPhrase ? ` ${domainPhrase}` : ""} that supports the team's objectives.`
+      : `I am writing to apply for the ${context.targetJobTitle} position at ${context.targetCompany}.${verifiedReferral}${domainPhrase ? ` My background ${domainPhrase} prepares me to contribute effectively to your team.` : ""}`;
 
-  const expBullets = context.relevantExperience.slice(0, plan.length === "short" ? 1 : 2);
+  const rawBullets = [...context.canonicalResume.workExperience, ...context.canonicalResume.internshipExperience]
+    .flatMap((exp) => exp.bullets.map((b) => b.value))
+    .filter(Boolean)
+    .slice(0, plan.length === "short" ? 1 : 2);
+
   const expText =
-    expBullets.length > 0
-      ? `In my previous work, ${expBullets.join(" Furthermore, ")}.`
-      : `My background includes relevant foundational skills in ${(context.structuredJd?.requiredSkills || [context.functionalDomain]).slice(0, 3).join(", ")}.`;
+    rawBullets.length > 0
+      ? `${primaryRole ? `My experience as a ${primaryRole} includes: ` : "In my previous work, "}${rawBullets.join(". ")}.`.replace(/\.\./g, ".")
+      : candidateSkills.length > 0
+      ? `My documented skills include ${candidateSkills.join(", ")}. Please add specific project or work achievements if you would like to expand this section.`
+      : `[Incomplete draft — please add verified work experience, projects, or skills from your background.]`;
 
   let companyParaText = "";
   if (plan.companyResearchUsed && companyReport?.overview?.mainBusinessActivities?.[0]) {
     companyParaText = `I am particularly interested in ${context.targetCompany}'s work in ${companyReport.overview.mainBusinessActivities[0]}.`;
   } else if (userMotivation?.reasonForApplying?.trim()) {
     companyParaText = sanitizeUntrustedText(userMotivation.reasonForApplying.trim(), 600).sanitized;
+  } else if (candidateSkills.length > 0) {
+    companyParaText = `This ${context.targetJobTitle} role aligns with my hands-on work with ${candidateSkills.slice(0, 3).join(", ")}.`;
   } else {
-    companyParaText = `This ${context.targetJobTitle} role aligns with my focus on ${context.mandatoryRequirements[0] || context.functionalDomain}.`;
+    companyParaText = `I welcome the chance to apply my experience to the ${context.targetJobTitle} responsibilities at ${context.targetCompany}.`;
   }
 
   const closing = `Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the ${context.targetJobTitle} role at ${context.targetCompany}.`;
@@ -491,6 +556,64 @@ export function createGeminiCoverLetterAdapter(options: {
 
 // ---------- Public Orchestrator & Paragraph Revalidation ----------
 
+function computeLifecycleState(paragraphs: CoverLetterParagraph[]): CoverLetterLifecycleState {
+  if (paragraphs.some((p) => p.verificationStatus === "unsupported" || p.verificationStatus === "contradicted")) {
+    return "contains_unsupported_claims";
+  }
+  if (paragraphs.some((p) => p.verificationStatus === "requires_confirmation")) {
+    return "requires_confirmation";
+  }
+  if (paragraphs.some((p) => p.verificationStatus === "supported_clarification")) {
+    return "partially_verified";
+  }
+  if (paragraphs.every((p) => p.verificationStatus === "verified")) {
+    return "verified";
+  }
+  return "draft";
+}
+
+export function validateCoverLetterForExport(
+  session: CoverLetterSessionResult,
+  allowUnverifiedDraft = false
+): {
+  allowed: boolean;
+  isVerifiedExport: boolean;
+  warning?: string;
+  nextLifecycleState: CoverLetterLifecycleState;
+} {
+  const hasUnsupported = session.paragraphs.some(
+    (p) => p.verificationStatus === "unsupported" || p.verificationStatus === "contradicted"
+  );
+  const needsConfirmation = session.paragraphs.some(
+    (p) => p.verificationStatus === "requires_confirmation"
+  );
+
+  if (hasUnsupported || needsConfirmation) {
+    if (!allowUnverifiedDraft) {
+      return {
+        allowed: false,
+        isVerifiedExport: false,
+        warning: hasUnsupported
+          ? "Resolve unsupported claims before verified export, or export explicitly as an unverified draft."
+          : "Confirm flagged statements before verified export, or export explicitly as an unverified draft.",
+        nextLifecycleState: computeLifecycleState(session.paragraphs),
+      };
+    }
+    return {
+      allowed: true,
+      isVerifiedExport: false,
+      warning: "Exported as an unverified draft. Unsupported or unconfirmed claims remain flagged.",
+      nextLifecycleState: computeLifecycleState(session.paragraphs),
+    };
+  }
+
+  return {
+    allowed: true,
+    isVerifiedExport: true,
+    nextLifecycleState: "exported",
+  };
+}
+
 function computeOverallStatus(paragraphs: CoverLetterParagraph[]): ParagraphVerificationStatus {
   if (paragraphs.some((p) => p.verificationStatus === "contradicted")) return "contradicted";
   if (paragraphs.some((p) => p.verificationStatus === "unsupported")) return "unsupported";
@@ -532,6 +655,7 @@ export async function generateVerifiedCoverLetter(
     paragraphs,
     fullText: paragraphs.map((p) => p.text).join("\n\n"),
     overallStatus,
+    lifecycleState: computeLifecycleState(paragraphs),
     companyResearchDisclaimer: plan.companyResearchUsed
       ? undefined
       : "Live company research unavailable; generated as a role-specific cover letter grounded strictly in candidate evidence and the job description.",
@@ -576,6 +700,7 @@ export function revalidateEditedCoverLetterParagraph(
     paragraphs: updatedParagraphs,
     fullText: updatedParagraphs.map((p) => p.text).join("\n\n"),
     overallStatus: computeOverallStatus(updatedParagraphs),
+    lifecycleState: computeLifecycleState(updatedParagraphs),
     confirmationQuestions: Array.from(
       new Set(updatedParagraphs.flatMap((p) => p.confirmationRequirements))
     ),

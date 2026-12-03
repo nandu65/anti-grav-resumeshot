@@ -15,10 +15,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import type {
+  CoverLetterLifecycleState,
   CoverLetterSessionResult,
   CoverLetterParagraph,
   ParagraphVerificationStatus,
 } from "@/lib/ats-engine-v2/coverLetter/coverLetterEngine";
+
+const LIFECYCLE_LABELS: Record<CoverLetterLifecycleState, { label: string; className: string }> = {
+  draft: { label: "Draft", className: "bg-muted text-muted-foreground border-border" },
+  partially_verified: { label: "Partially Verified", className: "bg-sky-500/15 text-sky-400 border-sky-500/30" },
+  requires_confirmation: { label: "Requires Confirmation", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
+  contains_unsupported_claims: { label: "Contains Unsupported Claims", className: "bg-destructive/15 text-destructive border-destructive/30" },
+  verified: { label: "Verified", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
+  user_approved: { label: "User-Approved", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
+  exported: { label: "Exported", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
+};
 
 interface CoverLetterStudioV2Props {
   session: CoverLetterSessionResult;
@@ -83,6 +94,7 @@ export function CoverLetterStudioV2({
   );
 
   const overallMeta = PARA_STATUS_META[session.overallStatus];
+  const lifecycleMeta = LIFECYCLE_LABELS[session.lifecycleState] ?? LIFECYCLE_LABELS.draft;
   const selectedPara = session.paragraphs.find((p) => p.paragraphId === selectedParaId) || session.paragraphs[0];
 
   const startEdit = (p: CoverLetterParagraph) => {
@@ -102,10 +114,10 @@ export function CoverLetterStudioV2({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base sm:text-lg font-semibold text-foreground">
-              Evidence-Verified Cover Letter Studio
+              Cover Letter Studio
             </h2>
-            <Badge variant="outline" className={`text-[11px] ${overallMeta.badgeClass}`}>
-              {overallMeta.label}
+            <Badge variant="outline" className={`text-[11px] ${lifecycleMeta.className}`} data-testid="cover-letter-lifecycle-badge">
+              {lifecycleMeta.label}
             </Badge>
             <Badge variant="outline" className="text-[11px]">
               {session.source === "ai_live" ? session.modelUsed : "Deterministic Role-Specific"}

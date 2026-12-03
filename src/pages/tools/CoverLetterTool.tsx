@@ -12,6 +12,7 @@ import {
   generateVerifiedCoverLetter,
   regenerateCoverLetterParagraph,
   revalidateEditedCoverLetterParagraph,
+  validateCoverLetterForExport,
   type CoverLetterCareerPersona,
   type CoverLetterGenerationInput,
   type CoverLetterLength,
@@ -69,7 +70,11 @@ export default function CoverLetterTool() {
       if (session) setUndoStack((prev) => [...prev, session]);
       setLastInput(genInput);
       setSession(result);
-      toast.success("Evidence-verified cover letter ready");
+      if (result.overallStatus === "verified") {
+        toast.success("Evidence-verified cover letter ready");
+      } else {
+        toast.warning("Cover letter draft ready — review flagged claims before export");
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -141,11 +146,15 @@ export default function CoverLetterTool() {
 
   const downloadTxt = () => {
     if (!session) return;
+    const exportCheck = validateCoverLetterForExport(session, true);
+    if (exportCheck.warning) {
+      toast.warning(exportCheck.warning);
+    }
     const blob = new Blob([session.fullText], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "cover-letter.txt";
+    a.download = exportCheck.isVerifiedExport ? "cover-letter-verified.txt" : "cover-letter-draft.txt";
     a.click();
     URL.revokeObjectURL(url);
   };

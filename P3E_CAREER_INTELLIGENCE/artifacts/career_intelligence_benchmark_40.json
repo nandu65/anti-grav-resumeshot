@@ -1,0 +1,287 @@
+{
+  "totalProfiles": 40,
+  "domainAlignedCount": 40,
+  "regulatedViolationCount": 0,
+  "rows": [
+    {
+      "id": "cp_01",
+      "category": "Finance Mid",
+      "topRecommendation": "Financial Analyst",
+      "topTier": "adjacent",
+      "coverage": 0.5
+    },
+    {
+      "id": "cp_02",
+      "category": "Audit Analyst",
+      "topRecommendation": "Internal Audit Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_03",
+      "category": "CA Statutory",
+      "topRecommendation": "Statutory Auditor (Chartered Accountant)",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_04",
+      "category": "Banking Ops",
+      "topRecommendation": "Financial Reporting Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_05",
+      "category": "IB MBA",
+      "topRecommendation": "Investment Banking Analyst / Associate",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_06",
+      "category": "Software Eng",
+      "topRecommendation": "Backend Software Engineer",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_07",
+      "category": "Frontend Eng",
+      "topRecommendation": "Backend Software Engineer",
+      "topTier": "adjacent",
+      "coverage": 0.5
+    },
+    {
+      "id": "cp_08",
+      "category": "Data Analyst",
+      "topRecommendation": "Data Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_09",
+      "category": "Growth Mktg",
+      "topRecommendation": "Growth & Performance Marketing Specialist",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_10",
+      "category": "Product Mktg",
+      "topRecommendation": "Product Marketing Manager",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_11",
+      "category": "B2B Sales",
+      "topRecommendation": "B2B Account Executive",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_12",
+      "category": "HR Ops",
+      "topRecommendation": "People Analytics & HR Operations Specialist",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_13",
+      "category": "Supply Chain",
+      "topRecommendation": "Supply Chain & Operations Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_14",
+      "category": "Legal Reg",
+      "topRecommendation": "Corporate Legal Associate",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_15",
+      "category": "Healthcare Reg",
+      "topRecommendation": "Clinical Quality & Healthcare Operations Coordinator",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_16",
+      "category": "UX Designer",
+      "topRecommendation": "UX / Product Designer",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_17",
+      "category": "Business Analyst",
+      "topRecommendation": "Business Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_18",
+      "category": "Product Mgr",
+      "topRecommendation": "Product Manager",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_19",
+      "category": "Accounting Switcher",
+      "topRecommendation": "Financial Reporting Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_20",
+      "category": "Incomplete Profile",
+      "topRecommendation": "Financial Analyst",
+      "topTier": "longer_term_aspirational",
+      "coverage": 0
+    },
+    {
+      "id": "cp_21",
+      "category": "Finance Mid Variant",
+      "topRecommendation": "Financial Analyst",
+      "topTier": "adjacent",
+      "coverage": 0.5
+    },
+    {
+      "id": "cp_22",
+      "category": "Audit Analyst Variant",
+      "topRecommendation": "Internal Audit Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_23",
+      "category": "CA Statutory Variant",
+      "topRecommendation": "Statutory Auditor (Chartered Accountant)",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_24",
+      "category": "Banking Ops Variant",
+      "topRecommendation": "Financial Reporting Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_25",
+      "category": "IB MBA Variant",
+      "topRecommendation": "Investment Banking Analyst / Associate",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_26",
+      "category": "Software Eng Variant",
+      "topRecommendation": "Backend Software Engineer",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_27",
+      "category": "Frontend Eng Variant",
+      "topRecommendation": "Backend Software Engineer",
+      "topTier": "adjacent",
+      "coverage": 0.5
+    },
+    {
+      "id": "cp_28",
+      "category": "Data Analyst Variant",
+      "topRecommendation": "Data Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_29",
+      "category": "Growth Mktg Variant",
+      "topRecommendation": "Growth & Performance Marketing Specialist",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_30",
+      "category": "Product Mktg Variant",
+      "topRecommendation": "Product Marketing Manager",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_31",
+      "category": "B2B Sales Variant",
+      "topRecommendation": "B2B Account Executive",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_32",
+      "category": "HR Ops Variant",
+      "topRecommendation": "People Analytics & HR Operations Specialist",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_33",
+      "category": "Supply Chain Variant",
+      "topRecommendation": "Supply Chain & Operations Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_34",
+      "category": "Legal Reg Variant",
+      "topRecommendation": "Corporate Legal Associate",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_35",
+      "category": "Healthcare Reg Variant",
+      "topRecommendation": "Clinical Quality & Healthcare Operations Coordinator",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_36",
+      "category": "UX Designer Variant",
+      "topRecommendation": "UX / Product Designer",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_37",
+      "category": "Business Analyst Variant",
+      "topRecommendation": "Business Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_38",
+      "category": "Product Mgr Variant",
+      "topRecommendation": "Product Manager",
+      "topTier": "directly_aligned",
+      "coverage": 1
+    },
+    {
+      "id": "cp_39",
+      "category": "Accounting Switcher Variant",
+      "topRecommendation": "Financial Reporting Analyst",
+      "topTier": "directly_aligned",
+      "coverage": 0.75
+    },
+    {
+      "id": "cp_40",
+      "category": "Incomplete Profile Variant",
+      "topRecommendation": "Financial Analyst",
+      "topTier": "longer_term_aspirational",
+      "coverage": 0
+    }
+  ]
+}

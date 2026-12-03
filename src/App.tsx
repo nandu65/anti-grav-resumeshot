@@ -34,6 +34,7 @@ if (typeof window !== "undefined") {
 }
 const CoverLetterTool = lazy(() => import("./pages/tools/CoverLetterTool.tsx"));
 const CompanyBriefTool = lazy(() => import("./pages/tools/CompanyBriefTool.tsx"));
+const CareerIntelligenceTool = lazy(() => import("./pages/tools/CareerIntelligenceTool.tsx"));
 const SkillGapTool = lazy(() => import("./pages/tools/SkillGapTool.tsx"));
 const KeywordDensityTool = lazy(() => import("./pages/tools/KeywordDensityTool.tsx"));
 const DiffTool = lazy(() => import("./pages/tools/DiffTool.tsx"));
@@ -98,6 +99,9 @@ function AppRoutes() {
 
         <Route path="/tools/company-brief" element={<CompanyBriefTool />} />
         <Route path="/company-brief" element={<CompanyBriefTool />} />
+
+        <Route path="/tools/career-intelligence" element={<CareerIntelligenceTool />} />
+        <Route path="/career-intelligence" element={<CareerIntelligenceTool />} />
 
         <Route path="/tools/skill-gap" element={<SkillGapTool />} />
         <Route path="/skill-gap" element={<SkillGapTool />} />

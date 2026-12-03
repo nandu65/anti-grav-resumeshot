@@ -614,6 +614,26 @@ export function buildInterviewPreparation(
   const firstGap = ctx.existingSkillGaps[0];
   const verifiedCompanyFact = claims.find((c) => c.evidenceStatus === "verified_authoritative" || c.evidenceStatus === "supported_secondary");
 
+  const extractedSkills = Array.from(
+    new Set([
+      ...(ctx.structuredJd?.requiredSkills || []),
+      ...ctx.canonicalResume.technicalSkills.map((s) => s.value),
+      ...ctx.canonicalResume.functionalSkills.map((s) => s.value),
+    ])
+  ).filter((s) => s && s.toLowerCase() !== "general");
+
+  const primarySkill = extractedSkills[0] || ctx.mandatoryRequirements[0] || ctx.targetJobTitle;
+  const secondarySkills = extractedSkills.slice(0, 2).join(" and ") || primarySkill;
+  const isFinanceRole =
+    ctx.functionalDomain === "finance" ||
+    /\b(fp&a|financial|accounting|audit|mis|variance|budget|excel)\b/i.test(
+      `${ctx.targetJobTitle} ${ctx.jobDescription}`
+    );
+
+  const technicalQuestion = isFinanceRole
+    ? `How would you investigate an adverse budget variance, and how do you structure ${secondarySkills} for monthly MIS reporting?`
+    : `Walk through how you apply ${secondarySkills} in a production or business workflow relevant to ${ctx.targetJobTitle}.`;
+
   const questions: InterviewQuestionItem[] = [
     {
       id: "iq_hr_1",
@@ -625,8 +645,8 @@ export function buildInterviewPreparation(
     {
       id: "iq_tech_1",
       category: "technical_functional",
-      question: `Walk through how you apply ${ctx.structuredJd?.requiredSkills?.[0] || ctx.functionalDomain} in a production or business workflow.`,
-      rationale: "Distinguish general conceptual knowledge from your directly evidenced resume experience.",
+      question: technicalQuestion,
+      rationale: `Grounded in extracted role/skill requirements (${secondarySkills}). Distinguish conceptual knowledge from directly evidenced resume experience.`,
       isPracticeQuestion: true,
     },
     {

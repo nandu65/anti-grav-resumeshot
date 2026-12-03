@@ -17,6 +17,7 @@ import {
   type PublicationEntry,
 } from "../types/canonical.ts";
 import { extractDateRangeFromLine, parseDateInterval } from "./dateParser.ts";
+import { extractDynamicSkillsFromText } from "../skills/skillNormalizer.ts";
 
 const SECTION_HEADINGS: { canonical: string; re: RegExp }[] = [
   { canonical: "summary", re: /^(?:professional\s+summary|executive\s+summary|summary|profile|career\s+objective|objective|about\s+me)$/i },
@@ -490,6 +491,86 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
         items: cleanLines.map((l, i) => makeFact(stripBulletPrefix(l), l, block.rawHeading, 0.85, false, i)),
       });
     }
+  }
+
+  // Paragraph-style / headingless resume fallback extraction
+  if (workExperience.length === 0 && internshipExperience.length === 0) {
+    const sentences = rawText
+      .split(/(?<=[.!?])\s+|\r?\n+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 3);
+
+    const roleCompanyRe =
+      /^(?:[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\.\s+)?([A-Z][A-Za-z0-9/&,\s-]{2,45}?)\s+(?:at|@|\|)\s+([A-Z][A-Za-z0-9&.,\s-]{1,45}?)(?:\s*\(([^)]+)\))?(?:[.,]|$)/;
+    let activeEntry: ExperienceEntry | null = null;
+
+    for (let i = 0; i < sentences.length; i++) {
+      const s = sentences[i];
+      const { cleanedLine, interval } = extractDateRangeFromLine(s);
+      const rc = s.match(roleCompanyRe) || cleanedLine.match(roleCompanyRe);
+      if (rc) {
+        if (activeEntry) {
+          if (activeEntry.employmentType === "internship") internshipExperience.push(activeEntry);
+          else workExperience.push(activeEntry);
+        }
+        const roleStr = rc[1].trim();
+        const compStr = rc[2].trim();
+        const parenDates = rc[3] ? extractDateRangeFromLine(rc[3]).interval : null;
+        const finalInterval = interval || parenDates || parseDateInterval("", "");
+        const isIntern = INTERNSHIP_RE.test(roleStr) || INTERNSHIP_RE.test(compStr);
+        activeEntry = {
+          id: `para_exp_${workExperience.length + internshipExperience.length + 1}`,
+          company: makeFact(compStr, s, "paragraph_fallback", 0.82, false, i),
+          role: makeFact(roleStr, s, "paragraph_fallback", 0.82, false, i),
+          location: "",
+          dates: finalInterval,
+          employmentType: isIntern ? "internship" : "full-time",
+          bullets: [],
+          extractedSkills: [],
+          confidence: 0.82,
+        };
+      } else if (
+        activeEntry &&
+        !/^(?:[A-Z][a-z]+\s+[A-Z][a-z]+|[A-Z0-9._%+-]+@)/.test(s) &&
+        s.split(/\s+/).length >= 4
+      ) {
+        activeEntry.bullets.push(makeFact(s.replace(/\.$/, ""), s, "paragraph_fallback", 0.85, false, i));
+      } else if (
+        !activeEntry &&
+        /^(?:owned|managed|built|developed|led|prepared|analyzed|analysed|designed|implemented|supported|performed|created|delivered)\b/i.test(s)
+      ) {
+        activeEntry = {
+          id: `para_exp_${workExperience.length + internshipExperience.length + 1}`,
+          company: makeFact("Previous Employer", s, "paragraph_fallback", 0.45, true, i),
+          role: makeFact("Professional", s, "paragraph_fallback", 0.45, true, i),
+          location: "",
+          dates: parseDateInterval("", ""),
+          employmentType: "full-time",
+          bullets: [makeFact(s.replace(/\.$/, ""), s, "paragraph_fallback", 0.82, false, i)],
+          extractedSkills: [],
+          confidence: 0.65,
+        };
+      }
+    }
+    if (activeEntry) {
+      if (activeEntry.employmentType === "internship") internshipExperience.push(activeEntry);
+      else workExperience.push(activeEntry);
+    }
+  }
+
+  // Extract explicit skills from raw text if no dedicated Skills section was parsed
+  if (technicalSkills.length === 0 && functionalSkills.length === 0) {
+    const dynamicSkills = extractDynamicSkillsFromText(rawText);
+    for (const sk of dynamicSkills) {
+      if (!sk) continue;
+      const fact = makeFact(sk, sk, "raw_text_skills", 0.82, false);
+      if (SOFT_SKILL_HINTS.has(sk.toLowerCase())) softSkills.push(fact);
+      else technicalSkills.push(fact);
+    }
+  }
+
+  if (!summary && rawText.trim().length > 0 && sectionBlocks.length === 0) {
+    summary = makeFact(rawText.trim().slice(0, 600), rawText.trim().slice(0, 600), "paragraph_fallback", 0.75, false, 0);
   }
 
   return {
