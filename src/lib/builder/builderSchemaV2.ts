@@ -14,6 +14,7 @@ import type { CanonicalResume } from "@/lib/ats-engine-v2/types/canonical";
 export const BUILDER_SCHEMA_V2_VERSION = "2.0.0";
 
 let idCounter = 0;
+const sessionEntropy = Date.now().toString(36).slice(-4);
 
 export function makeStableId(prefix: string, seed?: string): string {
   idCounter = (idCounter + 1) % 1_000_000;
@@ -23,12 +24,12 @@ export function makeStableId(prefix: string, seed?: string): string {
       h ^= seed.charCodeAt(i);
       h = Math.imul(h, 16777619);
     }
-    return `${prefix}_${(h >>> 0).toString(36)}_${idCounter.toString(36)}`;
+    return `${prefix}_${(h >>> 0).toString(36)}_${sessionEntropy}_${idCounter.toString(36)}`;
   }
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${prefix}_${crypto.randomUUID().slice(0, 8)}_${idCounter.toString(36)}`;
   }
-  return `${prefix}_${Math.random().toString(36).slice(2, 8)}_${idCounter.toString(36)}`;
+  return `${prefix}_${sessionEntropy}_${Math.random().toString(36).slice(2, 6)}_${idCounter.toString(36)}`;
 }
 
 export interface StableBulletItem {
@@ -52,10 +53,19 @@ export interface StableEducationItem {
   id: string;
   degree: string;
   school: string;
+  university?: string;
+  board?: string;
+  specialization?: string;
   location: string;
   start: string;
   end: string;
+  academicYear?: string;
+  expectedCompletion?: string;
   gpa: string;
+  cgpa?: string;
+  percentage?: string;
+  grade?: string;
+  details?: string;
   status: "completed" | "pursuing" | "enrolled" | "unknown";
 }
 
@@ -186,18 +196,38 @@ export function migrateLegacyResumeToV2(
     : [];
 
   const education: StableEducationItem[] = Array.isArray(rawInput.education)
-    ? rawInput.education.map((ed: Record<string, unknown>, idx: number) => ({
-        id: str(ed?.id) || makeStableId("edu", `${idx}_${str(ed?.school)}_${str(ed?.degree)}`),
-        degree: str(ed?.degree),
-        school: str(ed?.school),
-        location: str(ed?.location),
-        start: str(ed?.start),
-        end: str(ed?.end),
-        gpa: str(ed?.gpa),
-        status: /\b(pursuing|ongoing|present|expected)\b/i.test(`${str(ed?.end)} ${str(ed?.gpa)}`)
-          ? "pursuing"
-          : "completed",
-      }))
+    ? rawInput.education.map((ed: Record<string, unknown>, idx: number) => {
+        const gpaStr = str(ed?.gpa) || str(ed?.cgpa) || str(ed?.percentage) || str(ed?.grade) || str(ed?.details);
+        const endStr = str(ed?.end) || str(ed?.academicYear) || str(ed?.expectedCompletion);
+        const statusRaw = str(ed?.status).toLowerCase();
+        const inferredStatus: StableEducationItem["status"] =
+          statusRaw === "pursuing" || statusRaw === "enrolled" || statusRaw === "completed"
+            ? (statusRaw as StableEducationItem["status"])
+            : /\b(pursuing|ongoing|present|expected)\b/i.test(`${endStr} ${gpaStr} ${str(ed?.details)}`)
+            ? "pursuing"
+            : "completed";
+        const cgpaMatch = gpaStr.match(/(\d+(?:\.\d+)?)\s*(?:\/\s*10|cgpa)/i);
+        const pctMatch = gpaStr.match(/(\d+(?:\.\d+)?)\s*%/);
+        return {
+          id: str(ed?.id) || makeStableId("edu", `${idx}_${str(ed?.school)}_${str(ed?.degree)}`),
+          degree: str(ed?.degree),
+          school: str(ed?.school),
+          university: str(ed?.university) || undefined,
+          board: str(ed?.board) || undefined,
+          specialization: str(ed?.specialization) || undefined,
+          location: str(ed?.location),
+          start: str(ed?.start),
+          end: endStr,
+          academicYear: str(ed?.academicYear) || endStr || undefined,
+          expectedCompletion: str(ed?.expectedCompletion) || (inferredStatus === "pursuing" ? endStr : undefined),
+          gpa: gpaStr,
+          cgpa: str(ed?.cgpa) || (cgpaMatch ? cgpaMatch[1] : undefined),
+          percentage: str(ed?.percentage) || (pctMatch ? `${pctMatch[1]}%` : undefined),
+          grade: str(ed?.grade) || undefined,
+          details: str(ed?.details) || gpaStr || undefined,
+          status: inferredStatus,
+        };
+      })
     : [];
 
   const skills: StableSkillGroup[] = Array.isArray(rawInput.skills)
@@ -350,15 +380,41 @@ export function canonicalV2ToLegacyResumeData(doc: CanonicalResumeDocumentV2): R
     portfolio: doc.content.personal.portfolio,
     summary: doc.content.summary,
     experience: allExp,
-    education: doc.content.education.map((ed) => ({
-      degree: ed.degree,
-      school: ed.school,
-      location: ed.location,
-      start: ed.start,
-      end: ed.end,
-      gpa: ed.gpa,
-      details: ed.gpa || "",
-    })),
+    education: doc.content.education.map((ed) => {
+      const scoreParts = [
+        ed.gpa || (ed.cgpa ? `${ed.cgpa} CGPA` : "") || ed.percentage || ed.grade || "",
+        ed.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(`${ed.end} ${ed.gpa} ${ed.details || ""}`)
+          ? "Pursuing"
+          : "",
+      ].filter(Boolean);
+      const displayScore = scoreParts.join(" · ") || ed.details || "";
+      const displayEnd = ed.end || ed.expectedCompletion || ed.academicYear || "";
+      return {
+        id: ed.id,
+        degree: ed.specialization && !ed.degree.toLowerCase().includes(ed.specialization.toLowerCase())
+          ? `${ed.degree} (${ed.specialization})`
+          : ed.degree,
+        school: ed.university && !ed.school.toLowerCase().includes(ed.university.toLowerCase())
+          ? `${ed.school} / ${ed.university}`
+          : ed.board && !ed.school.toLowerCase().includes(ed.board.toLowerCase())
+          ? `${ed.school} (${ed.board})`
+          : ed.school,
+        location: ed.location,
+        start: ed.start,
+        end: displayEnd,
+        gpa: displayScore,
+        details: displayScore,
+        status: ed.status,
+        university: ed.university,
+        board: ed.board,
+        specialization: ed.specialization,
+        academicYear: ed.academicYear,
+        expectedCompletion: ed.expectedCompletion,
+        cgpa: ed.cgpa,
+        percentage: ed.percentage,
+        grade: ed.grade,
+      };
+    }),
     skills: doc.content.skills.map((sg) => ({
       category: sg.category,
       items: sg.items.map((i) => i.name),
@@ -427,18 +483,29 @@ export function canonicalResumeToBuilderV2(
           provenanceExcerpt: b.originalText,
         })),
       })),
-      education: canonical.education.map((ed) => ({
-        id: ed.id || makeStableId("edu"),
-        degree: ed.degree.value,
-        school: ed.institution.value,
-        location: ed.location || "",
-        start: ed.dates.rawStart || "",
-        end: ed.dates.rawEnd || "",
-        gpa: ed.gpa || "",
-        status: /\b(pursuing|ongoing|present|expected)\b/i.test(`${ed.dates.rawEnd} ${ed.details}`)
-          ? "pursuing"
-          : "completed",
-      })),
+      education: canonical.education.map((ed) => {
+        const combinedMeta = `${ed.dates.rawEnd || ""} ${ed.gpa || ""} ${ed.details || ""}`;
+        const isPursuing = /\b(pursuing|ongoing|present|expected)\b/i.test(combinedMeta);
+        const cgpaMatch = combinedMeta.match(/(\d+(?:\.\d+)?)\s*(?:\/\s*10|cgpa)/i);
+        const pctMatch = combinedMeta.match(/(\d+(?:\.\d+)?)\s*%/);
+        const yearStr = ed.dates.rawEnd || (ed.dates.endYear ? String(ed.dates.endYear) : "") || ed.dates.rawStart || "";
+        return {
+          id: ed.id || makeStableId("edu"),
+          degree: ed.degree.value,
+          school: ed.institution.value,
+          specialization: ed.fieldOfStudy || undefined,
+          location: ed.location || "",
+          start: ed.dates.rawStart || "",
+          end: yearStr,
+          academicYear: yearStr || undefined,
+          expectedCompletion: isPursuing ? yearStr || "Expected" : undefined,
+          gpa: ed.gpa || ed.details || "",
+          cgpa: cgpaMatch ? cgpaMatch[1] : undefined,
+          percentage: pctMatch ? `${pctMatch[1]}%` : undefined,
+          details: ed.details || ed.gpa || undefined,
+          status: isPursuing ? "pursuing" : "completed",
+        };
+      }),
       skills: [
         ...(canonical.technicalSkills.length > 0
           ? [{

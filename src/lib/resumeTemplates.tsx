@@ -10,6 +10,14 @@ import {
   describeFormat,
   TextFormat,
 } from "./richFormat";
+import {
+  HarvardClassicPreview,
+  IndianMbaPlacementPreview,
+  IndianFresherPreview,
+  IbConsultingPreview,
+  TechSpecialistPreview,
+  AcademicCvPreview,
+} from "./templates/p4cTemplates";
 
 
 export function saveBlob(blob: Blob, filename: string) {
@@ -53,6 +61,8 @@ export interface ResumeSettings {
   paragraphIndent?: number;
   sections?: Partial<Record<ResumeSectionKey, SectionStyle>>;
   sectionOrder?: string[];
+  hiddenSections?: string[];
+  paperSize?: "A4" | "LETTER";
   customSectionTitles?: Partial<Record<string, string>>;
   photoSize?: number;
   logoSize?: number;
@@ -126,7 +136,9 @@ export type TemplateId =
   | "monogram-blue-frame" | "emerald-timeline" | "hexagon-editorial" | "slate-node-timeline"
   | "centered-dual-column" | "teal-duo-banner" | "taupe-header-split" | "amber-ribbon"
   | "slate-frame-sidebar" | "burgundy-boxed-monogram"
-  | "christ-template";
+  | "christ-template"
+  | "harvard-classic" | "indian-mba-placement" | "indian-fresher"
+  | "ib-consulting" | "tech-specialist" | "academic-cv";
 
 export interface TemplateDefinition {
   id: TemplateId;
@@ -426,9 +438,51 @@ export const TEMPLATES: TemplateDefinition[] = [
   },
   {
     id: "christ-template",
-    name: "Christ Template",
-    desc: "Official university academic & corporate format with profile summary, skills & competencies, educational qualification bullets, and optional photo/logo attachment.",
+    name: "University & Campus Format",
+    desc: "Structured campus placement & academic format supporting educational qualification details, skills, projects, and optional user-provided photo or institution logo.",
     tag: "University",
+    category: "academic",
+  },
+  {
+    id: "harvard-classic",
+    name: "Harvard-Style Professional",
+    desc: "Traditional single-column layout with crisp horizontal rules, right-aligned dates, and restrained finance/consulting hierarchy.",
+    tag: "Consulting",
+    category: "ats",
+  },
+  {
+    id: "indian-mba-placement",
+    name: "Indian MBA Placement",
+    desc: "Structured academic qualification table (Degree, Institution/Board, Year, CGPA/%) with Summer Internships, Projects, and PORs.",
+    tag: "MBA Campus",
+    category: "academic",
+  },
+  {
+    id: "indian-fresher",
+    name: "Indian Undergraduate / Fresher",
+    desc: "Education-first layout highlighting academic scores, internships, capstone projects, skills, and leadership without requiring a photo.",
+    tag: "Fresher",
+    category: "ats",
+  },
+  {
+    id: "ib-consulting",
+    name: "Investment Banking & Advisory",
+    desc: "Dense single-column layout with crisp 10pt typography, right-aligned dates, and achievement-focused deal/impact bullets.",
+    tag: "Finance",
+    category: "classic" as any,
+  },
+  {
+    id: "tech-specialist",
+    name: "Technology Specialist",
+    desc: "Engineering-focused single-column layout featuring technical skills matrix, GitHub/portfolio links, experience, and system projects.",
+    tag: "Engineering",
+    category: "modern",
+  },
+  {
+    id: "academic-cv",
+    name: "Academic & Research CV",
+    desc: "Multi-page-ready academic CV highlighting qualifications, publications, research, conferences, teaching, and memberships.",
+    tag: "Research CV",
     category: "academic",
   },
 ];
@@ -7331,7 +7385,13 @@ export function ResumePreview({
                                                       template === "slate-frame-sidebar" ? <SlateFrameSidebarPreview r={data} update={update} /> :
                                                         template === "burgundy-boxed-monogram" ? <BurgundyBoxedMonogramPreview r={data} update={update} /> :
                                                           template === "christ-template" ? <ChristTemplatePreview r={data} update={update} /> :
-                                                            <ClassicPreview r={data} update={update} />;
+                                                            template === "harvard-classic" ? <HarvardClassicPreview r={data} /> :
+                                                              template === "indian-mba-placement" ? <IndianMbaPlacementPreview r={data} /> :
+                                                                template === "indian-fresher" ? <IndianFresherPreview r={data} /> :
+                                                                  template === "ib-consulting" ? <IbConsultingPreview r={data} /> :
+                                                                    template === "tech-specialist" ? <TechSpecialistPreview r={data} /> :
+                                                                      template === "academic-cv" ? <AcademicCvPreview r={data} /> :
+                                                                        <ClassicPreview r={data} update={update} />;
 
   useEffect(() => {
     if (isMini) return;
@@ -7621,7 +7681,15 @@ export function ResumePreview({
       onClick={handleContainerClick}
     >
       <style dangerouslySetInnerHTML={{ __html: sectionCss(isMini ? `[data-rs-mini="true"]` : `[data-rs-root="${scopeId}"]`, data.settings) }} />
-      <PagedSheet isMini={isMini} isExport={isExport}>{inner}</PagedSheet>
+      <PagedSheet isMini={isMini} isExport={isExport}>
+        {inner}
+        {["sidebar-dark", "photo-header", "banner-photo", "teal-left", "tech-dark"].includes(template) &&
+          (data.customSections?.length || 0) > 0 && (
+            <div className="px-6 pb-4 bg-white">
+              {renderStaticCustomSections(data, update, {})}
+            </div>
+          )}
+      </PagedSheet>
 
       {/* Unified context & text formatting menu */}
       {!isMini && !isExport && contextMenu && (

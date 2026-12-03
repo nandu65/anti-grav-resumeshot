@@ -24,9 +24,14 @@ export type ImportMode = "create_new" | "replace_confirmed" | "merge_selected" |
 export type SourceLineDisposition =
   | "imported_standard"
   | "imported_custom"
+  | "partially_imported"
   | "unassigned_preserved"
+  | "duplicate_source"
+  | "structural_heading"
   | "excluded_with_reason"
   | "requires_review";
+
+const STRUCTURAL_HEADING_RE = /^(?:professional\s+summary|career\s+summary|executive\s+summary|summary|profile|objective|career\s+objective|work\s+experience|professional\s+experience|experience|employment\s+history|internships?|summer\s+internships?|education|academic\s+qualifications?|academic\s+background|qualifications?|skills|technical\s+skills|core\s+competencies|key\s+skills|projects|academic\s+projects|certifications?|licenses?|achievements?|awards?|honors?|leadership|positions?\s+of\s+responsibility|extracurricular\s+activities|volunteering|publications?|research|conferences?|languages?|interests?|references?)$/i;
 
 export interface ReconciledSourceLine {
   id: string;
@@ -129,31 +134,59 @@ export async function runUnifiedDocumentImport(
 
   // Build content reconciliation: verify every meaningful source line is accounted for
   const capturedTexts = new Set<string>();
+  const normText = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
   const addCaptured = (s?: string | null) => {
-    if (s && s.trim().length > 2) capturedTexts.add(s.trim().toLowerCase());
+    if (s && s.trim().length >= 2) capturedTexts.add(normText(s));
   };
   addCaptured(stagedDocument.content.personal.name);
+  addCaptured(stagedDocument.content.personal.title);
   addCaptured(stagedDocument.content.personal.email);
   addCaptured(stagedDocument.content.personal.phone);
+  addCaptured(stagedDocument.content.personal.location);
+  addCaptured(stagedDocument.content.personal.linkedin);
+  addCaptured(stagedDocument.content.personal.github);
+  addCaptured(stagedDocument.content.personal.portfolio);
   addCaptured(stagedDocument.content.summary);
   for (const e of [...stagedDocument.content.experience, ...stagedDocument.content.internships]) {
     addCaptured(e.role);
     addCaptured(e.company);
+    addCaptured(e.location);
+    addCaptured(e.start);
+    addCaptured(e.end);
+    if (e.start || e.end) addCaptured(`${e.start} ${e.end}`);
     e.bullets.forEach((b) => addCaptured(b.text));
   }
   for (const ed of stagedDocument.content.education) {
     addCaptured(ed.degree);
     addCaptured(ed.school);
+    addCaptured(ed.university);
+    addCaptured(ed.board);
+    addCaptured(ed.specialization);
+    addCaptured(ed.location);
+    addCaptured(ed.start);
+    addCaptured(ed.end);
+    addCaptured(ed.academicYear);
+    addCaptured(ed.expectedCompletion);
+    addCaptured(ed.gpa);
+    addCaptured(ed.cgpa);
+    addCaptured(ed.percentage);
+    addCaptured(ed.grade);
+    addCaptured(ed.details);
+    addCaptured(ed.status);
   }
   for (const sg of stagedDocument.content.skills) {
+    addCaptured(sg.category);
     sg.items.forEach((i) => addCaptured(i.name));
   }
   for (const pr of stagedDocument.content.projects) {
     addCaptured(pr.name);
+    addCaptured(pr.tech);
     pr.bullets.forEach((b) => addCaptured(b.text));
   }
   stagedDocument.content.certifications.forEach((c) => addCaptured(c.text));
   stagedDocument.content.achievements.forEach((a) => addCaptured(a.text));
+  stagedDocument.content.leadership.forEach((l) => addCaptured(l.text));
+  stagedDocument.content.volunteering.forEach((v) => addCaptured(v.text));
   stagedDocument.content.customSections.forEach((cs) => {
     addCaptured(cs.title);
     cs.items.forEach((i) => addCaptured(i.text));
@@ -163,22 +196,22 @@ export async function runUnifiedDocumentImport(
   const rawLines = (parsedDocument.rawText || "")
     .split(/\r?\n+/)
     .map((l) => l.trim())
-    .filter((l) => l.length >= 6);
+    .filter((l) => l.length >= 4);
+
+  const seenRawLines = new Set<string>();
+  const isSegmentCaptured = (seg: string): boolean => {
+    const n = normText(seg);
+    if (n.length < 2) return true;
+    if (capturedTexts.has(n)) return true;
+    if (n.length >= 4 && capturedBlob.includes(n)) return true;
+    if (n.length >= 12 && capturedBlob.includes(n.slice(0, 28))) return true;
+    return false;
+  };
 
   const reconciliation: ReconciledSourceLine[] = rawLines.map((line, idx) => {
-    const clean = line.replace(/^[-•*▪●·◦‣–\s]+/, "").trim();
-    const lower = clean.toLowerCase();
-    const isInStandardOrCustom =
-      capturedTexts.has(lower) ||
-      (lower.length >= 8 && capturedBlob.includes(lower.slice(0, Math.min(28, lower.length))));
+    const clean = line.replace(/^[-•*▪●·◦‣–\s]+/, "").replace(/[:：]+$/, "").trim();
+    const lower = normText(clean);
 
-    if (isInStandardOrCustom) {
-      return {
-        id: makeStableId("rec", `${idx}_${clean}`),
-        text: line,
-        disposition: "imported_standard",
-      };
-    }
     if (parsedDocument.repeatedHeaderFooterLines.includes(line)) {
       return {
         id: makeStableId("rec", `${idx}_${clean}`),
@@ -187,11 +220,54 @@ export async function runUnifiedDocumentImport(
         reason: "Repeated page header/footer",
       };
     }
+
+    if (STRUCTURAL_HEADING_RE.test(clean)) {
+      return {
+        id: makeStableId("rec", `${idx}_${clean}`),
+        text: line,
+        disposition: "structural_heading",
+        reason: "Recognized section heading",
+      };
+    }
+
+    if (seenRawLines.has(lower)) {
+      return {
+        id: makeStableId("rec", `${idx}_${clean}`),
+        text: line,
+        disposition: "duplicate_source",
+        reason: "Duplicate source line already accounted for",
+      };
+    }
+    seenRawLines.add(lower);
+
+    const segments = clean
+      .split(/[|•·\t]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2);
+    const matchedSegments = segments.filter((seg) => isSegmentCaptured(seg));
+
+    if (isSegmentCaptured(lower) || (segments.length > 0 && matchedSegments.length === segments.length)) {
+      return {
+        id: makeStableId("rec", `${idx}_${clean}`),
+        text: line,
+        disposition: "imported_standard",
+      };
+    }
+
+    if (matchedSegments.length > 0) {
+      return {
+        id: makeStableId("rec", `${idx}_${clean}`),
+        text: line,
+        disposition: "partially_imported",
+        reason: `Matched ${matchedSegments.length}/${segments.length} segments; remaining text preserved for review.`,
+      };
+    }
+
     return {
       id: makeStableId("rec", `${idx}_${clean}`),
       text: line,
       disposition: "unassigned_preserved",
-      reason: "Did not match a standard heading; preserved for user review or custom section import.",
+      reason: "Did not match a standard field; preserved for user review or custom section import.",
     };
   });
 
@@ -273,12 +349,18 @@ export function applyImportToBuilderDocument(
   const nextDoc: CanonicalResumeDocumentV2 = JSON.parse(JSON.stringify(staged.stagedDocument));
 
   if (restoredLines.length > 0) {
-    nextDoc.content.customSections.push({
-      id: makeStableId("csec", "restored"),
-      title: "Restored Source Content",
-      visible: true,
-      items: restoredLines.map((l) => ({ id: l.id, text: l.text, provenanceExcerpt: l.text })),
-    });
+    const existingTexts = new Set(
+      nextDoc.content.customSections.flatMap((cs) => cs.items.map((i) => i.text.toLowerCase().trim()))
+    );
+    const dedupedRestored = restoredLines.filter((l) => !existingTexts.has(l.text.toLowerCase().trim()));
+    if (dedupedRestored.length > 0) {
+      nextDoc.content.customSections.push({
+        id: makeStableId("csec", "restored"),
+        title: "Restored Source Content",
+        visible: true,
+        items: dedupedRestored.map((l) => ({ id: l.id, text: l.text, provenanceExcerpt: l.text })),
+      });
+    }
   }
 
   if (mode === "create_new" || mode === "replace_confirmed") {

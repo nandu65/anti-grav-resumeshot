@@ -1,0 +1,251 @@
+{
+  "totalTemplatesTested": 35,
+  "allIdsIntact": true,
+  "snapshots": [
+    {
+      "templateId": "modern",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "classic",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "compact",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "executive",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "creative",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "minimal",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "timeline",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "elegant",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "sidebar-dark",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "photo-header",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "centered-serif",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "banner-photo",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "teal-left",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "photo-grid",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "logo-boxed",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "nordic",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "ivy-league",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "tech-dark",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "monogram-blue-frame",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "emerald-timeline",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "hexagon-editorial",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "slate-node-timeline",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "centered-dual-column",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "teal-duo-banner",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "taupe-header-split",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "amber-ribbon",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "slate-frame-sidebar",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "burgundy-boxed-monogram",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "christ-template",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "harvard-classic",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "indian-mba-placement",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "indian-fresher",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "ib-consulting",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "tech-specialist",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    },
+    {
+      "templateId": "academic-cv",
+      "namePreserved": true,
+      "educationCount": 4,
+      "customSectionsCount": 2,
+      "idsIntact": true
+    }
+  ]
+}

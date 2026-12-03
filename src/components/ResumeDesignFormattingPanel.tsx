@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Palette, Type, Check, RotateCcw, LayoutList, GripVertical, ArrowUp, ArrowDown, Wand2 } from "lucide-react";
+import { Palette, Type, Check, RotateCcw, LayoutList, GripVertical, ArrowUp, ArrowDown, Wand2, Eye, EyeOff } from "lucide-react";
 import { Droppable, Draggable } from "react-beautiful-dnd";
 import { ResumeSettings, TemplateId, TEMPLATES, getNormalizedSectionOrder, TemplateMiniPreview } from "@/lib/resumeTemplates";
 import { Label } from "@/components/ui/label";
@@ -181,6 +181,31 @@ export function ResumeDesignFormattingPanel({
               </div>
             </div>
           )}
+
+          {/* PAPER SIZE */}
+          <div className="space-y-1.5">
+            <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-400">Paper Size</h4>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(["A4", "LETTER"] as const).map((sz) => {
+                const active = (settings.paperSize || "A4") === sz;
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    data-testid={`paper-size-${sz.toLowerCase()}`}
+                    onClick={() => updateSetting("paperSize", sz)}
+                    className={`h-8 rounded-lg border text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-300"
+                        : "bg-[#161922] border-white/10 text-zinc-300 hover:border-white/25"
+                    }`}
+                  >
+                    {sz === "A4" ? "A4 (210×297mm)" : "US Letter (8.5×11in)"}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* FONT FORMATTING */}
           <div className="space-y-3">
@@ -632,6 +657,26 @@ export function ResumeDesignFormattingPanel({
                         </div>
 
                         <div className="flex items-center gap-0.5">
+                          {(() => {
+                            const hidden: string[] = settings.hiddenSections || [];
+                            const isHidden = hidden.includes(sec);
+                            return (
+                              <button
+                                type="button"
+                                aria-label={isHidden ? `Show ${sec} section` : `Hide ${sec} section`}
+                                onClick={() => {
+                                  const nextHidden = isHidden
+                                    ? hidden.filter((s) => s !== sec)
+                                    : [...hidden, sec];
+                                  updateSetting("hiddenSections", nextHidden);
+                                }}
+                                className={`p-1 rounded hover:bg-white/10 ${isHidden ? "text-amber-400" : "text-zinc-400 hover:text-white"}`}
+                                title={isHidden ? "Show section" : "Hide section"}
+                              >
+                                {isHidden ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                              </button>
+                            );
+                          })()}
                           <button
                             type="button"
                             disabled={idx === 0}

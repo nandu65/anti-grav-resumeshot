@@ -1,0 +1,57 @@
+{
+  "fitOpenCheck": {
+    "ok": true,
+    "vpWidth": 491,
+    "sheetVisualWidth": 441,
+    "clippedPx": 0
+  },
+  "fitClosedCheck": {
+    "ok": true,
+    "vpWidth": 827,
+    "sheetVisualWidth": 777
+  },
+  "overflowChecks": {
+    "w_1920": {
+      "scrollWidth": 1920,
+      "innerWidth": 1920,
+      "overflow": false
+    },
+    "w_1440": {
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "overflow": false
+    },
+    "w_1024": {
+      "scrollWidth": 1024,
+      "innerWidth": 1024,
+      "overflow": false
+    },
+    "w_768": {
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "overflow": false
+    },
+    "w_390": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflow": false
+    },
+    "w_360": {
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "overflow": false
+    }
+  },
+  "performanceMs": {
+    "initialLoadMs": 3295,
+    "galleryRenderMs": 171,
+    "formattingToggleMs": 468,
+    "paperSizeSwitchMs": 389,
+    "templateSwitchMs": 1567
+  },
+  "consoleErrors": [
+    "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+    "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog"
+  ],
+  "pageErrors": []
+}

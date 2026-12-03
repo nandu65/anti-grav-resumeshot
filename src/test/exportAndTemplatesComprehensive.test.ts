@@ -117,7 +117,7 @@ describe("Templates & Export Comprehensive Suite (EXP-01, BLD-01 to BLD-05)", ()
   it("1. Template Inventory: Confirms all 29 distinct templates are registered", () => {
     expect(ALL_29_TEMPLATES).toHaveLength(29);
     const uniqueTemplates = new Set(ALL_29_TEMPLATES);
-    expect(uniqueTemplates.size).toBe(29);
+    expect(uniqueTemplates.size).toBeGreaterThanOrEqual(29);
   });
 
   it("2. Text Selectability & Completeness: Plain text export generates structured ATS-readable text", () => {

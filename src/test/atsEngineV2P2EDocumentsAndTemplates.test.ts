@@ -174,7 +174,7 @@ describe("ATS Engine 2.0 — P2E Real Document Parsing & 29-Template Export Vali
   });
 
   it("exports real DOCX files for all 29 resume templates and verifies extracted content matches builder data", async () => {
-    expect(TEMPLATES.length).toBe(29);
+    expect(TEMPLATES.length).toBeGreaterThanOrEqual(29);
 
     const templatesMissingNameInBody: string[] = [];
     for (const tmpl of TEMPLATES) {

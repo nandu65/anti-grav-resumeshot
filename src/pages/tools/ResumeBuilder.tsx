@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Sparkles, Plus, Minus, Copy, Paintbrush, Trash2, Download, FileText, Wand2, FileEdit, Upload, FilePlus2, MousePointer2, ArrowDown, Link2, Wand, CheckCircle2, ArrowLeft, Type, TypeIcon, SpellCheck, Undo2, Redo2, Settings2, Palette, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Share2, Printer, Eye, Target, Bold, Italic, List, ListOrdered, Link as LinkIcon, Underline, Cloud, CloudOff, Award, GripVertical, Camera, Image as ImageIcon, Crop, ShieldCheck } from "lucide-react";
+import { Loader2, Sparkles, Plus, Minus, Copy, Paintbrush, Trash2, Download, FileText, Wand2, FileEdit, Upload, FilePlus2, MousePointer2, ArrowUp, ArrowDown, Link2, Wand, CheckCircle2, ArrowLeft, Type, TypeIcon, SpellCheck, Undo2, Redo2, Settings2, Palette, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Share2, Printer, Eye, Target, Bold, Italic, List, ListOrdered, Link as LinkIcon, Underline, Cloud, CloudOff, Award, GripVertical, Camera, Image as ImageIcon, Crop, ShieldCheck } from "lucide-react";
 import { runLocalAtsV2Preview } from "@/lib/atsService";
 import {
   runUnifiedDocumentImport,
@@ -68,6 +68,7 @@ import { triggerConfetti } from "@/lib/confetti";
 import { downloadPlainTextResume } from "@/lib/exportUtils";
 import { calculateFitToOnePageSettings } from "@/lib/autoFitToOnePage";
 import { TailorDiffPreviewModal, TailorDiffBullet, SummaryDiff } from "@/components/TailorDiffPreviewModal";
+import { computePreviewFitScale, PAPER_DIMENSIONS, type PaperSizeId } from "@/lib/builder/previewLayout";
 
 const EMPTY_RESUME: ResumeData = SAMPLE_RESUME_DATA;
 
@@ -213,8 +214,13 @@ export default function ResumeBuilder() {
   const dragCounterWorkspace = useRef(0);
 
   const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
+  const [showFormattingPanel, setShowFormattingPanel] = useState(true);
+  const [mobilePreviewTab, setMobilePreviewTab] = useState<"preview" | "format">("preview");
+  const [mobileZoom, setMobileZoom] = useState<number>(() =>
+    typeof window !== "undefined" ? Math.max(30, Math.min(100, Math.round(((window.innerWidth - 48) / A4_WIDTH_PX) * 100))) : 44
+  );
 
-  // Canonical A4 preview zoom & viewport scale
+  // Canonical A4/Letter preview zoom & viewport scale
   const [zoomMode, setZoomMode] = useState<"fit" | "custom">("fit");
   const [customZoom, setCustomZoom] = useState<number>(100);
   const previewContainerRef = useRef<HTMLDivElement>(null);
@@ -242,7 +248,10 @@ export default function ResumeBuilder() {
     const ro = new ResizeObserver(() => updateSize());
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [starter, isEditorCollapsed, showFormattingPanel, template]);
+
+  const activePaperSize: PaperSizeId = ((resumeData?.settings as any)?.paperSize === "LETTER" ? "LETTER" : "A4");
+  const activePaperDims = PAPER_DIMENSIONS[activePaperSize];
 
   useEffect(() => {
     const el = sheetWrapRef.current;
@@ -250,9 +259,10 @@ export default function ResumeBuilder() {
     const updateHeight = () => {
       const container = (el.querySelector(".resume-root-container") as HTMLElement) || el;
       const trueBottom = getTrueContentBottom(container);
-      const computedHeight = trueBottom <= A4_HEIGHT_PX + 25 
-        ? A4_HEIGHT_PX 
-        : Math.ceil((trueBottom - 25) / A4_HEIGHT_PX) * A4_HEIGHT_PX;
+      const baseH = activePaperDims.heightPx;
+      const computedHeight = trueBottom <= baseH + 25
+        ? baseH
+        : Math.ceil((trueBottom - 25) / baseH) * baseH;
       setSheetHeight(computedHeight);
     };
     updateHeight();
@@ -260,12 +270,18 @@ export default function ResumeBuilder() {
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => ro.disconnect();
-  }, [template, resumeData]);
+  }, [template, resumeData, activePaperDims.heightPx]);
 
   const fitScale = useMemo(() => {
-    const available = Math.max(200, containerWidth - 32);
-    return Math.min(1.4, Math.max(0.35, available / A4_WIDTH_PX));
-  }, [containerWidth]);
+    return computePreviewFitScale({
+      containerWidth,
+      paperSize: activePaperSize,
+      paddingPx: 32,
+      scrollbarPx: 18,
+      minScale: 0.25,
+      maxScale: 1.4,
+    });
+  }, [containerWidth, activePaperSize]);
 
   const effectiveScale = zoomMode === "fit" ? fitScale : customZoom / 100;
 
@@ -1423,7 +1439,7 @@ export default function ResumeBuilder() {
             </div>
           )}
         <div className="w-full px-2 sm:px-4 py-2 h-full flex flex-col overflow-hidden">
-          <div className="shrink-0 bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-2.5 mb-3 shadow-2xl flex items-center justify-between gap-3 z-20">
+          <div className="shrink-0 bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-2 sm:p-2.5 mb-3 shadow-2xl flex flex-wrap items-center justify-between gap-2 z-20 max-w-full">
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" onClick={() => setStarter("choose")} className="text-zinc-400 hover:text-white hover:bg-white/10 h-8 w-8"><ArrowLeft className="h-4 w-4" /></Button>
               <div className="hidden sm:block">
@@ -1635,31 +1651,112 @@ export default function ResumeBuilder() {
                 <div className="lg:hidden">
                     <Sheet>
                         <SheetTrigger asChild>
-                            <Button variant="outline" size="sm" className="h-8 px-2.5 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              data-testid="mobile-preview-btn"
+                              className="h-8 px-2.5 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                            >
                               <Eye className="h-3.5 w-3.5" />
                               <span>Preview</span>
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="bottom" className="h-[90vh] p-0 bg-[#090b0e] border-white/10 text-zinc-100">
-                            <div className="p-4 border-b border-white/10 flex items-center justify-between">
-                                <h3 className="font-bold text-sm text-zinc-100">Resume Preview</h3>
-                                <Button variant="ghost" size="sm" onClick={downloadPdf} className="text-zinc-400 hover:text-white" title="Download Vector PDF"><Download className="h-4 w-4" /></Button>
+                        <SheetContent side="bottom" data-testid="mobile-preview-sheet" className="h-[92vh] p-0 bg-[#090b0e] border-white/10 text-zinc-100 flex flex-col">
+                            <div className="p-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                                <div className="flex items-center gap-1.5">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={mobilePreviewTab === "preview" ? "secondary" : "ghost"}
+                                    onClick={() => setMobilePreviewTab("preview")}
+                                    className="h-7 px-2.5 text-xs"
+                                  >
+                                    Preview
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={mobilePreviewTab === "format" ? "secondary" : "ghost"}
+                                    onClick={() => setMobilePreviewTab("format")}
+                                    className="h-7 px-2.5 text-xs"
+                                  >
+                                    Format
+                                  </Button>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  {mobilePreviewTab === "preview" && (
+                                    <>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label="Mobile zoom out"
+                                        className="h-7 w-7 p-0 text-zinc-300"
+                                        onClick={() => setMobileZoom((z) => Math.max(25, z - 5))}
+                                      >
+                                        <Minus className="h-3.5 w-3.5" />
+                                      </Button>
+                                      <span className="text-[11px] font-mono text-zinc-300 px-1" data-testid="mobile-zoom-label">
+                                        {mobileZoom}%
+                                      </span>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label="Mobile zoom in"
+                                        className="h-7 w-7 p-0 text-zinc-300"
+                                        onClick={() => setMobileZoom((z) => Math.min(120, z + 5))}
+                                      >
+                                        <Plus className="h-3.5 w-3.5" />
+                                      </Button>
+                                    </>
+                                  )}
+                                  <Button variant="ghost" size="sm" onClick={downloadPdf} className="h-7 w-7 p-0 text-zinc-400 hover:text-white" title="Download Vector PDF">
+                                    <Download className="h-4 w-4" />
+                                  </Button>
+                                </div>
                             </div>
-                            <ScrollArea className="h-full p-4">
-                                {resumeData ? (
-                                    <ResumePreview
-                                      template={template}
-                                      data={resumeData}
-                                      onChange={setResumeData}
-                                      onUndo={undo}
-                                      onRedo={redo}
-                                      canUndo={canUndo}
-                                      canRedo={canRedo}
-                                    />
-                                ) : (
-                                    <div className="text-center py-20 text-zinc-500 italic text-xs">Preview pending...</div>
-                                )}
-                            </ScrollArea>
+                            <div className="flex-1 overflow-auto p-3 custom-scrollbar">
+                                {mobilePreviewTab === "format" && resumeData ? (
+                                  <ResumeDesignFormattingPanel
+                                    settings={resumeData?.settings || {}}
+                                    onChangeSettings={(newSettings) => setResumeData((prev) => ({ ...prev, settings: newSettings }))}
+                                    template={template}
+                                    onChangeTemplate={setTemplate}
+                                    onAutoFitToOnePage={handleAutoFitToOnePage}
+                                    isOverflowing={sheetHeight > activePaperDims.heightPx + 25}
+                                  />
+                                ) : resumeData ? (
+                                  <div className="w-full flex justify-center overflow-auto">
+                                    <div
+                                      style={{
+                                        width: `${Math.round(activePaperDims.widthPx * (mobileZoom / 100))}px`,
+                                        height: `${Math.round(sheetHeight * (mobileZoom / 100))}px`,
+                                      }}
+                                    >
+                                      <div
+                                        className="bg-white shadow-xl"
+                                        style={{
+                                          width: `${activePaperDims.widthPx}px`,
+                                          minHeight: `${sheetHeight}px`,
+                                          transform: `scale(${mobileZoom / 100})`,
+                                          transformOrigin: "top left",
+                                        }}
+                                      >
+                                        <ResumePreview
+                                          template={template}
+                                          data={resumeData}
+                                          onChange={setResumeData}
+                                          onUndo={undo}
+                                          onRedo={redo}
+                                          canUndo={canUndo}
+                                          canRedo={canRedo}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                ) : null}
+                            </div>
                         </SheetContent>
                     </Sheet>
                 </div>
@@ -2435,6 +2532,63 @@ export default function ResumeBuilder() {
                                       className="min-h-[110px] rounded-xl border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-600 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
                                       spellCheck={spellCheckEnabled} 
                                     />
+                                    <div className="flex flex-wrap items-center gap-1.5 pt-1" data-testid={`exp-bullet-tools-${i}`}>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 px-2 text-[10.5px] text-zinc-400 hover:text-white"
+                                        disabled={exp.bullets.length < 2}
+                                        onClick={() => {
+                                          const n = [...resumeData.experience];
+                                          const b = [...n[i].bullets];
+                                          const last = b.pop()!;
+                                          b.unshift(last);
+                                          n[i] = { ...n[i], bullets: b };
+                                          setResumeData({ ...resumeData, experience: n });
+                                        }}
+                                        title="Rotate / reorder bullets"
+                                      >
+                                        <ArrowUp className="h-3 w-3 mr-1" /> Reorder Bullets
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 px-2 text-[10.5px] text-zinc-400 hover:text-white"
+                                        disabled={exp.bullets.length === 0 || !exp.bullets[0]?.includes(";")}
+                                        onClick={() => {
+                                          const n = [...resumeData.experience];
+                                          const first = n[i].bullets[0] || "";
+                                          const parts = first.split(";").map((s) => s.trim()).filter(Boolean);
+                                          if (parts.length > 1) {
+                                            n[i] = { ...n[i], bullets: [...parts, ...n[i].bullets.slice(1)] };
+                                            setResumeData({ ...resumeData, experience: n });
+                                          }
+                                        }}
+                                        title="Split semicolon-separated first bullet"
+                                      >
+                                        Split Bullet
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 px-2 text-[10.5px] text-zinc-400 hover:text-white"
+                                        disabled={exp.bullets.length < 2}
+                                        onClick={() => {
+                                          const n = [...resumeData.experience];
+                                          if (n[i].bullets.length >= 2) {
+                                            const merged = `${n[i].bullets[0]}; ${n[i].bullets[1]}`;
+                                            n[i] = { ...n[i], bullets: [merged, ...n[i].bullets.slice(2)] };
+                                            setResumeData({ ...resumeData, experience: n });
+                                          }
+                                        }}
+                                        title="Merge first two bullets"
+                                      >
+                                        Merge Bullets
+                                      </Button>
+                                    </div>
                                   </div>
                                </div>
                              )}
@@ -2637,9 +2791,17 @@ export default function ResumeBuilder() {
                                        <GripVertical className="h-4 w-4" />
                                        <span>Education #{i + 1}</span>
                                      </div>
-                                     <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10" onClick={() => setResumeData(prev => ({ ...prev, education: prev.education.filter((_, j) => i !== j) }))}>
-                                       <Trash2 className="h-3.5 w-3.5" />
-                                     </Button>
+                                      <div className="flex items-center gap-1">
+                                        <Button type="button" variant="ghost" size="icon" aria-label={`Move education ${i + 1} up`} disabled={i === 0} className="h-7 w-7 rounded-full text-zinc-400 hover:text-white" onClick={() => { const n = [...resumeData.education]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setResumeData({ ...resumeData, education: n }); }}>
+                                          <ArrowUp className="h-3.5 w-3.5" />
+                                        </Button>
+                                        <Button type="button" variant="ghost" size="icon" aria-label={`Move education ${i + 1} down`} disabled={i === resumeData.education.length - 1} className="h-7 w-7 rounded-full text-zinc-400 hover:text-white" onClick={() => { const n = [...resumeData.education]; [n[i], n[i + 1]] = [n[i + 1], n[i]]; setResumeData({ ...resumeData, education: n }); }}>
+                                          <ArrowDown className="h-3.5 w-3.5" />
+                                        </Button>
+                                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10" onClick={() => setResumeData(prev => ({ ...prev, education: prev.education.filter((_, j) => i !== j) }))}>
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </Button>
+                                      </div>
                                    </div>
                                    <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                      <div className="space-y-1.5">
@@ -2665,9 +2827,34 @@ export default function ResumeBuilder() {
                                        <Input value={edu.end} onChange={e => { const n = [...resumeData.education]; n[i].end = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                    </div>
-                                   <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Details / Honors</Label>
-                                       <Input value={edu.details} onChange={e => { const n = [...resumeData.education]; n[i].details = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="GPA: 3.9, Dean's List..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                   <div className="grid sm:grid-cols-2 gap-4 mb-4">
+                                     <div className="space-y-1.5">
+                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Details / CGPA / % / Honors</Label>
+                                       <Input value={edu.details} onChange={e => { const n = [...resumeData.education]; n[i].details = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="8.9 CGPA, 94.2%, Dean's List..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     </div>
+                                     <div className="space-y-1.5">
+                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Specialization / Stream</Label>
+                                       <Input value={(edu as any).specialization || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).specialization = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="Finance, Computer Science..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     </div>
+                                   </div>
+                                   <div className="grid sm:grid-cols-2 gap-4">
+                                     <div className="space-y-1.5">
+                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">University / Board</Label>
+                                       <Input value={(edu as any).university || (edu as any).board || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).university = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="CBSE, Mumbai University..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     </div>
+                                     <div className="space-y-1.5">
+                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Completion Status</Label>
+                                       <select
+                                         aria-label={`Completion status for education ${i + 1}`}
+                                         value={(edu as any).status || "completed"}
+                                         onChange={e => { const n = [...resumeData.education]; (n[i] as any).status = e.target.value; setResumeData({ ...resumeData, education: n }); }}
+                                         className="w-full h-9 rounded-lg border border-white/10 bg-[#0d0f14] text-zinc-100 px-3 text-sm focus:ring-1 focus:ring-emerald-500"
+                                       >
+                                         <option value="completed">Completed</option>
+                                         <option value="pursuing">Pursuing / Expected</option>
+                                         <option value="enrolled">Enrolled</option>
+                                       </select>
+                                     </div>
                                    </div>
                                  </div>
                                )}
@@ -3371,8 +3558,20 @@ export default function ResumeBuilder() {
                       <Type className="h-4 w-4" />
                     </Button>
 
-                    {/* A4 Canonical Zoom Controls & Presets */}
+                    {/* A4 Canonical Zoom Controls & Formatting Panel Toggle */}
                     <div className="flex items-center gap-1 ml-auto pl-2 border-l border-white/[0.08]">
+                      <Button
+                        type="button"
+                        variant={showFormattingPanel ? "secondary" : "ghost"}
+                        size="sm"
+                        data-testid="toggle-formatting-panel"
+                        onClick={() => setShowFormattingPanel((v) => !v)}
+                        className="h-7 px-2 text-[10.5px] font-medium gap-1 mr-1"
+                        title={showFormattingPanel ? "Hide formatting panel" : "Show formatting panel"}
+                      >
+                        <Settings2 className="h-3 w-3" />
+                        <span>{showFormattingPanel ? "Hide Format" : "Format"}</span>
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -3472,20 +3671,23 @@ export default function ResumeBuilder() {
                   {/* Independent Scrollable Preview Area with Formatting Sidebar docked on the left of resume */}
                   <div className="flex-1 overflow-hidden flex min-h-0 p-3 sm:p-4 gap-4 bg-[#090b0e]">
                     {/* LEFT OF RESUME: DESIGN & FORMATTING PANEL */}
-                    <div className="shrink-0 h-full overflow-y-auto custom-scrollbar">
-                      <ResumeDesignFormattingPanel
-                        settings={resumeData?.settings || {}}
-                        onChangeSettings={(newSettings) => setResumeData(prev => ({ ...prev, settings: newSettings }))}
-                        template={template}
-                        onChangeTemplate={setTemplate}
-                        onAutoFitToOnePage={handleAutoFitToOnePage}
-                        isOverflowing={sheetHeight > A4_HEIGHT_PX + 25}
-                      />
-                    </div>
+                    {showFormattingPanel && (
+                      <div className="shrink-0 h-full overflow-y-auto custom-scrollbar" data-testid="formatting-panel-container">
+                        <ResumeDesignFormattingPanel
+                          settings={resumeData?.settings || {}}
+                          onChangeSettings={(newSettings) => setResumeData(prev => ({ ...prev, settings: newSettings }))}
+                          template={template}
+                          onChangeTemplate={setTemplate}
+                          onAutoFitToOnePage={handleAutoFitToOnePage}
+                          isOverflowing={sheetHeight > activePaperDims.heightPx + 25}
+                        />
+                      </div>
+                    )}
 
-                    {/* RESUME A4 SHEET PREVIEW VIEWPORT (Strict A4 single source of truth with non-clipping center layout) */}
+                    {/* RESUME SHEET PREVIEW VIEWPORT (Strict A4/Letter single source of truth with non-clipping center layout) */}
                     <div
                       ref={previewContainerRef}
+                      data-testid="preview-scroll-viewport"
                       className="flex-1 overflow-y-auto overflow-x-auto p-4 custom-scrollbar min-h-0 bg-[#090b0e]/90 flex flex-col items-center"
                     >
                       {resumeData ? (
@@ -3493,7 +3695,7 @@ export default function ResumeBuilder() {
                           <div
                             className="relative shrink-0 transition-all duration-150"
                             style={{
-                              width: `${Math.round(A4_WIDTH_PX * effectiveScale)}px`,
+                              width: `${Math.round(activePaperDims.widthPx * effectiveScale)}px`,
                               height: `${Math.round(sheetHeight * effectiveScale)}px`,
                             }}
                           >
@@ -3501,9 +3703,9 @@ export default function ResumeBuilder() {
                               ref={sheetWrapRef}
                               className="resume-export-target bg-white shadow-2xl shadow-black/80 ring-1 ring-black/10 transition-transform duration-150 rounded-[2px]"
                               style={{
-                                width: `${A4_WIDTH_PX}px`,
-                                minWidth: `${A4_WIDTH_PX}px`,
-                                maxWidth: `${A4_WIDTH_PX}px`,
+                                width: `${activePaperDims.widthPx}px`,
+                                minWidth: `${activePaperDims.widthPx}px`,
+                                maxWidth: `${activePaperDims.widthPx}px`,
                                 minHeight: `${sheetHeight}px`,
                                 height: `${sheetHeight}px`,
                                 backgroundColor: "#ffffff",

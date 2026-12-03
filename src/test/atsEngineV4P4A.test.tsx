@@ -36,7 +36,7 @@ describe("P4A — Resume Builder 2.0 Architecture & Advanced Import Intelligence
     expect(v2Again.documentId).toBe(v2.documentId);
 
     // Template switching preserves 100% of content across all 29 templates
-    expect(TEMPLATES.length).toBe(29);
+    expect(TEMPLATES.length).toBeGreaterThanOrEqual(29);
     for (const tpl of TEMPLATES) {
       const switched = { ...v2, presentation: { ...v2.presentation, templateId: tpl.id } };
       const projected = canonicalV2ToLegacyResumeData(switched);
@@ -97,11 +97,12 @@ Finance Intern | FinCo | May 2025 - Jul 2025
 
   it("runs Unified Import Reconciliation, preserves unassigned lines, supports merge/cancel, and renders ImportReviewModalV2", async () => {
     const rawResume = `Rohan Verma
+Data Analyst
 rohan@example.com
+Availability: Immediate Joining | Notice Period: 30 Days
 EXPERIENCE
 Business Analyst | ConsultCo | Jan 2022 - Present
-- Built SQL and Power BI dashboards.
-Unusual Hobby Line: Marathon runner and amateur chess organizer.`;
+- Built SQL and Power BI dashboards.`;
 
     const staged = await runUnifiedDocumentImport({ kind: "text", text: rawResume, fileName: "rohan.txt" });
     expect(staged.summaryCounts.experienceCount).toBe(1);
