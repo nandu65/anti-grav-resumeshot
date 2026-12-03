@@ -298,11 +298,33 @@ function evaluateOccupationFit(
   });
   const mandatoryQualificationMet = missingMandatoryQualifications.length === 0;
 
+  const GENERIC_CROSS_DOMAIN_SKILLS = new Set([
+    "microsoft excel",
+    "excel",
+    "reporting",
+    "communication",
+    "stakeholder management",
+    "documentation",
+  ]);
+
+  let weightedMatched = 0;
+  let totalWeight = 0;
+  for (const req of occ.requiredCompetencies) {
+    const w = GENERIC_CROSS_DOMAIN_SKILLS.has(req.toLowerCase()) ? 0.4 : 1.5;
+    totalWeight += w;
+    if (demonstrated.includes(req)) weightedMatched += w;
+    else if (partiallySupported.includes(req)) weightedMatched += w * 0.4;
+  }
+
+  // Domain & existing job-title alignment bonus
+  const titleMatchBonus = profile.functionalExpertise.some((role) =>
+    role.toLowerCase().includes(occ.title.toLowerCase().split(" ")[0])
+  )
+    ? 0.12
+    : 0;
+
   const coverageRatio = Number(
-    (
-      (demonstrated.length + partiallySupported.length * 0.4) /
-      Math.max(1, occ.requiredCompetencies.length)
-    ).toFixed(2)
+    Math.min(1, weightedMatched / Math.max(1, totalWeight) + titleMatchBonus).toFixed(2)
   );
 
   let pathTier: CareerPathTier = "longer_term_aspirational";

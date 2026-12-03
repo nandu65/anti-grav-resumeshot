@@ -290,8 +290,21 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
   let activeBlock: { canonical: string; rawHeading: string; startLine: number; lines: string[] } | null = null;
 
   for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i].trim().replace(/[:\-_]+$/, "").trim();
+    let trimmed = lines[i].trim().replace(/[:\-_]+$/, "").trim();
     if (!trimmed) continue;
+
+    // Collapse spaced-out PDF headings like "E D U C A T I O N" or "P R O J E C T S"
+    const wsTokens = trimmed.split(/\s+/);
+    if (wsTokens.length >= 4) {
+      const avgLen = wsTokens.reduce((s, t) => s + t.length, 0) / wsTokens.length;
+      if (avgLen <= 1.85) {
+        trimmed = trimmed
+          .replace(/ {2,}/g, " |SPACE| ")
+          .replace(/(?<=\b[A-Za-z])\s+(?=[A-Za-z]\b)/g, "")
+          .replace(/\s*\|SPACE\|\s*/g, " ")
+          .trim();
+      }
+    }
 
     let matchedCanonical: string | null = null;
     if (trimmed.length <= 55 && !isBulletLine(lines[i])) {

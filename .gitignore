@@ -26,4 +26,8 @@ supabase/.env.*
 *.sw?
 deno.lock
 .playwright-mcp/
+ResumeShot_Private_Dataset/
+*.xlsx
+*.xls
+private_identity_mapping/
 

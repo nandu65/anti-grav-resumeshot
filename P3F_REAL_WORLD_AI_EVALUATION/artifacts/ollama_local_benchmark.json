@@ -1,0 +1,35 @@
+[
+  {
+    "id": "ol_01_extract",
+    "task": "structured_extraction",
+    "model": "qwen3.5:4b",
+    "ok": true,
+    "validJson": false,
+    "latencyMs": 19435,
+    "evalCount": 256,
+    "promptEvalCount": 71,
+    "parsed": null
+  },
+  {
+    "id": "ol_02_verify",
+    "task": "factual_verification",
+    "model": "qwen3.5:4b",
+    "ok": true,
+    "validJson": false,
+    "latencyMs": 4300,
+    "evalCount": 256,
+    "promptEvalCount": 58,
+    "parsed": null
+  },
+  {
+    "id": "ol_03_rewrite",
+    "task": "bullet_rewrite",
+    "model": "qwen3.5:4b",
+    "ok": true,
+    "validJson": false,
+    "latencyMs": 4574,
+    "evalCount": 256,
+    "promptEvalCount": 44,
+    "parsed": null
+  }
+]

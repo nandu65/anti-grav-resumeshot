@@ -1,0 +1,35 @@
+{
+  "datasetVersion": "p3f-real-world-v1.0",
+  "seed": 20261203,
+  "totalRows": 117,
+  "uniqueDriveFileIds": 117,
+  "duplicateLinkRows": 0,
+  "invalidLinkRows": 0,
+  "downloadedSuccess": 117,
+  "downloadedFailed": 0,
+  "exactDuplicates": 0,
+  "nearDuplicates": 0,
+  "readableDocuments": 117,
+  "unreadableDocuments": 0,
+  "imageOnlyCount": 0,
+  "cidCorruptedCount": 0,
+  "fileTypeCounts": {
+    "pdf": 117
+  },
+  "domainDistribution": {
+    "unknown": 117
+  },
+  "careerLevelDistribution": {
+    "unknown": 117
+  },
+  "splitCounts": {
+    "development": 72,
+    "validation": 23,
+    "held_out_test": 22
+  },
+  "atsReadinessScores": {
+    "min": 71,
+    "max": 95,
+    "avg": 87.52
+  }
+}
