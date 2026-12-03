@@ -25,7 +25,11 @@ import type {
 interface ImportReviewModalV2Props {
   open: boolean;
   staged: StagedImportResult | null;
-  onApply: (mode: ImportMode, restoredUnassignedIds: string[]) => void;
+  onApply: (
+    mode: ImportMode,
+    restoredUnassignedIds: string[],
+    resolvedPersonal?: { name?: string; title?: string }
+  ) => void;
   onCancel: () => void;
 }
 
@@ -38,8 +42,13 @@ export function ImportReviewModalV2({
   const [selectedMode, setSelectedMode] = useState<ImportMode>("create_new");
   const [restoredIds, setRestoredIds] = useState<string[]>([]);
   const [showSourceText, setShowSourceText] = useState(false);
+  const [resolvedName, setResolvedName] = useState<string | undefined>(undefined);
+  const [resolvedTitle, setResolvedTitle] = useState<string | undefined>(undefined);
 
   if (!staged) return null;
+
+  const effectiveName = resolvedName !== undefined ? resolvedName : staged.stagedDocument.content.personal.name;
+  const effectiveTitle = resolvedTitle !== undefined ? resolvedTitle : staged.stagedDocument.content.personal.title;
 
   const toggleRestore = (id: string) => {
     setRestoredIds((prev) =>
@@ -67,6 +76,32 @@ export function ImportReviewModalV2({
             <SummaryStat label="Experience" value={staged.summaryCounts.experienceCount + staged.summaryCounts.internshipCount} />
             <SummaryStat label="Skills" value={staged.summaryCounts.skillsCount} />
             <SummaryStat label="Projects" value={staged.summaryCounts.projectsCount} />
+          </div>
+
+          {/* Candidate Identity Resolution */}
+          <div className="rounded-lg border border-border bg-muted/20 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className="space-y-1">
+              <span className="font-medium text-foreground">Resolved Full Name</span>
+              <input
+                type="text"
+                value={effectiveName}
+                onChange={(e) => setResolvedName(e.target.value)}
+                placeholder="Confirm or enter candidate name..."
+                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
+                data-testid="import-resolve-name"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-foreground">Target / Headline Job Title</span>
+              <input
+                type="text"
+                value={effectiveTitle}
+                onChange={(e) => setResolvedTitle(e.target.value)}
+                placeholder="Optional headline title..."
+                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
+                data-testid="import-resolve-title"
+              />
+            </label>
           </div>
 
           {/* Ambiguous Fields & Duplicate Warnings */}
@@ -167,7 +202,16 @@ export function ImportReviewModalV2({
           <Button type="button" variant="outline" onClick={onCancel}>
             <X className="h-3.5 w-3.5 mr-1" /> Cancel (Keep Current)
           </Button>
-          <Button type="button" onClick={() => onApply(selectedMode, restoredIds)} data-testid="import-review-apply-btn">
+          <Button
+            type="button"
+            onClick={() =>
+              onApply(selectedMode, restoredIds, {
+                name: effectiveName.trim(),
+                title: effectiveTitle.trim(),
+              })
+            }
+            data-testid="import-review-apply-btn"
+          >
             <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Apply Import
           </Button>
         </DialogFooter>

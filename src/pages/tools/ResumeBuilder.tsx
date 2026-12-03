@@ -11,7 +11,9 @@ import {
 import {
   migrateLegacyResumeToV2,
   canonicalV2ToLegacyResumeData,
+  type CanonicalResumeDocumentV2,
 } from "@/lib/builder/builderSchemaV2";
+import { detectMultiTabConflict } from "@/lib/builder/editorStateV2";
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
@@ -79,6 +81,13 @@ export default function ResumeBuilder() {
 
   const [resumeData, setResumeData] = useState<ResumeData>(() => {
     try {
+      const savedV2 = localStorage.getItem("rs-current-resume-v2");
+      if (savedV2) {
+        const parsedV2 = JSON.parse(savedV2) as CanonicalResumeDocumentV2;
+        if (parsedV2?.schemaVersion === "2.0.0" && parsedV2?.content) {
+          return normalizeResumeSkills(canonicalV2ToLegacyResumeData(parsedV2));
+        }
+      }
       const saved = localStorage.getItem("rs-current-resume");
       const data = saved ? JSON.parse(saved) : EMPTY_RESUME;
       return normalizeResumeSkills(data);
@@ -429,6 +438,23 @@ export default function ResumeBuilder() {
 
 
 
+  // Multi-tab conflict detection on canonical rs-current-resume-v2
+  useEffect(() => {
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key !== "rs-current-resume-v2" || !ev.newValue) return;
+      const currentV2 = migrateLegacyResumeToV2(resumeData as unknown as Record<string, unknown>, {
+        templateId: template,
+        ownerId: user?.id || "local",
+      });
+      const conflict = detectMultiTabConflict(currentV2, ev.newValue);
+      if (conflict.hasConflict) {
+        toast.warning("Newer edit detected in another tab. Review or save before overwriting.");
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [resumeData, template, user?.id]);
+
   // Persistence & Autosave
   useEffect(() => {
     if (restoring.current) return;
@@ -543,7 +569,11 @@ export default function ResumeBuilder() {
     }
   };
 
-  const handleApplyStagedImport = (modeChoice: ImportMode, restoredIds: string[]) => {
+  const handleApplyStagedImport = (
+    modeChoice: ImportMode,
+    restoredIds: string[],
+    resolvedPersonal?: { name?: string; title?: string }
+  ) => {
     if (!stagedImport) return;
     const currentV2 = migrateLegacyResumeToV2(
       resumeData as unknown as Record<string, unknown>,
@@ -552,8 +582,15 @@ export default function ResumeBuilder() {
     const updatedV2 = applyImportToBuilderDocument(currentV2, stagedImport, modeChoice, {
       restoredUnassignedIds: restoredIds,
     });
+    if (resolvedPersonal?.name !== undefined) {
+      updatedV2.content.personal.name = resolvedPersonal.name;
+    }
+    if (resolvedPersonal?.title !== undefined) {
+      updatedV2.content.personal.title = resolvedPersonal.title;
+    }
     const legacyProjected = canonicalV2ToLegacyResumeData(updatedV2);
     setResumeData(normalizeResumeSkills({ ...legacyProjected, _isPolished: false }));
+    localStorage.setItem("rs-current-resume-v2", JSON.stringify(updatedV2));
     setStarter("uploaded");
     setShowImportReview(false);
     setStagedImport(null);

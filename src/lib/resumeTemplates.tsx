@@ -447,16 +447,26 @@ export const Editable = React.memo(function Editable({
 }) {
   const ref = useRef<HTMLElement>(null);
 
+  const safeVal =
+    value === undefined ||
+    value === null ||
+    value === "undefined" ||
+    value === "null" ||
+    value === "NaN" ||
+    value === "Invalid Date"
+      ? ""
+      : String(value);
+
   useEffect(() => {
     if (ref.current) {
-      const isHtml = value?.includes("<") && value?.includes(">");
+      const isHtml = safeVal.includes("<") && safeVal.includes(">");
       if (isHtml) {
-        if (ref.current.innerHTML !== value) ref.current.innerHTML = value;
+        if (ref.current.innerHTML !== safeVal) ref.current.innerHTML = safeVal;
       } else {
-        if (ref.current.innerText !== value) ref.current.innerText = value;
+        if (ref.current.innerText !== safeVal) ref.current.innerText = safeVal;
       }
     }
-  }, [value]);
+  }, [safeVal]);
 
   const editable = !!onChange;
   const Tag: any = as;
@@ -7104,7 +7114,6 @@ export const TemplateMiniPreview = React.memo(function TemplateMiniPreview({
   return (
     <div
       className={`relative w-full h-full overflow-hidden bg-white select-none pointer-events-none rounded flex items-start justify-center ${className}`}
-      style={{ contentVisibility: "auto", containIntrinsicSize: "180px 250px" }}
     >
       <div
         className="shrink-0"

@@ -13,19 +13,22 @@ import type { CanonicalResume } from "@/lib/ats-engine-v2/types/canonical";
 
 export const BUILDER_SCHEMA_V2_VERSION = "2.0.0";
 
+let idCounter = 0;
+
 export function makeStableId(prefix: string, seed?: string): string {
+  idCounter = (idCounter + 1) % 1_000_000;
   if (seed) {
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) {
       h ^= seed.charCodeAt(i);
       h = Math.imul(h, 16777619);
     }
-    return `${prefix}_${(h >>> 0).toString(36)}`;
+    return `${prefix}_${(h >>> 0).toString(36)}_${idCounter.toString(36)}`;
   }
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+    return `${prefix}_${crypto.randomUUID().slice(0, 8)}_${idCounter.toString(36)}`;
   }
-  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}_${Math.random().toString(36).slice(2, 8)}_${idCounter.toString(36)}`;
 }
 
 export interface StableBulletItem {

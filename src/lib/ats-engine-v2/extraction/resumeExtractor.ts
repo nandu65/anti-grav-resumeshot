@@ -114,20 +114,33 @@ function extractContact(lines: string[], rawText: string): ContactInfo {
   let locationFact: ExtractedStringFact | null = null;
 
   for (let i = 0; i < headerLines.length; i++) {
-    const l = headerLines[i].trim();
-    if (
-      !nameFact &&
-      !/@/.test(l) &&
-      !/\d{5,}/.test(l) &&
-      !/^(summary|experience|education|skills)/i.test(l) &&
-      l.split(/\s+/).length <= 5
-    ) {
-      nameFact = makeFact(l, l, "header", 0.9, false, i);
-      continue;
-    }
-    if (nameFact && !headlineFact && i <= 2 && !/@/.test(l) && !/\d{5,}/.test(l) && l.length <= 90) {
-      if (!/^[A-Za-z\s]+,\s*[A-Za-z\s]+$/.test(l)) {
-        headlineFact = makeFact(l, l, "header", 0.75, false, i);
+    const rawLine = headerLines[i].trim();
+    const segments = rawLine.split(/\s*[|•·]\s*/).map((s) => s.trim()).filter(Boolean);
+    for (const seg of segments) {
+      if (
+        !nameFact &&
+        !/@/.test(seg) &&
+        !/\d{4,}/.test(seg) &&
+        !/https?:\/\//i.test(seg) &&
+        !/^(summary|experience|education|skills|resume|curriculum vitae|cv)$/i.test(seg) &&
+        seg.split(/\s+/).length >= 1 &&
+        seg.split(/\s+/).length <= 5
+      ) {
+        nameFact = makeFact(seg, rawLine, "header", 0.9, false, i);
+        continue;
+      }
+      if (
+        nameFact &&
+        !headlineFact &&
+        i <= 2 &&
+        !/[|@]/.test(seg) &&
+        !/\d{4,}/.test(seg) &&
+        !/https?:\/\//i.test(seg) &&
+        !/^(summary|experience|education|skills)$/i.test(seg) &&
+        seg.length <= 90 &&
+        !/^[A-Za-z\s]+,\s*[A-Za-z\s]+$/.test(seg)
+      ) {
+        headlineFact = makeFact(seg, rawLine, "header", 0.75, false, i);
       }
     }
   }

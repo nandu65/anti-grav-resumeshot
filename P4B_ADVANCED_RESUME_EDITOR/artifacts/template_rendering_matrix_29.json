@@ -1,0 +1,234 @@
+[
+  {
+    "id": "modern",
+    "name": "Modern Professional",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "classic",
+    "name": "Classic ATS-Optimized",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "compact",
+    "name": "Compact Density",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "executive",
+    "name": "Executive Serif",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "creative",
+    "name": "Creative Indigo",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "minimal",
+    "name": "Ultra Minimal",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "timeline",
+    "name": "Timeline Rail",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "elegant",
+    "name": "Warm Editorial",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "sidebar-dark",
+    "name": "Dark Sidebar Pro",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "photo-header",
+    "name": "Header Slate & Photo",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "centered-serif",
+    "name": "Centered Classic Serif",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "banner-photo",
+    "name": "Navy Banner Modern",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "teal-left",
+    "name": "Teal Split Sidebar",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "photo-grid",
+    "name": "Grid & Highlights",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "logo-boxed",
+    "name": "Brand Boxed",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "nordic",
+    "name": "Nordic Crisp Minimal",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "ivy-league",
+    "name": "Ivy League Academic",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "tech-dark",
+    "name": "Modern Tech Lead",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "monogram-blue-frame",
+    "name": "Classic Monogram Blue Frame",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "emerald-timeline",
+    "name": "Emerald Left Timeline",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "hexagon-editorial",
+    "name": "Hexagon Monogram Editorial",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "slate-node-timeline",
+    "name": "Slate Node Timeline Spine",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "centered-dual-column",
+    "name": "Centered Minimalist Dual-Column",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "teal-duo-banner",
+    "name": "Teal Duo-Tone Executive",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "taupe-header-split",
+    "name": "Warm Taupe Executive Split",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "amber-ribbon",
+    "name": "Amber Gold Ribbon Classic",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "slate-frame-sidebar",
+    "name": "Slate Frame Modern Sidebar",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "burgundy-boxed-monogram",
+    "name": "Burgundy Boxed Monogram",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  },
+  {
+    "id": "christ-template",
+    "name": "Christ Template",
+    "renderedOk": true,
+    "hasUndefinedText": false,
+    "hasCandidateName": true,
+    "hasEducation": true
+  }
+]
