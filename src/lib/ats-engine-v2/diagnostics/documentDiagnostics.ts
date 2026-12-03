@@ -164,17 +164,38 @@ export function runDocumentDiagnostics(
     });
   }
 
-  // 5. Complex tables
+  // 5. Table diagnostics: distinguish clean parsed tables from actual layout/reading-order risk
+  const coreSectionsCheck = ["experience", "education", "skills"];
+  const detectedCanonicalPreview = new Set(
+    (resume?.detectedSections || []).map((s) => s.canonicalSection.toLowerCase())
+  );
+  const hasMissingForTableCheck =
+    resume && !isUnreadableRaw
+      ? coreSectionsCheck.some((s) => !detectedCanonicalPreview.has(s))
+      : false;
+
   if (doc.tablesDetected) {
-    issues.push({
-      code: "COMPLEX_TABLES_DETECTED",
-      severity: "compatibility_risk",
-      category: "layout",
-      message: "Table structure detected in resume.",
-      detail: "Tables can cause older ATS parsers to scramble cell reading order.",
-      remediation: "Replace layout tables with standard section headings and bulleted lists.",
-      available: true,
-    });
+    if (multiColumnInterleavingRisk || hasMissingForTableCheck) {
+      issues.push({
+        code: "COMPLEX_TABLES_DETECTED",
+        severity: "compatibility_risk",
+        category: "layout",
+        message: "Complex table layout with potential reading-order risk.",
+        detail: "Tables combined with multi-column interleaving or missing standard sections may scramble ATS parsing.",
+        remediation: "Replace multi-column layout tables with standard section headings and bulleted lists.",
+        available: true,
+      });
+    } else {
+      issues.push({
+        code: "TABLE_PARSED_CLEANLY",
+        severity: "info",
+        category: "layout",
+        message: "Simple table structure detected and parsed cleanly.",
+        detail: "Table rows were extracted cleanly, though some legacy employer ATS tools prefer plain bulleted lists.",
+        remediation: "No immediate action required; verify imported rows in review.",
+        available: true,
+      });
+    }
   }
 
   // 6. Text clipping

@@ -18,6 +18,7 @@ export * from "./ai/providerResilience.ts";
 export * from "./career/occupationalKnowledge.ts";
 export * from "./career/careerIntelligenceEngine.ts";
 export * from "./career/p3fDatasetPipeline.ts";
+export * from "./import/importReconciliation.ts";
 export * from "./coreEngine.ts";
 export * from "./diagnostics/documentDiagnostics.ts";
 export * from "./extraction/dateParser.ts";

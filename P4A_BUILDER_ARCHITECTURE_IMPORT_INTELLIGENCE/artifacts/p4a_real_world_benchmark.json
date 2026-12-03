@@ -1,0 +1,832 @@
+{
+  "totalPdfs": 117,
+  "zeroEdu": 5,
+  "over10Edu": 0,
+  "maxEdu": 9,
+  "zeroWork": 4,
+  "complexTables": 52,
+  "cleanTables": 55,
+  "missingCore": 7,
+  "avgReadiness": 89.99,
+  "rows": [
+    {
+      "id": "RES_0001",
+      "eduCount": 4,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0002",
+      "eduCount": 5,
+      "workCount": 3,
+      "internCount": 0,
+      "readiness": 85
+    },
+    {
+      "id": "RES_0003",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0004",
+      "eduCount": 5,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 93
+    },
+    {
+      "id": "RES_0005",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 3,
+      "readiness": 94
+    },
+    {
+      "id": "RES_0006",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 0,
+      "readiness": 83
+    },
+    {
+      "id": "RES_0007",
+      "eduCount": 2,
+      "workCount": 3,
+      "internCount": 1,
+      "readiness": 84
+    },
+    {
+      "id": "RES_0008",
+      "eduCount": 8,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0009",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 80
+    },
+    {
+      "id": "RES_0010",
+      "eduCount": 4,
+      "workCount": 2,
+      "internCount": 4,
+      "readiness": 84
+    },
+    {
+      "id": "RES_0011",
+      "eduCount": 6,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 85
+    },
+    {
+      "id": "RES_0012",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0013",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 3,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0014",
+      "eduCount": 5,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0015",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 94
+    },
+    {
+      "id": "RES_0016",
+      "eduCount": 6,
+      "workCount": 4,
+      "internCount": 0,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0017",
+      "eduCount": 5,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0018",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0019",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0020",
+      "eduCount": 1,
+      "workCount": 3,
+      "internCount": 1,
+      "readiness": 89
+    },
+    {
+      "id": "RES_0021",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0022",
+      "eduCount": 2,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0023",
+      "eduCount": 6,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0024",
+      "eduCount": 5,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0025",
+      "eduCount": 6,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 85
+    },
+    {
+      "id": "RES_0026",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0027",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 89
+    },
+    {
+      "id": "RES_0028",
+      "eduCount": 2,
+      "workCount": 1,
+      "internCount": 3,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0029",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0030",
+      "eduCount": 6,
+      "workCount": 3,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0031",
+      "eduCount": 1,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 85
+    },
+    {
+      "id": "RES_0032",
+      "eduCount": 3,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0033",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0034",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0035",
+      "eduCount": 1,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 79
+    },
+    {
+      "id": "RES_0036",
+      "eduCount": 0,
+      "workCount": 0,
+      "internCount": 0,
+      "readiness": 82
+    },
+    {
+      "id": "RES_0037",
+      "eduCount": 1,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 79
+    },
+    {
+      "id": "RES_0038",
+      "eduCount": 2,
+      "workCount": 2,
+      "internCount": 2,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0039",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 79
+    },
+    {
+      "id": "RES_0040",
+      "eduCount": 2,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0041",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0042",
+      "eduCount": 1,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0043",
+      "eduCount": 1,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0044",
+      "eduCount": 7,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 89
+    },
+    {
+      "id": "RES_0045",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0046",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0047",
+      "eduCount": 2,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0048",
+      "eduCount": 2,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0049",
+      "eduCount": 6,
+      "workCount": 2,
+      "internCount": 2,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0050",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 3,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0051",
+      "eduCount": 1,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0052",
+      "eduCount": 6,
+      "workCount": 4,
+      "internCount": 1,
+      "readiness": 94
+    },
+    {
+      "id": "RES_0053",
+      "eduCount": 6,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 94
+    },
+    {
+      "id": "RES_0054",
+      "eduCount": 6,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 89
+    },
+    {
+      "id": "RES_0055",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0056",
+      "eduCount": 2,
+      "workCount": 2,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0057",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 85
+    },
+    {
+      "id": "RES_0058",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0059",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 91
+    },
+    {
+      "id": "RES_0060",
+      "eduCount": 4,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0061",
+      "eduCount": 5,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0062",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0063",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0064",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0065",
+      "eduCount": 2,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0066",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0067",
+      "eduCount": 5,
+      "workCount": 0,
+      "internCount": 3,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0068",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0069",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0070",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 0,
+      "readiness": 88
+    },
+    {
+      "id": "RES_0071",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 3,
+      "readiness": 91
+    },
+    {
+      "id": "RES_0072",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0073",
+      "eduCount": 2,
+      "workCount": 5,
+      "internCount": 2,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0074",
+      "eduCount": 0,
+      "workCount": 1,
+      "internCount": 2,
+      "readiness": 83
+    },
+    {
+      "id": "RES_0075",
+      "eduCount": 6,
+      "workCount": 4,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0076",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0077",
+      "eduCount": 6,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0078",
+      "eduCount": 8,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0079",
+      "eduCount": 0,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 94
+    },
+    {
+      "id": "RES_0080",
+      "eduCount": 2,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0081",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0082",
+      "eduCount": 3,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0083",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0084",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0085",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 94
+    },
+    {
+      "id": "RES_0086",
+      "eduCount": 0,
+      "workCount": 0,
+      "internCount": 4,
+      "readiness": 83
+    },
+    {
+      "id": "RES_0087",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0088",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0089",
+      "eduCount": 4,
+      "workCount": 4,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0090",
+      "eduCount": 6,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0091",
+      "eduCount": 5,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0092",
+      "eduCount": 1,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0093",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0094",
+      "eduCount": 6,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0095",
+      "eduCount": 3,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0096",
+      "eduCount": 2,
+      "workCount": 1,
+      "internCount": 3,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0097",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0098",
+      "eduCount": 2,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0099",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0100",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0101",
+      "eduCount": 9,
+      "workCount": 0,
+      "internCount": 0,
+      "readiness": 83
+    },
+    {
+      "id": "RES_0102",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0103",
+      "eduCount": 5,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0104",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0105",
+      "eduCount": 3,
+      "workCount": 2,
+      "internCount": 1,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0106",
+      "eduCount": 3,
+      "workCount": 3,
+      "internCount": 0,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0107",
+      "eduCount": 5,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0108",
+      "eduCount": 4,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0109",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 2,
+      "readiness": 95
+    },
+    {
+      "id": "RES_0110",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 3,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0111",
+      "eduCount": 2,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0112",
+      "eduCount": 3,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0113",
+      "eduCount": 4,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0114",
+      "eduCount": 3,
+      "workCount": 0,
+      "internCount": 1,
+      "readiness": 94
+    },
+    {
+      "id": "RES_0115",
+      "eduCount": 2,
+      "workCount": 1,
+      "internCount": 1,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0116",
+      "eduCount": 4,
+      "workCount": 2,
+      "internCount": 0,
+      "readiness": 90
+    },
+    {
+      "id": "RES_0117",
+      "eduCount": 0,
+      "workCount": 1,
+      "internCount": 0,
+      "readiness": 78
+    }
+  ]
+}

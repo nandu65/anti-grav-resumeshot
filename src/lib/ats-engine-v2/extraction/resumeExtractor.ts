@@ -20,20 +20,44 @@ import { extractDateRangeFromLine, parseDateInterval } from "./dateParser.ts";
 import { extractDynamicSkillsFromText } from "../skills/skillNormalizer.ts";
 
 const SECTION_HEADINGS: { canonical: string; re: RegExp }[] = [
-  { canonical: "summary", re: /^(?:professional\s+summary|executive\s+summary|summary|profile|career\s+objective|objective|about\s+me)$/i },
-  { canonical: "experience", re: /^(?:work\s+experience|professional\s+experience|experience|employment(?:\s+history)?|career\s+history|work\s+history)$/i },
-  { canonical: "internships", re: /^(?:internships?|internship\s+experience)$/i },
-  { canonical: "education", re: /^(?:education|academic\s+background|academic\s+qualifications|qualifications)$/i },
-  { canonical: "skills", re: /^(?:skills|technical\s+skills|core\s+competencies|competencies|key\s+skills|skills\s*&\s*tools|technologies|tech\s+stack)$/i },
+  { canonical: "summary", re: /^(?:professional\s+summary|executive\s+summary|profile\s+summary|career\s+summary|summary|profile|career\s+objective|objective|about\s+me)$/i },
+  { canonical: "experience", re: /^(?:work\s+experience(?:\s*[&/]\s*internships?)?|professional\s+experience|experience|employment(?:\s+history)?|career\s+history|work\s+history)$/i },
+  { canonical: "internships", re: /^(?:internships?|internship\s+experience|summer\s+internships?)$/i },
+  { canonical: "education", re: /^(?:education|educational\s+qualifications?|academic\s+background|academic\s+qualifications?|educational\s+background|qualifications?)$/i },
+  { canonical: "skills", re: /^(?:skills|technical\s+skills(?:\s*[&/]\s*core\s+competencies)?|core\s+competencies|skills\s*(?:and|&)\s*competencies|competencies|key\s+skills|skills\s*&\s*tools|technologies|tech\s+stack)$/i },
   { canonical: "projects", re: /^(?:projects|academic\s+projects|personal\s+projects|key\s+projects|selected\s+projects|portfolio)$/i },
-  { canonical: "certifications", re: /^(?:certifications?|certificates?|licenses?\s*&\s*certifications?|professional\s+certifications?)$/i },
+  { canonical: "certifications", re: /^(?:certifications?(?:\s*[&/]\s*training)?|certificates?|licenses?\s*&\s*certifications?|professional\s+certifications?)$/i },
   { canonical: "licenses", re: /^(?:professional\s+licenses?|licenses?|registrations?)$/i },
-  { canonical: "achievements", re: /^(?:achievements?|key\s+achievements?|accomplishments?)$/i },
-  { canonical: "leadership", re: /^(?:leadership|leadership\s+experience|extracurricular(?:\s+activities)?|positions?\s+of\s+responsibility)$/i },
-  { canonical: "volunteering", re: /^(?:volunteering|volunteer\s+experience|community\s+service)$/i },
+  { canonical: "achievements", re: /^(?:achievements?(?:\s*[&/]\s*awards?)?|awards?\s*[&/]\s*accomplishments?|key\s+achievements?|accomplishments?)$/i },
+  { canonical: "leadership", re: /^(?:leadership(?:\s*(?:and|&)\s*(?:activities|contributions))?|leadership\s+experience|co-?curricular(?:\s+activities)?|extra-?curricular(?:\s+activities)?|extracurricular(?:\s+activities)?|positions?\s+of\s+responsibility)$/i },
+  { canonical: "volunteering", re: /^(?:volunteering|volunteer\s+experience|community\s+service|social\s+initiatives?)$/i },
   { canonical: "languages", re: /^(?:languages?)$/i },
   { canonical: "publications", re: /^(?:publications?|research\s+publications?|papers?)$/i },
   { canonical: "awards", re: /^(?:awards?|honors?\s*&\s*awards?|honours?)$/i },
+];
+
+const COMPACT_HEADING_ALIASES: Array<{ compact: string; canonical: string }> = [
+  { compact: "education", canonical: "education" },
+  { compact: "educationalqualification", canonical: "education" },
+  { compact: "educationalqualifications", canonical: "education" },
+  { compact: "academicqualifications", canonical: "education" },
+  { compact: "projects", canonical: "projects" },
+  { compact: "academicprojects", canonical: "projects" },
+  { compact: "internship", canonical: "internships" },
+  { compact: "internships", canonical: "internships" },
+  { compact: "workexperience", canonical: "experience" },
+  { compact: "workexperience&internships", canonical: "experience" },
+  { compact: "professionalexperience", canonical: "experience" },
+  { compact: "professionalsummary", canonical: "summary" },
+  { compact: "profilesummary", canonical: "summary" },
+  { compact: "skills", canonical: "skills" },
+  { compact: "skillsandcompetencies", canonical: "skills" },
+  { compact: "technicalskills", canonical: "skills" },
+  { compact: "certifications", canonical: "certifications" },
+  { compact: "certifications&training", canonical: "certifications" },
+  { compact: "achievements", canonical: "achievements" },
+  { compact: "achievements&awards", canonical: "achievements" },
+  { compact: "positionsofresponsibility", canonical: "leadership" },
 ];
 
 const INTERNSHIP_RE = /\b(intern|internship|trainee|apprentice|co-op|summer\s+analyst|winter\s+analyst)\b/i;
@@ -65,14 +89,15 @@ function makeFact(
 
 function classifyEducationLevel(degreeText: string): EducationLevel {
   const d = degreeText.toLowerCase();
+  if (/\b(?:ca\s+intermediate|ca\s+foundation|cma\s+inter|cs\s+executive)\b/.test(d)) return "other";
   if (/\b(ph\.?d|doctorate|doctor\s+of\s+philosophy|d\.phil|ed\.d|m\.d\.?)\b/.test(d)) return "doctorate";
-  if (/\b(cpa|cfa|chartered\s+accountant|\bca\b|acca|frm|actuary|bar\s+exam)\b/.test(d)) return "professional_charter";
+  if (/\b(cpa|cfa|chartered\s+accountant|\bca\s+final\b|\bca\b|acca|frm|actuary|bar\s+exam)\b/.test(d)) return "professional_charter";
   if (/\b(m\.?tech|m\.?s\.?|m\.?sc|mba|m\.?com|m\.?a\.?|master|masters|post\s*graduate|pgdm|mca)\b/.test(d)) return "masters";
   if (/\b(b\.?tech|b\.?e\.?|b\.?s\.?|b\.?sc|b\.?com|b\.?a\.?|ll\.?b\.?|bachelor|bachelors|undergraduate|bba|bca)\b/.test(d)) return "bachelors";
   if (/\b(associate|a\.?a\.?|a\.?s\.?)\b/.test(d)) return "associate";
   if (/\b(diploma|polytechnic)\b/.test(d)) return "diploma";
   if (/\b(bootcamp|nanodegree|specialization)\b/.test(d)) return "bootcamp_certificate";
-  if (/\b(high\s+school|secondary|12th|10th|ssc|hsc|cbse|icse|ged)\b/.test(d)) return "high_school";
+  if (/\b(high\s+school|secondary|class\s*x(?:ii)?|12th|10th|sslc|ssc|hsc|puc|cbse|icse|ged)\b/.test(d)) return "high_school";
   return "other";
 }
 
@@ -307,12 +332,18 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
     }
 
     let matchedCanonical: string | null = null;
-    if (trimmed.length <= 55 && !isBulletLine(lines[i])) {
+    if (trimmed.length <= 60 && !isBulletLine(lines[i])) {
       for (const pat of SECTION_HEADINGS) {
         if (pat.re.test(trimmed)) {
           matchedCanonical = pat.canonical;
           break;
         }
+      }
+      // Compact-alias fallback for partially spaced PDF headings like "ed uca t ion" or "p ro jec ts"
+      if (!matchedCanonical) {
+        const compact = trimmed.toLowerCase().replace(/[^a-z&]/g, "");
+        const alias = COMPACT_HEADING_ALIASES.find((a) => a.compact === compact);
+        if (alias) matchedCanonical = alias.canonical;
       }
       // All-caps heading fallback
       if (!matchedCanonical && /^[A-Z][A-Z\s&/]{2,35}$/.test(trimmed) && trimmed.split(/\s+/).length <= 5) {
@@ -382,13 +413,41 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
       workExperience.push(...parsed.work);
       internshipExperience.push(...parsed.internships);
     } else if (block.canonical === "education") {
+      const EDU_TABLE_HEADER_RE =
+        /^(?:qualification|degree|course|examination|program)\s*[|/,\s]+(?:institution|college|school|university|board)/i;
+      const DEGREE_START_RE =
+        /\b(?:mba|pgdm|m\.?tech|m\.?sc|m\.?com|m\.?a\.?|b\.?tech|b\.?e\.?|b\.?com|b\.?sc|b\.?a\.?|bba|bca|mca|ll\.?b\.?|ph\.?d|bachelor|master|diploma|class\s*x(?:ii)?|12th|10th|sslc|ssc|hsc|puc|ca\s+(?:foundation|intermediate|final)|cma|cs|chartered\s+accountant)\b/i;
+
       for (let i = 0; i < cleanLines.length; i++) {
         const line = stripBulletPrefix(cleanLines[i]);
+        if (!line || EDU_TABLE_HEADER_RE.test(line)) continue;
+
         const { cleanedLine, interval } = extractDateRangeFromLine(line);
         const parts = cleanedLine.split(/\s*[|–—]\s*/).map((p) => p.trim()).filter(Boolean);
+        const gpaMatch = line.match(/\b(?:GPA|CGPA)\s*[:-]?\s*(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?)/i) ||
+          line.match(/\b(\d{2}(?:\.\d+)?\s*%)\b/);
+        const hasDegreeSignal = DEGREE_START_RE.test(line);
+        const lastEdu = education[education.length - 1];
+
+        // Group continuation lines (board, institution, CGPA, pursuing, year) onto active entry
+        if (lastEdu && !hasDegreeSignal && !isBulletLine(cleanLines[i])) {
+          if (gpaMatch && !lastEdu.gpa) lastEdu.gpa = gpaMatch[1];
+          if (interval && !lastEdu.dates.rawStart && !lastEdu.dates.rawEnd) {
+            lastEdu.dates = interval;
+          }
+          if (
+            lastEdu.institution.value === "Institution" &&
+            /\b(?:university|college|institute|school|board|cbse|icse|academy)\b/i.test(cleanedLine)
+          ) {
+            lastEdu.institution = makeFact(cleanedLine, line, "education", 0.82, false, i);
+          } else {
+            lastEdu.details = `${lastEdu.details} | ${line}`.trim();
+          }
+          continue;
+        }
+
         const degreeStr = parts[0] || cleanedLine;
         const instStr = parts[1] || "";
-        const gpaMatch = line.match(/\b(?:GPA|CGPA)\s*[:-]?\s*(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?)/i);
         education.push({
           id: `edu_${education.length + 1}`,
           institution: makeFact(instStr || "Institution", line, "education", instStr ? 0.85 : 0.5, !instStr, i),

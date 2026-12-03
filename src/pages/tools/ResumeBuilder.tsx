@@ -1,13 +1,26 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Sparkles, Plus, Minus, Copy, Paintbrush, Trash2, Download, FileText, Wand2, FileEdit, Upload, FilePlus2, MousePointer2, ArrowDown, Link2, Wand, CheckCircle2, ArrowLeft, Type, TypeIcon, SpellCheck, Undo2, Redo2, Settings2, Palette, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Share2, Printer, Eye, Target, Bold, Italic, List, ListOrdered, Link as LinkIcon, Underline, Cloud, CloudOff, Award, GripVertical, Camera, Image as ImageIcon, Crop, ShieldCheck } from "lucide-react";
 import { runLocalAtsV2Preview } from "@/lib/atsService";
-import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
+import {
+  runUnifiedDocumentImport,
+  applyImportToBuilderDocument,
+  type AtsEngineV2Result,
+  type ImportMode,
+  type StagedImportResult,
+} from "@/lib/ats-engine-v2";
+import {
+  migrateLegacyResumeToV2,
+  canonicalV2ToLegacyResumeData,
+} from "@/lib/builder/builderSchemaV2";
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
 );
 const WritingAssistantWorkspaceV2 = lazy(() =>
   import("@/components/ats-v2/WritingAssistantWorkspaceV2").then((m) => ({ default: m.WritingAssistantWorkspaceV2 }))
+);
+const ImportReviewModalV2 = lazy(() =>
+  import("@/components/ats-v2/ImportReviewModalV2").then((m) => ({ default: m.ImportReviewModalV2 }))
 );
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 import { applyFormatToSelection, copyFormatFromSelection, pasteFormatToSelection, describeFormat, TextFormat } from "@/lib/richFormat";
@@ -86,6 +99,8 @@ export default function ResumeBuilder() {
   const [showTargetJdDrawer, setShowTargetJdDrawer] = useState(false);
   const [showV2Modal, setShowV2Modal] = useState(false);
   const [showWritingModal, setShowWritingModal] = useState(false);
+  const [stagedImport, setStagedImport] = useState<StagedImportResult | null>(null);
+  const [showImportReview, setShowImportReview] = useState(false);
   const [v2BuilderResult, setV2BuilderResult] = useState<AtsEngineV2Result | null>(null);
   const [v2BuilderLoading, setV2BuilderLoading] = useState(false);
 
@@ -420,6 +435,10 @@ export default function ResumeBuilder() {
     if (starter !== "choose") {
       localStorage.setItem("rs-builder-starter", starter);
       localStorage.setItem("rs-current-resume", JSON.stringify(resumeData));
+      localStorage.setItem(
+        "rs-current-resume-v2",
+        JSON.stringify(migrateLegacyResumeToV2(resumeData as unknown as Record<string, unknown>, { templateId: template, ownerId: user?.id || "local" }))
+      );
       localStorage.setItem("rs-current-template", template);
       localStorage.setItem("rs-last-edited", new Date().toISOString());
     }
@@ -508,75 +527,13 @@ export default function ResumeBuilder() {
   const onUpload = async (file: File) => {
     setUploading(true);
     try {
-      const text = await extractTextFromFile(file);
-      if (!text.trim()) throw new Error("Could not read text from this file. Please ensure it is a valid PDF, DOCX, or TXT document.");
-      
-      let p: any = null;
-      if (user) {
-        try {
-          const { data, error } = await supabase.functions.invoke("parse-resume", { body: { text } });
-          if (!error && (data as any)?.parsed && Object.keys((data as any).parsed).length > 0) {
-            p = (data as any).parsed;
-          }
-        } catch (err) {
-          console.warn("AI parse call failed, using intelligent local parser:", err);
-        }
-      }
-      
-      // If AI parse did not return data or user is not logged in, use our local parser
-      if (!p || Object.keys(p).length === 0) {
-        p = parseResumeTextLocally(text);
-      }
-      
-      const parsedLinks: { label: string; url: string }[] = [];
-      if (p.linkedin) parsedLinks.push({ label: "LinkedIn", url: p.linkedin });
-      if (p.github) parsedLinks.push({ label: "GitHub", url: p.github });
-      if (p.portfolio) parsedLinks.push({ label: "Portfolio", url: p.portfolio });
-      if (Array.isArray(p.links)) p.links.forEach((l: any) => l?.url && parsedLinks.push({ label: l.label || "Link", url: l.url }));
-
-      const rawExp = (p.experience || []).map((e: any) => ({
-        company: e.company || e.organization || "", role: e.role || "", location: e.location || "",
-        start: e.start || "", end: e.end || "", bullets: Array.isArray(e.bullets) ? e.bullets : (e.bullets ? [e.bullets] : []),
-      }));
-      const rawLead = (p.leadership || []).map((l: any) => ({
-        organization: l.organization || l.company || "", role: l.role || "", location: l.location || "",
-        start: l.start || "", end: l.end || "", bullets: Array.isArray(l.bullets) ? l.bullets : (l.bullets ? [l.bullets] : []),
-      }));
-
-      const { experience, leadership } = separateExperienceAndLeadership(rawExp, rawLead);
-
-      const newResume: ResumeData = {
-        ...EMPTY_RESUME,
-        name: p.name || "",
-        title: p.title || "",
-        email: p.email || "",
-        phone: p.phone || "",
-        location: p.location || "",
-        links: parsedLinks.length ? parsedLinks : [{ label: "LinkedIn", url: "" }],
-        summary: p.summary || "",
-        experience,
-        leadership,
-        education: (p.education || []).map((e: any) => ({
-          school: e.school || "", degree: e.degree || "", location: e.location || "",
-          start: e.start || "", end: e.end || "", details: e.details || "",
-        })),
-        projects: (p.projects || []).map((x: any) => ({
-          name: x.name || "", tech: x.tech || "", bullets: Array.isArray(x.bullets) ? x.bullets : (x.bullets ? [x.bullets] : []),
-        })),
-        skills: (p.skills || []).map((s: any) => {
-          if (typeof s === "string") return { category: "Skills", items: [s] };
-          return { category: s.category || "Skills", items: Array.isArray(s.items) ? s.items : (s.items ? [s.items] : []) };
-        }),
-        certifications: Array.isArray(p.certifications) ? p.certifications : (p.certifications ? [p.certifications] : []),
-      };
-
-
-      setResumeData(normalizeResumeSkills({
-        ...newResume,
-        _isPolished: false
-      }));
-      setStarter("uploaded");
-      toast.success("Resume imported successfully! Review the fields below and polish with AI.");
+      const staged = await runUnifiedDocumentImport(
+        { kind: "file", file },
+        { templateId: template, ownerId: user?.id || "local" }
+      );
+      setStagedImport(staged);
+      setShowImportReview(true);
+      toast.info("Review extracted sections before applying to your resume.");
     } catch (e) {
       console.error("Resume import error:", e);
       toast.error(e instanceof Error ? e.message : "Failed to import resume");
@@ -584,6 +541,23 @@ export default function ResumeBuilder() {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }
+  };
+
+  const handleApplyStagedImport = (modeChoice: ImportMode, restoredIds: string[]) => {
+    if (!stagedImport) return;
+    const currentV2 = migrateLegacyResumeToV2(
+      resumeData as unknown as Record<string, unknown>,
+      { templateId: template, ownerId: user?.id || "local" }
+    );
+    const updatedV2 = applyImportToBuilderDocument(currentV2, stagedImport, modeChoice, {
+      restoredUnassignedIds: restoredIds,
+    });
+    const legacyProjected = canonicalV2ToLegacyResumeData(updatedV2);
+    setResumeData(normalizeResumeSkills({ ...legacyProjected, _isPolished: false }));
+    setStarter("uploaded");
+    setShowImportReview(false);
+    setStagedImport(null);
+    toast.success("Imported resume applied cleanly!");
   };
 
   /* ---- Undo / Redo over the whole editing state ---- */
@@ -3731,6 +3705,19 @@ export default function ResumeBuilder() {
           </Suspense>
         </DialogContent>
       </Dialog>
+
+      <Suspense fallback={null}>
+        <ImportReviewModalV2
+          open={showImportReview}
+          staged={stagedImport}
+          onApply={handleApplyStagedImport}
+          onCancel={() => {
+            setShowImportReview(false);
+            setStagedImport(null);
+            toast.info("Import cancelled — your existing resume was not modified.");
+          }}
+        />
+      </Suspense>
     </div>
     </DragDropContext>
   );

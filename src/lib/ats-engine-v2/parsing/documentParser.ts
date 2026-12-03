@@ -127,6 +127,22 @@ function reconstructPageText(
   };
 
   if (multiColumn && gutterX !== undefined) {
+    const maxY = items.reduce((m, i) => Math.max(m, i.y), 0);
+    const minY = items.reduce((m, i) => Math.min(m, i.y), maxY);
+    const topBandY = maxY - (maxY - minY) * 0.14;
+    const headerItems = items.filter((i) => i.y >= topBandY);
+    const bodyItems = items.filter((i) => i.y < topBandY);
+    const headerHasBothSides =
+      headerItems.some((i) => i.x + i.width < gutterX) &&
+      headerItems.some((i) => i.x > gutterX);
+
+    if (headerHasBothSides && headerItems.length <= 20) {
+      const headerText = renderStream(headerItems).trim();
+      const leftText = renderStream(bodyItems.filter((i) => i.x < gutterX)).trim();
+      const rightText = renderStream(bodyItems.filter((i) => i.x >= gutterX)).trim();
+      return [headerText, leftText, rightText].filter(Boolean).join("\n\n");
+    }
+
     const leftItems = items.filter((i) => i.x < gutterX);
     const rightItems = items.filter((i) => i.x >= gutterX);
     const leftText = renderStream(leftItems).trim();
@@ -180,7 +196,32 @@ export async function parseDocumentInput(
         mammoth.extractRawText(mammothInput as Parameters<typeof mammoth.extractRawText>[0]),
         mammoth.convertToHtml(mammothInput as Parameters<typeof mammoth.convertToHtml>[0]).catch(() => ({ value: "" })),
       ]);
-      const normalized = normalizeUnicode(rawRes.value || "").trim();
+
+      // Safely extract DOCX header text (candidate name/contact often lives in word/header*.xml)
+      let headerPrefix = "";
+      try {
+        const JSZipMod = await import("jszip");
+        const JSZip = (JSZipMod as unknown as { default?: typeof import("jszip") }).default ?? JSZipMod;
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const headerTexts: string[] = [];
+        for (const entryName of Object.keys(zip.files)) {
+          if (entryName.includes("..") || entryName.startsWith("/")) continue;
+          if (/^word\/header\d*\.xml$/i.test(entryName)) {
+            const xml = await zip.files[entryName].async("string");
+            const txt = xml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+            if (txt && !(rawRes.value || "").includes(txt)) {
+              headerTexts.push(txt);
+            }
+          }
+        }
+        if (headerTexts.length > 0) {
+          headerPrefix = Array.from(new Set(headerTexts)).join("\n") + "\n";
+        }
+      } catch {
+        // Ignore if zip inspection unavailable; mammoth raw text still succeeds
+      }
+
+      const normalized = normalizeUnicode(`${headerPrefix}${rawRes.value || ""}`).trim();
       const tablesDetected = /<table[\s>]/i.test(htmlRes.value || "");
       const pages: ParsedPage[] = [
         {
