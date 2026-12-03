@@ -1,13 +1,18 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Check, Copy, RotateCcw, Sparkles, Wand2 } from "lucide-react";
 import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
+const WritingAssistantWorkspaceV2 = lazy(() =>
+  import("./WritingAssistantWorkspaceV2").then((m) => ({ default: m.WritingAssistantWorkspaceV2 }))
+);
+
 export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
   const writing = result.writingAnalysis;
   const [workingEdits, setWorkingEdits] = useState<Record<number, string>>({});
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [assistantBullet, setAssistantBullet] = useState<{ idx: number; text: string } | null>(null);
 
   const handleCopy = async (idx: number, text: string) => {
     try {
@@ -177,6 +182,15 @@ export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
                         <RotateCcw className="h-3 w-3 mr-1" /> Undo Working Copy
                       </Button>
                     )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => setAssistantBullet({ idx, text: workingVal ?? bf.originalBullet })}
+                    >
+                      <Sparkles className="h-3 w-3 mr-1 text-primary" /> Open in AI Writing Assistant
+                    </Button>
                   </div>
                 </div>
               );
@@ -184,6 +198,21 @@ export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
           </div>
         )}
       </div>
+
+      {/* Contextual AI Writing Assistant (ATS Writing Feedback Integration) */}
+      <Suspense fallback={<div className="p-4 text-xs text-muted-foreground">Loading AI Writing Studio...</div>}>
+        <WritingAssistantWorkspaceV2
+          key={assistantBullet ? `bullet_${assistantBullet.idx}` : "default"}
+          initialInput={assistantBullet?.text ?? ""}
+          fullResumeContext={result.canonicalResume.rawText}
+          jobDescription={result.structuredJd?.rawText ?? ""}
+          onApplyToResume={(_orig, revised) => {
+            if (assistantBullet) {
+              applyWorkingCopy(assistantBullet.idx, revised);
+            }
+          }}
+        />
+      </Suspense>
     </div>
   );
 }

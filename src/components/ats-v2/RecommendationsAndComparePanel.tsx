@@ -59,7 +59,7 @@ export function RecommendationsAndComparePanel({ result }: { result: AtsEngineV2
                     isReviewed ? "border-border bg-muted/20 opacity-65" : "border-border bg-background/60"
                   }`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">

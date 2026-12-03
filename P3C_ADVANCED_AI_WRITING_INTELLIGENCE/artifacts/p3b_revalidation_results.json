@@ -1,0 +1,84 @@
+[
+  {
+    "id": "p2e_005",
+    "industry": "Investment Banking",
+    "aiUsed": true,
+    "suggestions": [
+      {
+        "section": "summary",
+        "status": "rejected_unsupported",
+        "violations": [
+          {
+            "code": "skill_fabricated",
+            "severity": "reject",
+            "detail": "Skill 'CAPM' is not evidenced in candidate's original resume or confirmed facts."
+          }
+        ],
+        "originalText": "Investment Banking Associate with 4 years of experience in Financial Modeling, DCF, WACC.",
+        "proposedText": "Investment Banking Associate with 4 years of experience specializing in financial modeling, DCF, and WACC valuation. Proven track record in M&A execution, including the preparation of confidential information memoranda and pitchbooks for mid-market transactions. Proficient in CAPM and valuation methodologies within an investment banking context."
+      },
+      {
+        "section": "experience",
+        "status": "verified_wording",
+        "violations": [],
+        "originalText": "Executed DCF, WACC, and comparable company valuation models for 6 mid-market M&A transactions.",
+        "proposedText": "Executed comprehensive financial modeling, including DCF and WACC valuations, for 6 mid-market M&A transactions."
+      },
+      {
+        "section": "experience",
+        "status": "rejected_unsupported",
+        "violations": [
+          {
+            "code": "ownership_inflation",
+            "severity": "reject",
+            "detail": "Proposed text inflates preparation/assistance into managing workflows or leadership ownership."
+          }
+        ],
+        "originalText": "Prepared confidential information memoranda and pitchbooks for institutional buyers.",
+        "proposedText": "Managed M&A execution workflows by preparing confidential information memoranda (CIMs) and pitchbooks for institutional buyers."
+      }
+    ],
+    "beforeScore": 62,
+    "afterScore": 58
+  },
+  {
+    "id": "p2e_021",
+    "industry": "Sales",
+    "aiUsed": false,
+    "suggestions": [],
+    "beforeScore": 52,
+    "afterScore": 52
+  },
+  {
+    "id": "p2e_017",
+    "industry": "Marketing",
+    "aiUsed": false,
+    "suggestions": [],
+    "beforeScore": 100,
+    "afterScore": 100
+  },
+  {
+    "id": "p2e_001",
+    "industry": "Finance & Accounting",
+    "aiUsed": false,
+    "suggestions": [
+      {
+        "section": "experience",
+        "status": "verified_wording",
+        "violations": [],
+        "originalText": "Owned monthly Financial Planning and Analysis (FP&A) close and variance reporting under US GAAP for a ₹140 Cr unit.",
+        "proposedText": "Owned monthly Financial Planning and Analysis (Financial Planning and Analysis (FP&A)) close and variance reporting under US GAAP for a ₹140 Cr unit."
+      }
+    ],
+    "beforeScore": 95,
+    "afterScore": 95
+  },
+  {
+    "id": "p2e_010",
+    "industry": "Banking Operations",
+    "aiUsed": false,
+    "suggestions": [],
+    "beforeScore": 42,
+    "afterScore": 42
+  }
+]

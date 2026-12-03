@@ -6,6 +6,9 @@ import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
 );
+const WritingAssistantWorkspaceV2 = lazy(() =>
+  import("@/components/ats-v2/WritingAssistantWorkspaceV2").then((m) => ({ default: m.WritingAssistantWorkspaceV2 }))
+);
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 import { applyFormatToSelection, copyFormatFromSelection, pasteFormatToSelection, describeFormat, TextFormat } from "@/lib/richFormat";
 import { History } from "lucide-react";
@@ -82,6 +85,7 @@ export default function ResumeBuilder() {
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [showTargetJdDrawer, setShowTargetJdDrawer] = useState(false);
   const [showV2Modal, setShowV2Modal] = useState(false);
+  const [showWritingModal, setShowWritingModal] = useState(false);
   const [v2BuilderResult, setV2BuilderResult] = useState<AtsEngineV2Result | null>(null);
   const [v2BuilderLoading, setV2BuilderLoading] = useState(false);
 
@@ -1545,6 +1549,18 @@ export default function ResumeBuilder() {
                 >
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                   <span className="hidden sm:inline">ATS 2.0 Check</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowWritingModal(true)}
+                  disabled={!resumeData}
+                  className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-sky-500/30 text-xs transition-all shadow-sm"
+                  title="Open AI Writing & Verification Studio (preserves working resume until accepted)"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+                  <span className="hidden sm:inline">AI Writer</span>
                 </Button>
 
                 <Button 
@@ -3659,6 +3675,39 @@ export default function ResumeBuilder() {
         summaryDiff={pendingSummaryDiff}
         onApplyChanges={handleApplyTailorDiff}
       />
+
+      {/* CONTEXTUAL AI WRITING & VERIFICATION STUDIO MODAL */}
+      <Dialog open={showWritingModal} onOpenChange={setShowWritingModal}>
+        <DialogContent className="max-w-4xl max-h-[88vh] overflow-y-auto bg-background border-border">
+          <DialogHeader>
+            <DialogTitle>AI Writing &amp; Verification Studio</DialogTitle>
+            <DialogDescription>
+              Refine summary, experience bullets, projects, or internships with claim-level factual verification. Changes apply only when you click Accept.
+            </DialogDescription>
+          </DialogHeader>
+          <Suspense fallback={<div className="p-8 text-center text-xs text-muted-foreground">Loading AI Writing Studio...</div>}>
+            <WritingAssistantWorkspaceV2
+              initialInput={resumeData?.summary || resumeData?.experience?.[0]?.bullets?.[0] || ""}
+              fullResumeContext={JSON.stringify(resumeData || {})}
+              onApplyToResume={(orig, revised) => {
+                if (!resumeData) return;
+                setResumeData((prev) => {
+                  if (!prev) return prev;
+                  if (prev.summary && prev.summary.trim() === orig.trim()) {
+                    return { ...prev, summary: revised };
+                  }
+                  const updatedExp = (prev.experience || []).map((exp) => ({
+                    ...exp,
+                    bullets: (exp.bullets || []).map((b) => (b.trim() === orig.trim() ? revised : b)),
+                  }));
+                  return { ...prev, experience: updatedExp };
+                });
+                toast.success("Applied verified revision to working resume.");
+              }}
+            />
+          </Suspense>
+        </DialogContent>
+      </Dialog>
 
       {/* LIGHTWEIGHT LOCAL ATS ENGINE 2.0 QUALITY CHECK MODAL (0 SCAN CREDITS) */}
       <Dialog open={showV2Modal} onOpenChange={setShowV2Modal}>

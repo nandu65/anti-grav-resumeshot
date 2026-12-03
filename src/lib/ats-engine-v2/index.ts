@@ -9,6 +9,7 @@ export * from "./ai/evidenceValidator.ts";
 export * from "./intelligence/candidateEvidenceGraph.ts";
 export * from "./tailoring/factualVerifier.ts";
 export * from "./tailoring/tailoringEngine.ts";
+export * from "./writing/writingIntelligenceService.ts";
 export * from "./coreEngine.ts";
 export * from "./diagnostics/documentDiagnostics.ts";
 export * from "./extraction/dateParser.ts";

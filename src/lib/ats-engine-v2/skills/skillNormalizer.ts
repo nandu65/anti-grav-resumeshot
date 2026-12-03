@@ -166,6 +166,95 @@ export function extractUnseenSkillsFromJd(jdText: string): DynamicExtractedSkill
   return results;
 }
 
+export type SkillRelationshipType =
+  | "exact_equivalence"
+  | "acronym_equivalence"
+  | "parent_category"
+  | "child_specialization"
+  | "related_competency"
+  | "competing_tool"
+  | "unsupported_substitution";
+
+const PARENT_CHILD_SKILLS: Record<string, string[]> = {
+  "customer relationship management": ["salesforce", "hubspot", "zoho crm"],
+  "crm": ["salesforce", "hubspot", "zoho crm"],
+  "spreadsheet software": ["microsoft excel", "ms excel", "google sheets"],
+  "cloud computing": ["amazon web services", "aws", "azure", "gcp"],
+  "financial modeling": ["dcf", "wacc", "lbo modeling", "3-statement modeling"],
+  "erp": ["sap", "sap fico", "oracle netsuite", "tally", "tally erp"],
+};
+
+const COMPETING_TOOLS: [string, string][] = [
+  ["salesforce", "hubspot"],
+  ["tally", "sap fico"],
+  ["tally erp", "sap fico"],
+  ["tableau", "power bi"],
+  ["aws", "azure"],
+  ["aws", "gcp"],
+  ["mysql", "postgresql"],
+];
+
+/**
+ * Directional skill relationship classification:
+ * e.g. Salesforce -> CRM = parent_category (valid broader clarification)
+ *      CRM -> Salesforce = child_specialization (requires evidence)
+ *      Salesforce -> HubSpot = competing_tool (unsupported substitution)
+ *      DCF -> Financial Modeling = related_competency (contextually supported)
+ *      Financial Modeling -> CAPM = unsupported_substitution
+ */
+export function classifySkillRelationship(
+  sourceSkill: string,
+  targetSkill: string
+): SkillRelationshipType {
+  const srcEntry = findTaxonomyEntry(sourceSkill);
+  const tgtEntry = findTaxonomyEntry(targetSkill);
+  const srcNorm = (srcEntry?.canonical || sourceSkill).trim().toLowerCase();
+  const tgtNorm = (tgtEntry?.canonical || targetSkill).trim().toLowerCase();
+
+  if (sourceSkill.trim().toLowerCase() === "dcf" && tgtNorm.includes("financial model")) {
+    return "related_competency";
+  }
+
+  if (srcNorm === tgtNorm) {
+    if (sourceSkill.trim().toLowerCase() === targetSkill.trim().toLowerCase()) {
+      return "exact_equivalence";
+    }
+    const isAcronym =
+      srcEntry?.acronyms.some((a) => a.toLowerCase() === sourceSkill.trim().toLowerCase() || a.toLowerCase() === targetSkill.trim().toLowerCase()) ??
+      false;
+    return isAcronym ? "acronym_equivalence" : "exact_equivalence";
+  }
+
+  for (const [a, b] of COMPETING_TOOLS) {
+    if ((srcNorm.includes(a) && tgtNorm.includes(b)) || (srcNorm.includes(b) && tgtNorm.includes(a))) {
+      return "competing_tool";
+    }
+  }
+
+  const childrenOfTarget = PARENT_CHILD_SKILLS[tgtNorm] ?? PARENT_CHILD_SKILLS[targetSkill.trim().toLowerCase()];
+  if (childrenOfTarget && childrenOfTarget.some((c) => srcNorm.includes(c) || sourceSkill.trim().toLowerCase().includes(c))) {
+    return "parent_category";
+  }
+
+  const childrenOfSource = PARENT_CHILD_SKILLS[srcNorm] ?? PARENT_CHILD_SKILLS[sourceSkill.trim().toLowerCase()];
+  if (childrenOfSource && childrenOfSource.some((c) => tgtNorm.includes(c) || targetSkill.trim().toLowerCase().includes(c))) {
+    return "child_specialization";
+  }
+
+  if (srcNorm.includes("dcf") && tgtNorm.includes("financial model")) {
+    return "related_competency";
+  }
+  if (srcNorm.includes("financial model") && tgtNorm === "capm") {
+    return "unsupported_substitution";
+  }
+
+  if (areRelatedButNonEquivalent(sourceSkill, targetSkill)) {
+    return "unsupported_substitution";
+  }
+
+  return "unsupported_substitution";
+}
+
 export function areRelatedButNonEquivalent(a: string, b: string): boolean {
   const na = (findTaxonomyEntry(a)?.canonical || a).toLowerCase();
   const nb = (findTaxonomyEntry(b)?.canonical || b).toLowerCase();

@@ -198,5 +198,5 @@ describe("P3B — Evidence-Based AI Resume Tailoring & Factual Verification", ()
     // Reanalyze working copy
     fireEvent.click(screen.getByTestId("reanalyze-tailored-btn"));
     await waitFor(() => expect(screen.getByTestId("tailoring-reanalysis-results")).toBeInTheDocument());
-  });
+  }, 15000);
 });

@@ -25,7 +25,15 @@ export const StructuredSuggestionSchema = z.object({
   supportingFactIds: z.array(z.string()).default([]),
   originalEvidenceExcerpts: z.array(z.string()).default([]),
   reason: z.string(),
-  factualValidationStatus: z.enum(["verified_wording", "requires_confirmation", "rejected_unsupported"]),
+  factualValidationStatus: z.enum([
+    "verified_wording",
+    "supported_factual_clarification",
+    "requires_confirmation",
+    "rejected_unsupported",
+    "contradicts_original",
+  ]),
+  source: z.enum(["ai", "deterministic"]).default("ai"),
+  claims: z.array(z.any()).default([]),
   violations: z
     .array(
       z.object({
@@ -127,47 +135,70 @@ RULES:
 
       const userPrompt = `MODE: ${mode}\nPLAN: ${planSummary}\n<UNTRUSTED_JD_DATA>\n${redactedJdText.slice(0, 6000)}\n</UNTRUSTED_JD_DATA>\n<UNTRUSTED_RESUME_DATA>\n${redactedResumeText.slice(0, 10000)}\n</UNTRUSTED_RESUME_DATA>`;
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const maxRetries = 2;
+      let currentModel = spec.id;
+      let lastError: Error = new Error("Gemini tailoring failed");
 
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${spec.id}:generateContent?key=${config.geminiApiKey}`;
-        const res = await fetchFn(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-            generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
-          }),
-        });
-        if (!res.ok) throw new Error(`Gemini tailoring HTTP ${res.status}`);
-        const data = (await res.json()) as {
-          candidates?: { content?: { parts?: { text?: string }[] } }[];
-          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
-        };
-        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-        const parsed = JSON.parse(raw) as {
-          professionalSummary?: string;
-          bulletRewrites?: { originalText: string; proposedText: string; reason: string }[];
-        };
-        const inputTokens = data.usageMetadata?.promptTokenCount ?? Math.ceil((systemPrompt.length + userPrompt.length) / 4);
-        const outputTokens = data.usageMetadata?.candidatesTokenCount ?? Math.ceil(raw.length / 4);
-        const thinkingTokens = data.usageMetadata?.thoughtsTokenCount ?? 0;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${config.geminiApiKey}`;
+          const res = await fetchFn(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+            }),
+          });
+          if (!res.ok) {
+            if ((res.status === 429 || res.status === 503) && attempt < maxRetries) {
+              const retryAfter = parseInt(res.headers?.get?.("Retry-After") || "0", 10);
+              const baseDelay = retryAfter > 0 ? retryAfter * 1000 : 1200 * Math.pow(2, attempt);
+              const jitter = Math.floor(Math.random() * 400);
+              await new Promise((r) => setTimeout(r, Math.min(8000, baseDelay + jitter)));
+              if (res.status === 503 && spec.fallbackModel) currentModel = spec.fallbackModel;
+              continue;
+            }
+            if (res.status === 404 && spec.fallbackModel && currentModel !== spec.fallbackModel) {
+              currentModel = spec.fallbackModel;
+              continue;
+            }
+            throw new Error(`Gemini tailoring HTTP ${res.status}`);
+          }
+          const data = (await res.json()) as {
+            candidates?: { content?: { parts?: { text?: string }[] } }[];
+            usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+          };
+          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+          const parsed = JSON.parse(raw) as {
+            professionalSummary?: string;
+            bulletRewrites?: { originalText: string; proposedText: string; reason: string }[];
+          };
+          const inputTokens = data.usageMetadata?.promptTokenCount ?? Math.ceil((systemPrompt.length + userPrompt.length) / 4);
+          const outputTokens = data.usageMetadata?.candidatesTokenCount ?? Math.ceil(raw.length / 4);
+          const thinkingTokens = data.usageMetadata?.thoughtsTokenCount ?? 0;
 
-        return {
-          professionalSummary: typeof parsed.professionalSummary === "string" ? parsed.professionalSummary : undefined,
-          bulletRewrites: Array.isArray(parsed.bulletRewrites) ? parsed.bulletRewrites : [],
-          modelUsed: spec.id,
-          inputTokens,
-          outputTokens,
-          thinkingTokens,
-          costInr: computeModelCostInr(spec.id, inputTokens, outputTokens, thinkingTokens),
-        };
-      } finally {
-        clearTimeout(timer);
+          return {
+            professionalSummary: typeof parsed.professionalSummary === "string" ? parsed.professionalSummary : undefined,
+            bulletRewrites: Array.isArray(parsed.bulletRewrites) ? parsed.bulletRewrites : [],
+            modelUsed: currentModel,
+            inputTokens,
+            outputTokens,
+            thinkingTokens,
+            costInr: computeModelCostInr(currentModel, inputTokens, outputTokens, thinkingTokens),
+          };
+        } catch (err) {
+          lastError = err instanceof Error ? err : new Error(String(err));
+          if (attempt >= maxRetries || /abort/i.test(lastError.message)) break;
+        } finally {
+          clearTimeout(timer);
+        }
       }
+      throw lastError;
     },
   };
 }
@@ -278,6 +309,7 @@ export async function runEvidenceFirstTailoring(params: {
     changeType: StructuredTailoringSuggestion["changeType"];
     reason: string;
     priority: "high" | "medium" | "low";
+    source: "ai" | "deterministic";
   }[] = [];
 
   if (params.aiAdapter) {
@@ -299,7 +331,11 @@ export async function runEvidenceFirstTailoring(params: {
       thinkingTokens = aiOut.thinkingTokens;
       estimatedCostInr = aiOut.costInr;
 
-      if (aiOut.professionalSummary && baseline.canonicalResume.summary?.value) {
+      if (
+        aiOut.professionalSummary &&
+        baseline.canonicalResume.summary?.value &&
+        aiOut.professionalSummary.trim() !== baseline.canonicalResume.summary.value.trim()
+      ) {
         rawProposals.push({
           section: "summary",
           originalText: baseline.canonicalResume.summary.value,
@@ -307,10 +343,11 @@ export async function runEvidenceFirstTailoring(params: {
           changeType: "summary_tailoring",
           reason: "Aligns professional summary with verified target role competencies.",
           priority: "high",
+          source: "ai",
         });
       }
       for (const b of aiOut.bulletRewrites) {
-        if (b.originalText && b.proposedText) {
+        if (b.originalText && b.proposedText && b.originalText.trim() !== b.proposedText.trim()) {
           rawProposals.push({
             section: "experience",
             originalText: b.originalText,
@@ -318,6 +355,7 @@ export async function runEvidenceFirstTailoring(params: {
             changeType: "wording_improvement",
             reason: b.reason || "Improves clarity and action-oriented phrasing.",
             priority: "high",
+            source: "ai",
           });
         }
       }
@@ -328,20 +366,30 @@ export async function runEvidenceFirstTailoring(params: {
   }
 
   // Deterministic fallback suggestions when AI is unavailable or returns none
+  // NEVER emits identical originalText === proposedText
   if (rawProposals.length === 0) {
     for (const exp of baseline.canonicalResume.workExperience) {
-      for (const b of exp.bullets.slice(0, 3)) {
-        const improved = b.value.replace(/^(?:Worked on|Helped with|Responsible for)\s+/i, "Supported ");
-        if (improved !== b.value || !/\d/.test(b.value)) {
+      for (const b of exp.bullets.slice(0, 4)) {
+        let improved = b.value
+          .replace(/^(?:Worked on|Helped with|Responsible for|Duties included)\s+/i, "Supported ")
+          .replace(/\bMS\s+Excel\b/g, "Microsoft Excel")
+          .replace(/\bExcel\b(?<!Microsoft Excel)/g, "Microsoft Excel")
+          .replace(/\bFP&A\b(?!\s*\(Financial Planning)/g, "Financial Planning and Analysis (FP&A)")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+        if (improved.length > 0) {
+          improved = improved.charAt(0).toUpperCase() + improved.slice(1);
+          if (!/[.!?]$/.test(improved)) improved += ".";
+        }
+        if (improved !== b.value.trim()) {
           rawProposals.push({
             section: "experience",
             originalText: b.value,
             proposedText: improved,
-            changeType: /\d/.test(b.value) ? "wording_improvement" : "clarification_needed",
-            reason: /\d/.test(b.value)
-              ? "Clarifies phrasing while preserving all verified facts."
-              : "Bullet lacks quantified scope; confirm optional details before enhancing.",
+            changeType: "wording_improvement",
+            reason: "Deterministic phrasing, terminology normalization, and punctuation cleanup.",
             priority: "medium",
+            source: "deterministic",
           });
         }
       }
@@ -380,6 +428,8 @@ export async function runEvidenceFirstTailoring(params: {
       originalEvidenceExcerpts: [p.originalText],
       reason: p.reason,
       factualValidationStatus: status,
+      source: p.source,
+      claims: verification.claims,
       violations,
       requiresUserConfirmation: status !== "verified_wording" || verification.confirmationQuestions.length > 0,
       confirmationQuestions: verification.confirmationQuestions.length > 0 ? verification.confirmationQuestions : generateConfirmationQuestions(p.originalText),

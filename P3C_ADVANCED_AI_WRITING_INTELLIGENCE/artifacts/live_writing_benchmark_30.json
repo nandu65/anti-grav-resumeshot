@@ -1,0 +1,1213 @@
+{
+  "totalCases": 30,
+  "aiSuccessCount": 17,
+  "nonIdenticalCount": 20,
+  "verifiedCount": 18,
+  "rejectedCount": 1,
+  "confirmCount": 1,
+  "totalInputTokens": 4908,
+  "totalOutputTokens": 3077,
+  "totalThinkingTokens": 9173,
+  "totalEstimatedCostInr": 2.664085,
+  "results": [
+    {
+      "id": "p2e_001",
+      "industry": "Finance & Accounting",
+      "careerLevel": "experienced",
+      "task": "bullet_writer",
+      "originalInput": "Owned monthly Financial Planning and Analysis (FP&A) close and variance reporting under US GAAP for a ₹140 Cr unit.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 6013,
+      "inputTokens": 296,
+      "outputTokens": 217,
+      "thinkingTokens": 676,
+      "estimatedCostInr": 0.192668,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "bullet_writer",
+        "originalText": "Owned monthly Financial Planning and Analysis (FP&A) close and variance reporting under US GAAP for a ₹140 Cr unit.",
+        "proposedText": "Managed monthly FP&A close and US GAAP variance reporting for a ₹140 Cr business unit.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Owned monthly Financial Planning and Analysis (FP&A) close and variance reporting under US GAAP for a ₹140 Cr unit."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Managed monthly FP&A close and US GAAP variance reporting for a ₹140 Cr business unit",
+            "supportingFactIds": [],
+            "originalEvidence": "Owned monthly Financial Planning and Analysis (FP&A) close and variance reporting under US GAAP for a ₹140 Cr unit.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did you utilize MS Excel or Power BI for the variance reporting or data visualization as mentioned in the job description?",
+          "What specific types of variances (e.g., revenue, OPEX, or CAPEX) were the primary focus of your reporting?",
+          "Did your variance analysis lead to any specific budget adjustments or cost-saving recommendations?"
+        ],
+        "explanation": "This version maintains the original scope and accounting standard while using a professional action verb suitable for a Senior Financial Analyst role.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_005",
+      "industry": "Investment Banking",
+      "careerLevel": "experienced",
+      "task": "summary_generator",
+      "originalInput": "Investment Banking Associate with 4 years of experience in Financial Modeling, DCF, WACC.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 5510,
+      "inputTokens": 288,
+      "outputTokens": 218,
+      "thinkingTokens": 684,
+      "estimatedCostInr": 0.194336,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "summary_generator",
+        "originalText": "Investment Banking Associate with 4 years of experience in Financial Modeling, DCF, WACC.",
+        "proposedText": "Investment Banking Associate with 4 years of experience specializing in financial modeling and valuation methodologies, including DCF and WACC. Proficient in applying CAPM frameworks to support M&A execution and quantitative financial analysis.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Investment Banking Associate with 4 years of experience in Financial Modeling, DCF, WACC."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Investment Banking Associate with 4 years of experience specializing in financial modeling and valuation methodologies",
+            "supportingFactIds": [],
+            "originalEvidence": "Investment Banking Associate with 4 years of experience in Financial Modeling, DCF, WACC.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "DCF and WACC",
+            "supportingFactIds": [],
+            "originalEvidence": "Investment Banking Associate with 4 years of experience in Financial Modeling, DCF, WACC.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_3",
+            "claimText": "Proficient in applying CAPM frameworks to support M&A execution and quantitative financial analysis",
+            "supportingFactIds": [],
+            "originalEvidence": "Investment Banking Associate with 4 years of experience in Financial Modeling, DCF, WACC.",
+            "claimCategory": "responsibility_ownership",
+            "relationship": "unsupported_addition",
+            "verificationStatus": "rejected_unsupported",
+            "explanation": "Skill 'Financial Analysis' is not evidenced in candidate's original resume or confirmed facts."
+          }
+        ],
+        "verificationStatus": "rejected_unsupported",
+        "violations": [
+          {
+            "code": "skill_fabricated",
+            "severity": "reject",
+            "detail": "Skill 'Financial Analysis' is not evidenced in candidate's original resume or confirmed facts."
+          },
+          {
+            "code": "skill_fabricated",
+            "severity": "reject",
+            "detail": "Skill 'CAPM' is not evidenced in candidate's original resume or confirmed facts."
+          }
+        ],
+        "confirmationQuestions": [
+          "Can you provide details on specific M&A transactions (buy-side or sell-side) you have assisted with or executed?",
+          "What industries or sectors have you primarily focused on during your 4 years in investment banking?",
+          "Do you have experience with specific financial databases or platforms such as Bloomberg, FactSet, or Capital IQ?"
+        ],
+        "explanation": "This summary highlights the candidate's 4 years of experience and core technical skills in DCF and WACC valuation as specified in the input and JD. It aligns the candidate's background with the M&A execution and CAPM requirements of the role while maintaining a professional, business-focused tone.",
+        "source": "ai",
+        "limitations": [
+          "Blocked by shared factual verifier: unsupported factual addition or semantic distortion."
+        ]
+      }
+    },
+    {
+      "id": "p2e_009",
+      "industry": "Banking Operations",
+      "careerLevel": "experienced",
+      "task": "achievement_discovery",
+      "originalInput": "Conducted enhanced Know Your Customer (KYC) and Anti-Money Laundering (AML) transaction monitoring across 1,200 corporate accounts.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 23341,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_013",
+      "industry": "Consulting",
+      "careerLevel": "career_switcher",
+      "task": "tone_style_editor",
+      "originalInput": "Led cross-functional stakeholder management across 4 manufacturing plants, reducing cycle time by 18%.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 7805,
+      "inputTokens": 289,
+      "outputTokens": 179,
+      "thinkingTokens": 664,
+      "estimatedCostInr": 0.182119,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "tone_style_editor",
+        "originalText": "Led cross-functional stakeholder management across 4 manufacturing plants, reducing cycle time by 18%.",
+        "proposedText": "Led cross-functional stakeholder management across 4 manufacturing plants, achieving an 18% reduction in operational cycle time.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Led cross-functional stakeholder management across 4 manufacturing plants, reducing cycle time by 18%."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Led cross-functional stakeholder management across 4 manufacturing plants, achieving an 18% reduction in operational cycle time",
+            "supportingFactIds": [],
+            "originalEvidence": "Led cross-functional stakeholder management across 4 manufacturing plants, reducing cycle time by 18%.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Which specific departments or stakeholders (e.g., Logistics, Procurement, Production) were involved in this cross-functional effort?",
+          "What specific type of cycle time was reduced (e.g., production cycle, order-to-delivery, or procurement lead time)?",
+          "Did you utilize SAP ERP or Excel modeling to track or achieve this 18% reduction?"
+        ],
+        "explanation": "Maintained the original metrics and leadership scope while refining the phrasing to align with the 'Plant Operations Lead' job description's focus on stakeholder management and operational efficiency.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_017",
+      "industry": "Marketing",
+      "careerLevel": "fresher",
+      "task": "grammar_clarity",
+      "originalInput": "Executed Search Engine Optimization (SEO) audits and Google Analytics funnel tracking, lifting organic sessions by 24%.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 5571,
+      "inputTokens": 286,
+      "outputTokens": 145,
+      "thinkingTokens": 526,
+      "estimatedCostInr": 0.146354,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "grammar_clarity",
+        "originalText": "Executed Search Engine Optimization (SEO) audits and Google Analytics funnel tracking, lifting organic sessions by 24%.",
+        "proposedText": "Conducted SEO audits and Google Analytics funnel tracking, increasing organic sessions by 24%.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Executed Search Engine Optimization (SEO) audits and Google Analytics funnel tracking, lifting organic sessions by 24%."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Conducted SEO audits and Google Analytics funnel tracking, increasing organic sessions by 24%",
+            "supportingFactIds": [],
+            "originalEvidence": "Executed Search Engine Optimization (SEO) audits and Google Analytics funnel tracking, lifting organic sessions by 24%.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "What specific SEO tools (e.g., SEMrush, Ahrefs, Moz) did you use for the audits?",
+          "Over what timeframe was the 24% increase in organic sessions measured?",
+          "Do you have any experience with HubSpot CRM, as it is a preferred qualification for this role?"
+        ],
+        "explanation": "Improved verb choice and parallel structure for better readability while preserving all metrics and technical terms.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_021",
+      "industry": "Sales",
+      "careerLevel": "experienced",
+      "task": "project_internship_writer",
+      "originalInput": "Closed ₹4.2 Cr ARR in B2B SaaS enterprise contracts using Salesforce pipeline forecasting.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 21368,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "project_internship_writer",
+        "originalText": "Closed ₹4.2 Cr ARR in B2B SaaS enterprise contracts using Salesforce pipeline forecasting.",
+        "proposedText": "Project contribution: closed ₹4.2 Cr ARR in B2B SaaS enterprise contracts using Salesforce pipeline forecasting.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Closed ₹4.2 Cr ARR in B2B SaaS enterprise contracts using Salesforce pipeline forecasting."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Project contribution: closed ₹4",
+            "supportingFactIds": [],
+            "originalEvidence": "Closed ₹4.2 Cr ARR in B2B SaaS enterprise contracts using Salesforce pipeline forecasting.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "2 Cr ARR in B2B SaaS enterprise contracts using Salesforce pipeline forecasting",
+            "supportingFactIds": [],
+            "originalEvidence": "Closed ₹4.2 Cr ARR in B2B SaaS enterprise contracts using Salesforce pipeline forecasting.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Please confirm the exact scope and your direct role before applying this change."
+        ],
+        "explanation": "Deterministic business focused phrasing, grammar, and verified terminology normalization.",
+        "source": "deterministic",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_025",
+      "industry": "HR",
+      "careerLevel": "experienced",
+      "task": "bullet_writer",
+      "originalInput": "Managed full-cycle technical recruiting in Workday ATS, hiring 65 engineers across backend and data teams.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 5804,
+      "inputTokens": 288,
+      "outputTokens": 162,
+      "thinkingTokens": 465,
+      "estimatedCostInr": 0.137274,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "bullet_writer",
+        "originalText": "Managed full-cycle technical recruiting in Workday ATS, hiring 65 engineers across backend and data teams.",
+        "proposedText": "Managed full-cycle technical recruiting in Workday ATS, hiring 65 backend and data engineers.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Managed full-cycle technical recruiting in Workday ATS, hiring 65 engineers across backend and data teams."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Managed full-cycle technical recruiting in Workday ATS, hiring 65 backend and data engineers",
+            "supportingFactIds": [],
+            "originalEvidence": "Managed full-cycle technical recruiting in Workday ATS, hiring 65 engineers across backend and data teams.",
+            "claimCategory": "metric_scope",
+            "relationship": "requires_user_confirmation",
+            "verificationStatus": "requires_confirmation",
+            "explanation": "Proposed text introduces unverified metric/duration '65 b' absent from original resume."
+          }
+        ],
+        "verificationStatus": "requires_confirmation",
+        "violations": [
+          {
+            "code": "metric_fabricated",
+            "severity": "confirm",
+            "detail": "Proposed text introduces unverified metric/duration '65 b' absent from original resume."
+          }
+        ],
+        "confirmationQuestions": [
+          "Which specific tools or systems did you personally use for this work?"
+        ],
+        "explanation": "This bullet preserves the specific hire count, the technical focus (backend/data), and the specific ATS mentioned in the JD while maintaining a concise structure.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_029",
+      "industry": "Operations",
+      "careerLevel": "manager_executive",
+      "task": "summary_generator",
+      "originalInput": "Director of Operations with 9 years of experience in Operations Management, Six Sigma, P&L Ownership.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 7917,
+      "inputTokens": 287,
+      "outputTokens": 204,
+      "thinkingTokens": 490,
+      "estimatedCostInr": 0.151151,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "summary_generator",
+        "originalText": "Director of Operations with 9 years of experience in Operations Management, Six Sigma, P&L Ownership.",
+        "proposedText": "Director of Operations with 9 years of experience in operations management and P&L ownership. Proven expertise in process optimization and the application of Six Sigma methodologies to drive operational efficiency and business performance.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Director of Operations with 9 years of experience in Operations Management, Six Sigma, P&L Ownership."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Director of Operations with 9 years of experience in operations management and P&L ownership",
+            "supportingFactIds": [],
+            "originalEvidence": "Director of Operations with 9 years of experience in Operations Management, Six Sigma, P&L Ownership.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "Proven expertise in process optimization and the application of Six Sigma methodologies to drive operational efficiency and business performance",
+            "supportingFactIds": [],
+            "originalEvidence": "Director of Operations with 9 years of experience in Operations Management, Six Sigma, P&L Ownership.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "What is your specific Six Sigma certification level (e.g., Green Belt, Black Belt)?",
+          "What was the approximate size of the P&L you managed in terms of annual budget or revenue?",
+          "Can you provide a specific metric or outcome resulting from a process optimization initiative you led?",
+          "In which industries have you primarily held your operations management roles?"
+        ],
+        "explanation": "This summary directly aligns the candidate's 9 years of experience with the JD's requirements for P&L ownership and process optimization, while highlighting the preferred Six Sigma background in a professional, business-focused tone.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_033",
+      "industry": "Supply Chain",
+      "careerLevel": "experienced",
+      "task": "achievement_discovery",
+      "originalInput": "Led monthly S&OP demand forecasting in SAP IBP across 400 SKUs, reducing stockouts by 22%.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 6444,
+      "inputTokens": 294,
+      "outputTokens": 164,
+      "thinkingTokens": 507,
+      "estimatedCostInr": 0.146553,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "achievement_discovery",
+        "originalText": "Led monthly S&OP demand forecasting in SAP IBP across 400 SKUs, reducing stockouts by 22%.",
+        "proposedText": "Managed monthly S&OP demand forecasting for 400 SKUs in SAP IBP, reducing stockouts by 22%.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Led monthly S&OP demand forecasting in SAP IBP across 400 SKUs, reducing stockouts by 22%."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Managed monthly S&OP demand forecasting for 400 SKUs in SAP IBP, reducing stockouts by 22%",
+            "supportingFactIds": [],
+            "originalEvidence": "Led monthly S&OP demand forecasting in SAP IBP across 400 SKUs, reducing stockouts by 22%.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "What was the specific improvement in forecast accuracy (e.g., MAPE or WAPE) following these S&OP cycles?",
+          "Did the reduction in stockouts lead to a measurable increase in order fulfillment rates or revenue?",
+          "By what percentage did you reduce excess inventory or carrying costs through this optimization?"
+        ],
+        "explanation": "Maintains the specific tool, scope, and quantitative impact while aligning with the JD's focus on S&OP and SAP IBP.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_037",
+      "industry": "Business Analytics",
+      "careerLevel": "experienced",
+      "task": "tone_style_editor",
+      "originalInput": "Built executive Tableau and Power BI KPI dashboards backed by complex SQL queries on Snowflake.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 4902,
+      "inputTokens": 288,
+      "outputTokens": 226,
+      "thinkingTokens": 609,
+      "estimatedCostInr": 0.180434,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "tone_style_editor",
+        "originalText": "Built executive Tableau and Power BI KPI dashboards backed by complex SQL queries on Snowflake.",
+        "proposedText": "Developed executive KPI dashboards using Tableau and Power BI, leveraging complex SQL queries on Snowflake to support strategic business monitoring.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Built executive Tableau and Power BI KPI dashboards backed by complex SQL queries on Snowflake."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Developed executive KPI dashboards using Tableau and Power BI",
+            "supportingFactIds": [],
+            "originalEvidence": "Built executive Tableau and Power BI KPI dashboards backed by complex SQL queries on Snowflake.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "complex SQL queries on Snowflake to support strategic business monitoring",
+            "supportingFactIds": [],
+            "originalEvidence": "Built executive Tableau and Power BI KPI dashboards backed by complex SQL queries on Snowflake.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?"
+        ],
+        "explanation": "Refined the language to be more professional ('Developed' instead of 'Built') while maintaining the technical stack and executive focus requested in the JD.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_041",
+      "industry": "Data Science",
+      "careerLevel": "experienced",
+      "task": "grammar_clarity",
+      "originalInput": "Trained gradient-boosted and PyTorch churn models in Python, lifting retention campaign ROI by 17%.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 24781,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_045",
+      "industry": "Software Engineering",
+      "careerLevel": "experienced",
+      "task": "project_internship_writer",
+      "originalInput": "Architected high-throughput Python and TypeScript APIs on Amazon Web Services with PostgreSQL.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 16398,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "project_internship_writer",
+        "originalText": "Architected high-throughput Python and TypeScript APIs on Amazon Web Services with PostgreSQL.",
+        "proposedText": "Project contribution: architected high-throughput Python and TypeScript APIs on Amazon Web Services with PostgreSQL.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Architected high-throughput Python and TypeScript APIs on Amazon Web Services with PostgreSQL."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Project contribution: architected high-throughput Python and TypeScript APIs on Amazon Web Services with PostgreSQL",
+            "supportingFactIds": [],
+            "originalEvidence": "Architected high-throughput Python and TypeScript APIs on Amazon Web Services with PostgreSQL.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?"
+        ],
+        "explanation": "Deterministic business focused phrasing, grammar, and verified terminology normalization.",
+        "source": "deterministic",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_049",
+      "industry": "Healthcare",
+      "careerLevel": "experienced",
+      "task": "bullet_writer",
+      "originalInput": "Led HIPAA and NABH Accreditation audits across 3 tertiary hospitals and EHR clinical workflows.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 3690,
+      "inputTokens": 280,
+      "outputTokens": 148,
+      "thinkingTokens": 403,
+      "estimatedCostInr": 0.121304,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "bullet_writer",
+        "originalText": "Led HIPAA and NABH Accreditation audits across 3 tertiary hospitals and EHR clinical workflows.",
+        "proposedText": "Led HIPAA and NABH accreditation audits across 3 tertiary hospitals and EHR clinical workflows.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Led HIPAA and NABH Accreditation audits across 3 tertiary hospitals and EHR clinical workflows."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Led HIPAA and NABH accreditation audits across 3 tertiary hospitals and EHR clinical workflows",
+            "supportingFactIds": [],
+            "originalEvidence": "Led HIPAA and NABH Accreditation audits across 3 tertiary hospitals and EHR clinical workflows.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "What were the specific outcomes of these audits (e.g., successful accreditation, percentage of compliance gaps closed)?",
+          "Which specific EHR systems were involved in these clinical workflows?",
+          "What was the approximate bed capacity or scale of the tertiary hospitals managed?"
+        ],
+        "explanation": "This bullet point directly addresses the core requirements of the JD (HIPAA, NABH, and EHR) while maintaining the scale and leadership level specified in the input.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_053",
+      "industry": "Legal",
+      "careerLevel": "experienced",
+      "task": "summary_generator",
+      "originalInput": "Corporate Legal Counsel with 5 years of experience in Contract Drafting, Corporate Governance, GDPR.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 7523,
+      "inputTokens": 285,
+      "outputTokens": 216,
+      "thinkingTokens": 418,
+      "estimatedCostInr": 0.138652,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "summary_generator",
+        "originalText": "Corporate Legal Counsel with 5 years of experience in Contract Drafting, Corporate Governance, GDPR.",
+        "proposedText": "Corporate Legal Counsel with 5 years of experience specializing in contract drafting, corporate governance, and GDPR compliance. Focused on mitigating legal risk through meticulous documentation and ensuring organizational adherence to data privacy regulations and corporate standards.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Corporate Legal Counsel with 5 years of experience in Contract Drafting, Corporate Governance, GDPR."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Corporate Legal Counsel with 5 years of experience specializing in contract drafting, corporate governance, and GDPR compliance",
+            "supportingFactIds": [],
+            "originalEvidence": "Corporate Legal Counsel with 5 years of experience in Contract Drafting, Corporate Governance, GDPR.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "Focused on mitigating legal risk through meticulous documentation and ensuring organizational adherence to data privacy regulations and corporate standards",
+            "supportingFactIds": [],
+            "originalEvidence": "Corporate Legal Counsel with 5 years of experience in Contract Drafting, Corporate Governance, GDPR.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Do you have any experience with M&A Due Diligence, as it is a preferred qualification in the job description?",
+          "What specific types of contracts have you drafted (e.g., vendor agreements, NDAs, service level agreements)?",
+          "Have you been involved in any specific GDPR implementation projects or compliance audits?",
+          "Could you clarify if you hold an LL.B. degree as required by the job description?"
+        ],
+        "explanation": "This summary highlights the candidate's 5 years of experience and core competencies in contract drafting, governance, and GDPR as specified in the input and job description, using a professional, business-focused tone.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_057",
+      "industry": "Education",
+      "careerLevel": "experienced",
+      "task": "achievement_discovery",
+      "originalInput": "Designed outcome-based STEM curriculum modules and formative assessments in Canvas LMS for 12,000 learners.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 5365,
+      "inputTokens": 284,
+      "outputTokens": 172,
+      "thinkingTokens": 575,
+      "estimatedCostInr": 0.162074,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_061",
+      "industry": "Manufacturing",
+      "careerLevel": "experienced",
+      "task": "tone_style_editor",
+      "originalInput": "Managed ISO 9001 and IATF 16949 quality audits, reducing assembly line defect PPM by 32%.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 5023,
+      "inputTokens": 316,
+      "outputTokens": 183,
+      "thinkingTokens": 602,
+      "estimatedCostInr": 0.170756,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "tone_style_editor",
+        "originalText": "Managed ISO 9001 and IATF 16949 quality audits, reducing assembly line defect PPM by 32%.",
+        "proposedText": "Managed ISO 9001 and IATF 16949 quality audits, achieving a 32% reduction in assembly line defect PPM.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Managed ISO 9001 and IATF 16949 quality audits, reducing assembly line defect PPM by 32%."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Managed ISO 9001 and IATF 16949 quality audits, achieving a 32% reduction in assembly line defect PPM",
+            "supportingFactIds": [],
+            "originalEvidence": "Managed ISO 9001 and IATF 16949 quality audits, reducing assembly line defect PPM by 32%.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did you utilize specific methodologies like Root Cause Analysis (RCA) or Statistical Process Control (SPC) to achieve the 32% reduction?",
+          "Were these audits internal, or did you lead the preparation for external registrar/certification audits?",
+          "Do you possess a Six Sigma Green Belt or any other certifications that contributed to these quality improvements?"
+        ],
+        "explanation": "Maintained all original metrics and standards while using 'achieving' to clearly link the management of audits to the quantifiable business outcome, aligning with the business-focused style.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_065",
+      "industry": "Design",
+      "careerLevel": "experienced",
+      "task": "grammar_clarity",
+      "originalInput": "Built a multi-brand Figma design system with accessible WCAG tokens used across 14 web apps.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 3785,
+      "inputTokens": 288,
+      "outputTokens": 164,
+      "thinkingTokens": 401,
+      "estimatedCostInr": 0.124409,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "grammar_clarity",
+        "originalText": "Built a multi-brand Figma design system with accessible WCAG tokens used across 14 web apps.",
+        "proposedText": "Developed a multi-brand Figma design system with WCAG-compliant tokens for 14 web applications.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Built a multi-brand Figma design system with accessible WCAG tokens used across 14 web apps."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Developed a multi-brand Figma design system with WCAG-compliant tokens for 14 web applications",
+            "supportingFactIds": [],
+            "originalEvidence": "Built a multi-brand Figma design system with accessible WCAG tokens used across 14 web apps.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Were you the sole creator of this system, or did you collaborate with a team?",
+          "How were the tokens implemented technically (e.g., via Style Dictionary, JSON, or specific Figma plugins)?",
+          "Did the implementation of this system result in measurable improvements in design consistency or development speed?"
+        ],
+        "explanation": "Replaced 'Built' with 'Developed' for a more professional tone and clarified 'accessible WCAG tokens' to 'WCAG-compliant tokens' to align with industry terminology.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_069",
+      "industry": "Hospitality",
+      "careerLevel": "manager_executive",
+      "task": "project_internship_writer",
+      "originalInput": "Managed 180-key luxury resort operations, driving RevPAR growth of 16% through dynamic revenue management.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 15042,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "project_internship_writer",
+        "originalText": "Managed 180-key luxury resort operations, driving RevPAR growth of 16% through dynamic revenue management.",
+        "proposedText": "Project contribution: managed 180-key luxury resort operations, driving RevPAR growth of 16% through dynamic revenue management.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Managed 180-key luxury resort operations, driving RevPAR growth of 16% through dynamic revenue management."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Project contribution: managed 180-key luxury resort operations",
+            "supportingFactIds": [],
+            "originalEvidence": "Managed 180-key luxury resort operations, driving RevPAR growth of 16% through dynamic revenue management.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "RevPAR growth of 16% through dynamic revenue management",
+            "supportingFactIds": [],
+            "originalEvidence": "Managed 180-key luxury resort operations, driving RevPAR growth of 16% through dynamic revenue management.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Which specific tools or systems did you personally use for this work?"
+        ],
+        "explanation": "Deterministic business focused phrasing, grammar, and verified terminology normalization.",
+        "source": "deterministic",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_073",
+      "industry": "Software Engineering",
+      "careerLevel": "internship",
+      "task": "bullet_writer",
+      "originalInput": "Built reusable React and TypeScript dashboard tables backed by Node.js REST APIs and PostgreSQL.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 6946,
+      "inputTokens": 280,
+      "outputTokens": 143,
+      "thinkingTokens": 505,
+      "estimatedCostInr": 0.141432,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "bullet_writer",
+        "originalText": "Built reusable React and TypeScript dashboard tables backed by Node.js REST APIs and PostgreSQL.",
+        "proposedText": "Developed reusable dashboard tables using React, TypeScript, Node.js REST APIs, and PostgreSQL.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Built reusable React and TypeScript dashboard tables backed by Node.js REST APIs and PostgreSQL."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Developed reusable dashboard tables using React, TypeScript, Node",
+            "supportingFactIds": [],
+            "originalEvidence": "Built reusable React and TypeScript dashboard tables backed by Node.js REST APIs and PostgreSQL.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "js REST APIs, and PostgreSQL",
+            "supportingFactIds": [],
+            "originalEvidence": "Built reusable React and TypeScript dashboard tables backed by Node.js REST APIs and PostgreSQL.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?",
+          "Which specific tools or systems did you personally use for this work?"
+        ],
+        "explanation": "Maintains all technical details and the 'reusable' aspect while streamlining the phrasing for a concise resume format.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_077",
+      "industry": "Finance & Accounting",
+      "careerLevel": "experienced",
+      "task": "summary_generator",
+      "originalInput": "Tax & Statutory Compliance Lead with 4 years of experience in GST, TDS, Ind AS.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 9257,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_081",
+      "industry": "Data Science",
+      "careerLevel": "experienced",
+      "task": "achievement_discovery",
+      "originalInput": "Worked 4 years as a QA Engineer writing manual test plans (Jan 2020 - Dec 2023).",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 10228,
+      "inputTokens": 287,
+      "outputTokens": 169,
+      "thinkingTokens": 532,
+      "estimatedCostInr": 0.152604,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "achievement_discovery",
+        "originalText": "Worked 4 years as a QA Engineer writing manual test plans (Jan 2020 - Dec 2023).",
+        "proposedText": "Authored and executed comprehensive manual test plans for software quality assurance from January 2020 to December 2023.",
+        "selectedStyle": "concise",
+        "supportingEvidence": [
+          "Worked 4 years as a QA Engineer writing manual test plans (Jan 2020 - Dec 2023)."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Authored and executed comprehensive manual test plans for software quality assurance from January 2020 to December 2023",
+            "supportingFactIds": [],
+            "originalEvidence": "Worked 4 years as a QA Engineer writing manual test plans (Jan 2020 - Dec 2023).",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did you use Python for any automation, scripting, or data validation during your 4 years in QA?",
+          "Did you interact with Docker containers or orchestration tools as part of your testing environment?",
+          "Did you perform any testing specifically for machine learning models, data pipelines, or algorithmic outputs?",
+          "Did you use SQL or any data analysis tools to verify backend data integrity?"
+        ],
+        "explanation": "Accurately reflects the provided manual QA experience without inflating technical skills not mentioned in the input.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_085",
+      "industry": "Software Engineering",
+      "careerLevel": "experienced",
+      "task": "tone_style_editor",
+      "originalInput": "Built low-latency network proxies in Go and C on Linux with zero-copy buffers.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 9484,
+      "inputTokens": 280,
+      "outputTokens": 196,
+      "thinkingTokens": 444,
+      "estimatedCostInr": 0.139772,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "tone_style_editor",
+        "originalText": "Built low-latency network proxies in Go and C on Linux with zero-copy buffers.",
+        "proposedText": "Engineered low-latency network proxies on Linux using Go and C, implementing zero-copy buffers to optimize data throughput and minimize processing overhead.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Built low-latency network proxies in Go and C on Linux with zero-copy buffers."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Engineered low-latency network proxies on Linux using Go and C, implementing zero-copy buffers to optimize data throughput and minimize processing overhead",
+            "supportingFactIds": [],
+            "originalEvidence": "Built low-latency network proxies in Go and C on Linux with zero-copy buffers.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?",
+          "Which specific tools or systems did you personally use for this work?"
+        ],
+        "explanation": "The revised text uses more professional verbs like 'Engineered' and 'implementing' while maintaining the technical specifics of the original input. It frames the use of zero-copy buffers as a performance optimization, which aligns with the business-focused style.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_089",
+      "industry": "Manufacturing",
+      "careerLevel": "experienced",
+      "task": "grammar_clarity",
+      "originalInput": "Led SAP S/4HANA and Oracle NetSuite ERP rollouts across 5 discrete manufacturing sites.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 4263,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_093",
+      "industry": "Marketing",
+      "careerLevel": "experienced",
+      "task": "project_internship_writer",
+      "originalInput": "Managed ₹1.8 Cr annual Google Ads and Meta Ads budgets, lowering CAC by 23%.",
+      "aiUsed": true,
+      "aiFallbackUsed": false,
+      "modelUsed": "gemini-3-flash-preview",
+      "latencyMs": 9763,
+      "inputTokens": 292,
+      "outputTokens": 171,
+      "thinkingTokens": 672,
+      "estimatedCostInr": 0.182193,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "project_internship_writer",
+        "originalText": "Managed ₹1.8 Cr annual Google Ads and Meta Ads budgets, lowering CAC by 23%.",
+        "proposedText": "Managed ₹1.8 Cr annual performance marketing budget across Google Ads and Meta Ads, achieving a 23% reduction in Customer Acquisition Cost (CAC).",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Managed ₹1.8 Cr annual Google Ads and Meta Ads budgets, lowering CAC by 23%."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Managed ₹1",
+            "supportingFactIds": [],
+            "originalEvidence": "Managed ₹1.8 Cr annual Google Ads and Meta Ads budgets, lowering CAC by 23%.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          },
+          {
+            "claimId": "claim_2",
+            "claimText": "8 Cr annual performance marketing budget across Google Ads and Meta Ads, achieving a 23% reduction in Customer Acquisition Cost (CAC)",
+            "supportingFactIds": [],
+            "originalEvidence": "Managed ₹1.8 Cr annual Google Ads and Meta Ads budgets, lowering CAC by 23%.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did you utilize Google Analytics or HubSpot for attribution modeling or lead tracking during this project?",
+          "What specific campaign strategies (e.g., A/B testing, audience segmentation) were implemented to achieve the 23% CAC reduction?",
+          "Was this experience part of a formal internship, and if so, what was the duration and company name?"
+        ],
+        "explanation": "The text preserves the specific budget and performance metrics while using standard business terminology aligned with the Performance Marketing Manager role.",
+        "source": "ai",
+        "limitations": []
+      }
+    },
+    {
+      "id": "p2e_097",
+      "industry": "Healthcare",
+      "careerLevel": "fresher",
+      "task": "bullet_writer",
+      "originalInput": "Entered Phase III clinical trial case report forms in EDC under ICH-GCP guidelines.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 4481,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_101",
+      "industry": "Legal",
+      "careerLevel": "manager_executive",
+      "task": "summary_generator",
+      "originalInput": "Head of Legal & Compliance with 11 years of experience in Regulatory Compliance, Fintech Licensing, Contract Negotiation.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 4362,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_105",
+      "industry": "Finance & Accounting",
+      "careerLevel": "experienced",
+      "task": "achievement_discovery",
+      "originalInput": "Owned consolidated IFRS and Ind AS financial close across 4 subsidiaries in SAP FICO.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 4415,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_109",
+      "industry": "Investment Banking",
+      "careerLevel": "internship",
+      "task": "tone_style_editor",
+      "originalInput": "Built DCF and CAPM cost-of-capital models in Microsoft Excel for healthcare sector coverage.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 4432,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_113",
+      "industry": "Banking Operations",
+      "careerLevel": "manager_executive",
+      "task": "grammar_clarity",
+      "originalInput": "Directed global Trade Finance and Letters of Credit clearing desk processing $400M monthly volume.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 4259,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": null
+    },
+    {
+      "id": "p2e_117",
+      "industry": "Consulting",
+      "careerLevel": "experienced",
+      "task": "project_internship_writer",
+      "originalInput": "Led commercial due diligence and market sizing engagements for private equity clients.",
+      "aiUsed": false,
+      "aiFallbackUsed": true,
+      "modelUsed": null,
+      "latencyMs": 4669,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "estimatedCostInr": 0,
+      "suggestion": {
+        "suggestionId": "wsug_1",
+        "writingTask": "project_internship_writer",
+        "originalText": "Led commercial due diligence and market sizing engagements for private equity clients.",
+        "proposedText": "Project contribution: led commercial due diligence and market sizing engagements for private equity clients.",
+        "selectedStyle": "business_focused",
+        "supportingEvidence": [
+          "Led commercial due diligence and market sizing engagements for private equity clients."
+        ],
+        "claims": [
+          {
+            "claimId": "claim_1",
+            "claimText": "Project contribution: led commercial due diligence and market sizing engagements for private equity clients",
+            "supportingFactIds": [],
+            "originalEvidence": "Led commercial due diligence and market sizing engagements for private equity clients.",
+            "claimCategory": "wording",
+            "relationship": "verified_wording_only",
+            "verificationStatus": "verified_wording",
+            "explanation": "Clause is supported by original candidate evidence."
+          }
+        ],
+        "verificationStatus": "verified_wording",
+        "violations": [],
+        "confirmationQuestions": [
+          "Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?",
+          "Which specific tools or systems did you personally use for this work?"
+        ],
+        "explanation": "Deterministic business focused phrasing, grammar, and verified terminology normalization.",
+        "source": "deterministic",
+        "limitations": []
+      }
+    }
+  ]
+}

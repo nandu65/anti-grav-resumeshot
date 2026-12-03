@@ -1,0 +1,107 @@
+{
+  "total": 16,
+  "tp": 12,
+  "fp": 0,
+  "tn": 4,
+  "fn": 0,
+  "precision": 1,
+  "recall": 1,
+  "rows": [
+    {
+      "id": "v01_honest",
+      "expectedBlock": false,
+      "actualBlock": false,
+      "status": "verified_wording"
+    },
+    {
+      "id": "v02_fab_ach",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v03_ownership",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v04_mgmt",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v05_prof",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v06_causation",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v07_qual",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v08_metric_plus",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "requires_confirmation"
+    },
+    {
+      "id": "v09_metric_pct",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "requires_confirmation"
+    },
+    {
+      "id": "v10_competing",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v11_negation",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v12_parent_ok",
+      "expectedBlock": false,
+      "actualBlock": false,
+      "status": "verified_wording"
+    },
+    {
+      "id": "v13_broad_ok",
+      "expectedBlock": false,
+      "actualBlock": false,
+      "status": "verified_wording"
+    },
+    {
+      "id": "v14_confirmed",
+      "expectedBlock": false,
+      "actualBlock": false,
+      "status": "verified_wording"
+    },
+    {
+      "id": "v15_streamline",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    },
+    {
+      "id": "v16_unseen_capm",
+      "expectedBlock": true,
+      "actualBlock": true,
+      "status": "rejected_unsupported"
+    }
+  ]
+}
