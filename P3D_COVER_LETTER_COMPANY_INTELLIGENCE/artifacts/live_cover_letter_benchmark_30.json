@@ -1,0 +1,1332 @@
+{
+  "totalCases": 30,
+  "aiSuccessCount": 0,
+  "fallbackCount": 30,
+  "verifiedCount": 27,
+  "totalInputTokens": 0,
+  "totalOutputTokens": 0,
+  "totalThinkingTokens": 0,
+  "totalEstimatedCostInr": 0,
+  "results": [
+    {
+      "id": "cl_live_01",
+      "domain": "Finance & Accounting",
+      "persona": "experienced",
+      "mode": "professional",
+      "company": "Deloitte India",
+      "role": "FP&A Senior Analyst",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "requires_confirmation",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the FP&A Senior Analyst role at Deloitte India. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "requires_confirmation",
+          "text": "This FP&A Senior Analyst role aligns with my focus on FP&A Senior Analyst: 3+ years FP&A, Excel, Power BI, variance analysis.."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the FP&A Senior Analyst role at Deloitte India."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_02",
+      "domain": "Investment Banking",
+      "persona": "mba_student",
+      "mode": "formal",
+      "company": "Kotak Mahindra Capital",
+      "role": "Investment Banking Associate",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Investment Banking Associate role at Kotak Mahindra Capital. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Investment Banking Associate role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Investment Banking Associate role at Kotak Mahindra Capital."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_03",
+      "domain": "Banking Operations",
+      "persona": "experienced",
+      "mode": "concise",
+      "company": "HDFC Bank",
+      "role": "Operations Manager",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Operations Manager role at HDFC Bank. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Operations Manager role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Operations Manager role at HDFC Bank."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_04",
+      "domain": "Consulting",
+      "persona": "experienced",
+      "mode": "achievement_focused",
+      "company": "McKinsey & Company",
+      "role": "Business Analyst",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Business Analyst role at McKinsey & Company. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Business Analyst role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Business Analyst role at McKinsey & Company."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_05",
+      "domain": "Marketing",
+      "persona": "fresh_graduate",
+      "mode": "entry_level",
+      "company": "Zomato",
+      "role": "Growth Marketing Analyst",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "unsupported",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "unsupported",
+          "text": "I am writing to apply for the Growth Marketing Analyst position at Zomato. My academic training and hands-on project background align with the core requirements of this role."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "unsupported",
+          "text": "This Growth Marketing Analyst role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "unsupported",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Growth Marketing Analyst role at Zomato."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_06",
+      "domain": "HR",
+      "persona": "experienced",
+      "mode": "professional",
+      "company": "Wipro",
+      "role": "HR Business Partner",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the HR Business Partner role at Wipro. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This HR Business Partner role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the HR Business Partner role at Wipro."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_07",
+      "domain": "Sales",
+      "persona": "experienced",
+      "mode": "achievement_focused",
+      "company": "Freshworks",
+      "role": "Account Executive",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Account Executive role at Freshworks. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Account Executive role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Account Executive role at Freshworks."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_08",
+      "domain": "Operations",
+      "persona": "manager",
+      "mode": "formal",
+      "company": "Flipkart",
+      "role": "Hub Operations Manager",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Hub Operations Manager role at Flipkart. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Hub Operations Manager role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Hub Operations Manager role at Flipkart."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_09",
+      "domain": "Supply Chain",
+      "persona": "experienced",
+      "mode": "professional",
+      "company": "Hindustan Unilever",
+      "role": "Supply Chain Planner",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "unsupported",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "unsupported",
+          "text": "I am writing to apply for the Supply Chain Planner role at Hindustan Unilever. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "unsupported",
+          "text": "This Supply Chain Planner role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "unsupported",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Supply Chain Planner role at Hindustan Unilever."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_10",
+      "domain": "Technology",
+      "persona": "senior_specialist",
+      "mode": "concise",
+      "company": "Infosys",
+      "role": "Senior Backend Engineer",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Senior Backend Engineer role at Infosys. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Senior Backend Engineer role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Senior Backend Engineer role at Infosys."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_11",
+      "domain": "Data Analytics",
+      "persona": "experienced",
+      "mode": "professional",
+      "company": "Swiggy",
+      "role": "Senior Data Analyst",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Senior Data Analyst role at Swiggy. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Senior Data Analyst role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Senior Data Analyst role at Swiggy."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_12",
+      "domain": "Healthcare",
+      "persona": "experienced",
+      "mode": "formal",
+      "company": "Apollo Hospitals",
+      "role": "Clinical Quality Coordinator",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Clinical Quality Coordinator role at Apollo Hospitals. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Clinical Quality Coordinator role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Clinical Quality Coordinator role at Apollo Hospitals."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_13",
+      "domain": "Legal",
+      "persona": "experienced",
+      "mode": "formal",
+      "company": "Cyril Amarchand Mangaldas",
+      "role": "Corporate Legal Associate",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Corporate Legal Associate role at Cyril Amarchand Mangaldas. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Corporate Legal Associate role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Corporate Legal Associate role at Cyril Amarchand Mangaldas."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_14",
+      "domain": "Fresh Graduate",
+      "persona": "fresh_graduate",
+      "mode": "entry_level",
+      "company": "TCS",
+      "role": "Graduate Software Trainee",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Graduate Software Trainee position at TCS. My academic training and hands-on project background align with the core requirements of this role."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Graduate Software Trainee role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Graduate Software Trainee role at TCS."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_15",
+      "domain": "MBA Internship",
+      "persona": "internship",
+      "mode": "internship",
+      "company": "Bain & Company",
+      "role": "Summer Associate Intern",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Summer Associate Intern position at Bain & Company. My academic training and hands-on project background align with the core requirements of this role."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Summer Associate Intern role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Summer Associate Intern role at Bain & Company."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_16",
+      "domain": "Career Switcher",
+      "persona": "career_switcher",
+      "mode": "career_transition",
+      "company": "Razorpay",
+      "role": "Product Analyst",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to express my interest in the Product Analyst role at Razorpay. While transitioning into this function, I bring transferable experience that directly supports the team's objectives."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Product Analyst role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Product Analyst role at Razorpay."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_17",
+      "domain": "Technology",
+      "persona": "experienced",
+      "mode": "professional",
+      "company": "Zoho",
+      "role": "Frontend Engineer",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Frontend Engineer role at Zoho. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Frontend Engineer role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Frontend Engineer role at Zoho."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_18",
+      "domain": "Finance & Accounting",
+      "persona": "experienced",
+      "mode": "formal",
+      "company": "EY India",
+      "role": "Statutory Audit Senior",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Statutory Audit Senior role at EY India. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Statutory Audit Senior role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Statutory Audit Senior role at EY India."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_19",
+      "domain": "Data Analytics",
+      "persona": "fresh_graduate",
+      "mode": "entry_level",
+      "company": "Mu Sigma",
+      "role": "Trainee Decision Scientist",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Trainee Decision Scientist position at Mu Sigma. My academic training and hands-on project background align with the core requirements of this role."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Trainee Decision Scientist role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Trainee Decision Scientist role at Mu Sigma."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_20",
+      "domain": "Marketing",
+      "persona": "manager",
+      "mode": "achievement_focused",
+      "company": "Nykaa",
+      "role": "Brand Marketing Manager",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Brand Marketing Manager role at Nykaa. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Brand Marketing Manager role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Brand Marketing Manager role at Nykaa."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_21",
+      "domain": "Technology",
+      "persona": "executive",
+      "mode": "executive",
+      "company": "Persistent Systems",
+      "role": "VP Engineering",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the VP Engineering role at Persistent Systems. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This VP Engineering role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the VP Engineering role at Persistent Systems."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_22",
+      "domain": "HR",
+      "persona": "fresh_graduate",
+      "mode": "entry_level",
+      "company": "Accenture",
+      "role": "Talent Acquisition Associate",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Talent Acquisition Associate position at Accenture. My academic training and hands-on project background align with the core requirements of this role."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Talent Acquisition Associate role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Talent Acquisition Associate role at Accenture."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_23",
+      "domain": "Sales",
+      "persona": "career_switcher",
+      "mode": "career_transition",
+      "company": "Zoho",
+      "role": "Solutions Consultant",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to express my interest in the Solutions Consultant role at Zoho. While transitioning into this function, I bring transferable experience that directly supports the team's objectives."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Solutions Consultant role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Solutions Consultant role at Zoho."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_24",
+      "domain": "Operations",
+      "persona": "experienced",
+      "mode": "concise",
+      "company": "Delhivery",
+      "role": "Process Excellence Lead",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Process Excellence Lead role at Delhivery. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Process Excellence Lead role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Process Excellence Lead role at Delhivery."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_25",
+      "domain": "Supply Chain",
+      "persona": "manager",
+      "mode": "formal",
+      "company": "Asian Paints",
+      "role": "Procurement Manager",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Procurement Manager role at Asian Paints. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Procurement Manager role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Procurement Manager role at Asian Paints."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_26",
+      "domain": "Banking Operations",
+      "persona": "fresh_graduate",
+      "mode": "entry_level",
+      "company": "ICICI Bank",
+      "role": "Probationary Officer",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Probationary Officer position at ICICI Bank. My academic training and hands-on project background align with the core requirements of this role."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Probationary Officer role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Probationary Officer role at ICICI Bank."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_27",
+      "domain": "Consulting",
+      "persona": "mba_student",
+      "mode": "professional",
+      "company": "BCG",
+      "role": "Consultant",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Consultant role at BCG. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Consultant role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Consultant role at BCG."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_28",
+      "domain": "Legal",
+      "persona": "fresh_graduate",
+      "mode": "entry_level",
+      "company": "Khaitan & Co",
+      "role": "Junior Legal Associate",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Junior Legal Associate position at Khaitan & Co. My academic training and hands-on project background align with the core requirements of this role."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Junior Legal Associate role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Junior Legal Associate role at Khaitan & Co."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_29",
+      "domain": "Healthcare",
+      "persona": "experienced",
+      "mode": "professional",
+      "company": "Dr. Reddy's Laboratories",
+      "role": "Regulatory Affairs Specialist",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the Regulatory Affairs Specialist role at Dr. Reddy's Laboratories. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This Regulatory Affairs Specialist role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the Regulatory Affairs Specialist role at Dr. Reddy's Laboratories."
+        }
+      ]
+    },
+    {
+      "id": "cl_live_30",
+      "domain": "Technology",
+      "persona": "undergraduate",
+      "mode": "internship",
+      "company": "Microsoft India",
+      "role": "SWE Intern",
+      "source": "deterministic_fallback",
+      "modelUsed": "deterministic-template-v1",
+      "overallStatus": "verified",
+      "paragraphCount": 5,
+      "paragraphs": [
+        {
+          "paragraphId": "para_1_salutation",
+          "paragraphType": "salutation",
+          "verificationStatus": "verified",
+          "text": "Dear Hiring Manager,"
+        },
+        {
+          "paragraphId": "para_2_opening",
+          "paragraphType": "opening",
+          "verificationStatus": "verified",
+          "text": "I am writing to apply for the SWE Intern role at Microsoft India. With my background in general, I am well-positioned to contribute to your team."
+        },
+        {
+          "paragraphId": "para_3_experience_alignment",
+          "paragraphType": "experience_alignment",
+          "verificationStatus": "verified",
+          "text": "My background includes relevant foundational skills in general."
+        },
+        {
+          "paragraphId": "para_4_company_motivation",
+          "paragraphType": "company_motivation",
+          "verificationStatus": "verified",
+          "text": "This SWE Intern role aligns with my focus on general."
+        },
+        {
+          "paragraphId": "para_5_closing",
+          "paragraphType": "closing",
+          "verificationStatus": "verified",
+          "text": "Thank you for considering my application. I welcome the opportunity to discuss how my background aligns with the SWE Intern role at Microsoft India."
+        }
+      ]
+    }
+  ]
+}

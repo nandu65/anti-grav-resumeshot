@@ -34,32 +34,59 @@ serve(async (req) => {
       });
     }
 
-    const { optimizationId, tone = "professional" } = await req.json();
-    if (!optimizationId) {
-      return new Response(JSON.stringify({ error: "optimizationId required" }), {
+    const body = await req.json();
+    const {
+      optimizationId,
+      resume,
+      jobDescription,
+      company,
+      role,
+      tone = "professional",
+      saveToOptimization = false,
+    } = body;
+
+    let resumeText = typeof resume === "string" ? resume.slice(0, 80_000) : "";
+    let jdText = typeof jobDescription === "string" ? jobDescription.slice(0, 40_000) : "";
+    let companyName = typeof company === "string" ? company.slice(0, 200) : "";
+    let roleTitle = typeof role === "string" ? role.slice(0, 200) : "";
+
+    if (optimizationId) {
+      const { data: opt, error: optErr } = await supabase
+        .from("optimizations")
+        .select("*")
+        .eq("id", optimizationId)
+        .eq("user_id", userData.user.id)
+        .maybeSingle();
+      if (optErr || !opt) throw new Error("Optimization not found");
+      resumeText = opt.resume_text || resumeText;
+      jdText = opt.job_description || jdText;
+      companyName = opt.company || companyName;
+      roleTitle = opt.role || roleTitle;
+    }
+
+    if (!resumeText.trim() || !jdText.trim()) {
+      return new Response(JSON.stringify({ error: "resume and jobDescription (or optimizationId) required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const { data: opt, error: optErr } = await supabase
-      .from("optimizations")
-      .select("*")
-      .eq("id", optimizationId)
-      .maybeSingle();
-    if (optErr || !opt) throw new Error("Optimization not found");
-
     const startedAt = Date.now();
-    const sysMsg = `You write tailored cover letters that hiring managers love. Tone: ${tone}. Use 3-4 short paragraphs. Open with hook, body shows fit using specific resume points + JD keywords, close with confident call to action. Plain prose, no markdown, no placeholders like [Company].`;
-    const userMsg = `RESUME:\n${opt.resume_text}\n\nJOB DESCRIPTION:\n${opt.job_description}\n\nCompany: ${
-      opt.company || "the company"
-    }\nRole: ${opt.role || "this role"}\n\nWrite the cover letter.`;
+    const sysMsg = `You write evidence-grounded cover letters. Tone: ${tone}.
+CRITICAL RULES:
+- Use ONLY candidate facts present in RESUME. Never invent metrics, employers, certifications, or referrals.
+- Never invent a hiring manager name (use "Dear Hiring Manager,").
+- Never claim long-term admiration or product usage unless explicitly stated.
+- Plain prose, 3-4 concise paragraphs.`;
+    const userMsg = `RESUME:\n${resumeText}\n\nJOB DESCRIPTION:\n${jdText}\n\nCompany: ${
+      companyName || "the company"
+    }\nRole: ${roleTitle || "this role"}\n\nWrite the cover letter.`;
 
     const aiResult = await callAi({
       systemPrompt: sysMsg,
       userPrompt: userMsg,
       jsonMode: false,
-      model: "gemini-2.5-flash",
+      model: "gemini-3-flash-preview",
     });
 
     const coverLetter = aiResult.content;
@@ -75,10 +102,13 @@ serve(async (req) => {
       durationMs: Date.now() - startedAt,
     });
 
-    await supabase
-      .from("optimizations")
-      .update({ cover_letter: coverLetter })
-      .eq("id", optimizationId);
+    if (optimizationId && saveToOptimization) {
+      await supabase
+        .from("optimizations")
+        .update({ cover_letter: coverLetter })
+        .eq("id", optimizationId)
+        .eq("user_id", userData.user.id);
+    }
 
     return new Response(JSON.stringify({ coverLetter }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

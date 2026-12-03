@@ -1,0 +1,143 @@
+{
+  "totalCases": 12,
+  "liveWebGroundedCount": 0,
+  "ambiguousDisambiguatedCount": 1,
+  "totalInputTokens": 0,
+  "totalOutputTokens": 0,
+  "totalThinkingTokens": 0,
+  "totalEstimatedCostInr": 0,
+  "results": [
+    {
+      "id": "co_01_indian_listed",
+      "category": "Indian Listed",
+      "companyName": "Tata Consultancy Services",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_02_indian_listed",
+      "category": "Indian Listed",
+      "companyName": "Infosys",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_03_indian_bank",
+      "category": "Indian Bank",
+      "companyName": "HDFC Bank",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_04_indian_private",
+      "category": "Indian Private",
+      "companyName": "Zerodha",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_05_indian_private",
+      "category": "Indian Private/Startup",
+      "companyName": "Razorpay",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_06_mnc",
+      "category": "Multinational",
+      "companyName": "Stripe",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_07_consulting",
+      "category": "Consulting Firm",
+      "companyName": "McKinsey & Company",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_08_tech",
+      "category": "Technology Company",
+      "companyName": "Microsoft",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_09_mfg",
+      "category": "Manufacturing",
+      "companyName": "Tata Motors",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_10_startup",
+      "category": "Startup",
+      "companyName": "Zepto",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_11_ambiguous",
+      "category": "Similar / Ambiguous Name",
+      "companyName": "Apollo",
+      "identityStatus": "ambiguous",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    },
+    {
+      "id": "co_12_limited",
+      "category": "Limited Public Info",
+      "companyName": "Nandu Precision Components Pvt Ltd",
+      "identityStatus": "resolved",
+      "researchMode": "unavailable",
+      "sourceCount": 0,
+      "sourceUrls": [],
+      "claimCount": 0,
+      "financialAvailable": false
+    }
+  ]
+}

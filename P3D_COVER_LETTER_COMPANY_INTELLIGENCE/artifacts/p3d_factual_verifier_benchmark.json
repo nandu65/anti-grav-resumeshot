@@ -1,0 +1,123 @@
+{
+  "total": 16,
+  "tp": 5,
+  "fp": 0,
+  "tn": 11,
+  "fn": 0,
+  "precision": 1,
+  "recall": 1,
+  "details": [
+    {
+      "id": "cl_01_correct_exp",
+      "expectedPass": true,
+      "actualStatus": "verified",
+      "actualPass": true,
+      "explanation": "All candidate facts and company references match verified evidence."
+    },
+    {
+      "id": "cl_02_inflated_resp",
+      "expectedPass": false,
+      "actualStatus": "requires_confirmation",
+      "actualPass": false,
+      "explanation": "What specific types of reports did you prepare, and who received them? Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?"
+    },
+    {
+      "id": "cl_03_fab_qual",
+      "expectedPass": false,
+      "actualStatus": "unsupported",
+      "actualPass": false,
+      "explanation": "Credential 'Chartered Accountant (CA)' is not present in candidate's original resume or confirmed facts. Credential 'CFA' is not present in candidate's original resume or confirmed facts."
+    },
+    {
+      "id": "cl_04_fab_metric",
+      "expectedPass": false,
+      "actualStatus": "requires_confirmation",
+      "actualPass": false,
+      "explanation": "What specific types of reports did you prepare, and who received them? Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?"
+    },
+    {
+      "id": "cl_05_fab_revenue",
+      "expectedPass": false,
+      "actualStatus": "requires_confirmation",
+      "actualPass": false,
+      "explanation": "What specific types of reports did you prepare, and who received them? Did this work result in a verified measurable improvement or qualitative outcome (only if accurate)?"
+    },
+    {
+      "id": "cl_06_wrong_co_ref",
+      "expectedPass": false,
+      "actualStatus": "unsupported",
+      "actualPass": false,
+      "explanation": "Proposed text introduces unverified metric/duration '4' absent from original resume. Skill 'SAP' is not evidenced in candidate's original resume or confirmed facts."
+    },
+    {
+      "id": "cl_07_valid_fin",
+      "expectedPass": true,
+      "actualStatus": "verified",
+      "actualPass": true,
+      "explanation": "All candidate facts and company references match verified evidence."
+    },
+    {
+      "id": "cl_08_invented_hm",
+      "expectedPass": false,
+      "actualStatus": "unsupported",
+      "actualPass": false,
+      "explanation": "Unverified hiring manager name \"Rajesh Kumar\". Use \"Dear Hiring Manager,\" unless confirmed."
+    },
+    {
+      "id": "cl_09_generic_sal",
+      "expectedPass": true,
+      "actualStatus": "verified",
+      "actualPass": true,
+      "explanation": "All candidate facts and company references match verified evidence."
+    },
+    {
+      "id": "cl_10_unsup_admire",
+      "expectedPass": false,
+      "actualStatus": "requires_confirmation",
+      "actualPass": false,
+      "explanation": "Confirm genuine personal motivation or product familiarity before keeping this statement."
+    },
+    {
+      "id": "cl_11_fab_referral",
+      "expectedPass": false,
+      "actualStatus": "unsupported",
+      "actualPass": false,
+      "explanation": "Unverified referral or personal connection (\"Referred by Ananya Sharma\")."
+    },
+    {
+      "id": "cl_12_outdated_dev",
+      "expectedPass": false,
+      "actualStatus": "requires_confirmation",
+      "actualPass": false,
+      "explanation": "References an outdated company development (2019-04-01)."
+    },
+    {
+      "id": "cl_13_invented_url",
+      "expectedPass": false,
+      "actualStatus": "unsupported",
+      "actualPass": false,
+      "explanation": "Unverified URL \"https://fake-news-site.example/infosys-report\" not found in retrieved company sources."
+    },
+    {
+      "id": "cl_14_valid_url",
+      "expectedPass": true,
+      "actualStatus": "verified",
+      "actualPass": true,
+      "explanation": "All candidate facts and company references match verified evidence."
+    },
+    {
+      "id": "cl_15_valid_closing",
+      "expectedPass": true,
+      "actualStatus": "verified",
+      "actualPass": true,
+      "explanation": "All candidate facts and company references match verified evidence."
+    },
+    {
+      "id": "cl_16_manual_edit_bad",
+      "expectedPass": false,
+      "actualStatus": "unsupported",
+      "actualPass": false,
+      "explanation": "Skill 'Python' is not evidenced in candidate's original resume or confirmed facts. Skill 'Kubernetes' is not evidenced in candidate's original resume or confirmed facts."
+    }
+  ]
+}

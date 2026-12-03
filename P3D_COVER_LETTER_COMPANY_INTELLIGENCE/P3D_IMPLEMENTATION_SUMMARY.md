@@ -1,0 +1,16 @@
+# P3D Implementation Summary: Advanced Cover Letter & Company Intelligence
+
+## 1. Branch & Scope
+- **Branch**: `p3d-cover-letter-company-intelligence` (created from validated P3C checkpoint `7f521b0`).
+- **Preserved**: React, Vite, TypeScript, Supabase, PostgreSQL, all 29 resume templates, authentication/RBAC, Razorpay, pricing/plans/quotas, P0/P1 security fixes, historical analysis results, deterministic ATS Engine 2.1.0, and all 109 prior Vitest tests + 6 Deno tests. Production feature flags remain disabled; no production deployment performed.
+
+## 2. Stage 1 Audit Findings (Resolved in P3D)
+1. **`company-brief` Edge Function SSRF & Schema Mismatch**: Previously fetched arbitrary `url` values without SSRF checks and returned `culture_values`/`interview_tips` while [CompanyBriefTool.tsx](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/pages/tools/CompanyBriefTool.tsx) read `values`/`questions`, and instructed the model to infer unknown facts. Hardened with `validateSafeUrl`, HTML/prompt-injection sanitization, `gemini-3-flash-preview`, and strict non-fabrication instructions.
+2. **`generate-cover-letter` Edge Function Contract Mismatch**: Previously rejected standalone calls from [CoverLetterTool.tsx](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/pages/tools/CoverLetterTool.tsx) (`optimizationId required`), used `gemini-2.5-flash` with `jsonMode: false`, had zero factual verification, and silently overwrote `optimizations.cover_letter`. Upgraded to support both `optimizationId` and standalone `{ resume, jobDescription }`, and added evidence-first cover letter generation + shared P3C verification in [coverLetterEngine.ts](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/lib/ats-engine-v2/coverLetter/coverLetterEngine.ts).
+
+## 3. Core Deliverables
+- **Unified Job Application Context**: [jobApplicationContext.ts](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/lib/ats-engine-v2/context/jobApplicationContext.ts) (`schemaVersion: "1.0.0"`).
+- **Company Research & Identity Resolution**: [companyResearchService.ts](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/lib/ats-engine-v2/company/companyResearchService.ts) (`methodologyVersion: "p3d-company-research-v1"`).
+- **Evidence-First Cover Letter Engine**: [coverLetterEngine.ts](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/lib/ats-engine-v2/coverLetter/coverLetterEngine.ts) (`configVersion: "p3d-cover-letter-v1"`).
+- **UI Workspaces**: [CoverLetterStudioV2.tsx](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/components/ats-v2/CoverLetterStudioV2.tsx), [CompanyIntelligenceDashboardV2.tsx](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/components/ats-v2/CompanyIntelligenceDashboardV2.tsx), [CoverLetterTool.tsx](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/pages/tools/CoverLetterTool.tsx), [CompanyBriefTool.tsx](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/src/pages/tools/CompanyBriefTool.tsx).
+- **Persistence & Caching Migration**: [20261203120000_p3d_company_research_and_cover_letters.sql](file:///c:/Users/Nandu%20Naidu/Downloads/resumetailor1-main/supabase/migrations/20261203120000_p3d_company_research_and_cover_letters.sql).
