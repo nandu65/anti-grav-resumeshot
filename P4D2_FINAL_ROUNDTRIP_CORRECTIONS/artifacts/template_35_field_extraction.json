@@ -1,0 +1,282 @@
+[
+  {
+    "templateId": "modern",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "classic",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "compact",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "executive",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "creative",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "minimal",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "timeline",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "elegant",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "sidebar-dark",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "photo-header",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "centered-serif",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "banner-photo",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "teal-left",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "photo-grid",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "logo-boxed",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "nordic",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "ivy-league",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "tech-dark",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "monogram-blue-frame",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "emerald-timeline",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "hexagon-editorial",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "slate-node-timeline",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "centered-dual-column",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "teal-duo-banner",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "taupe-header-split",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "amber-ribbon",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "slate-frame-sidebar",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "burgundy-boxed-monogram",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "christ-template",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "harvard-classic",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "indian-mba-placement",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "indian-fresher",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "ib-consulting",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "tech-specialist",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  },
+  {
+    "templateId": "academic-cv",
+    "pdfPages": 1,
+    "docxPages": "unavailable without Word/LibreOffice renderer",
+    "pdfGeometryPassed": true,
+    "pdfMissingFields": [],
+    "docxMissingFields": []
+  }
+]

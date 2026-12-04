@@ -1,0 +1,98 @@
+[
+  {
+    "id": "indian_academic_table",
+    "template": "indian-fresher",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "international_edu",
+    "template": "harvard-classic",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "borderless_table",
+    "template": "classic",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "wrapped_institution",
+    "template": "indian-mba-placement",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "pursuing_qualification",
+    "template": "christ-template",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "multiple_internships",
+    "template": "indian-mba-placement",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "multiple_fulltime_jobs",
+    "template": "tech-specialist",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "right_aligned_dates",
+    "template": "ib-consulting",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "multiple_projects",
+    "template": "tech-specialist",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "leadership_fixture",
+    "template": "harvard-classic",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "custom_sections",
+    "template": "academic-cv",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  },
+  {
+    "id": "multi_column_sidebar",
+    "template": "modern",
+    "pdfEmailMatch": true,
+    "docxEmailMatch": true,
+    "pdfEduCount": 1,
+    "docxEduCount": 1
+  }
+]

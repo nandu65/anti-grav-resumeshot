@@ -486,7 +486,8 @@ export function canonicalResumeToBuilderV2(
       education: canonical.education.map((ed) => {
         const combinedMeta = `${ed.dates.rawEnd || ""} ${ed.gpa || ""} ${ed.details || ""}`;
         const isPursuing = /\b(pursuing|ongoing|present|expected)\b/i.test(combinedMeta);
-        const cgpaMatch = combinedMeta.match(/(\d+(?:\.\d+)?)\s*(?:\/\s*10|cgpa)/i);
+        const hasEndDate = Boolean(ed.dates.rawEnd || ed.dates.endYear);
+        const cgpaMatch = combinedMeta.match(/(\d+(?:\.\d+)?)\s*(?:\/\s*10|cgpa|cpi)/i);
         const pctMatch = combinedMeta.match(/(\d+(?:\.\d+)?)\s*%/);
         const yearStr = ed.dates.rawEnd || (ed.dates.endYear ? String(ed.dates.endYear) : "") || ed.dates.rawStart || "";
         return {
@@ -499,11 +500,11 @@ export function canonicalResumeToBuilderV2(
           end: yearStr,
           academicYear: yearStr || undefined,
           expectedCompletion: isPursuing ? yearStr || "Expected" : undefined,
-          gpa: ed.gpa || ed.details || "",
+          gpa: ed.gpa || "",
           cgpa: cgpaMatch ? cgpaMatch[1] : undefined,
           percentage: pctMatch ? `${pctMatch[1]}%` : undefined,
-          details: ed.details || ed.gpa || undefined,
-          status: isPursuing ? "pursuing" : "completed",
+          details: ed.details || undefined,
+          status: isPursuing ? "pursuing" : hasEndDate ? "completed" : "unknown",
         };
       }),
       skills: [
@@ -547,10 +548,15 @@ export function canonicalResumeToBuilderV2(
         text: a.value,
         provenanceExcerpt: a.originalText,
       })),
-      leadership: canonical.leadership.map((l, i) => ({
-        id: makeStableId("lead", `${i}_${l.organization.value}`),
-        text: `${l.role.value} — ${l.organization.value}`,
-      })),
+      leadership: canonical.leadership.map((l, i) => {
+        const r = l.role.value.trim();
+        const o = l.organization.value.trim();
+        const text = r && o && r.toLowerCase() !== o.toLowerCase() ? `${r} — ${o}` : o || r;
+        return {
+          id: makeStableId("lead", `${i}_${o || r}`),
+          text,
+        };
+      }),
       volunteering: canonical.volunteering.map((v, i) => ({
         id: makeStableId("vol", `${i}_${v.organization.value}`),
         text: `${v.role.value} — ${v.organization.value}`,

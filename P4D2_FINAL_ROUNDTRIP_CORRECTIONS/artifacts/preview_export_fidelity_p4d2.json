@@ -1,0 +1,75 @@
+{
+  "sourceHash": "0ce066b5c22c85e22c3616c1a879a936712658a28e1f37d61b9ce9b8620fb335",
+  "results": [
+    {
+      "templateId": "modern",
+      "sourceHash": "0ce066b5c22c85e22c3616c1a879a936712658a28e1f37d61b9ce9b8620fb335",
+      "previewHash": "b1d0c0d217cf8c66b222a438c6bb7a04cfeb7818e667f2d63c5f2ce5f20fffb3",
+      "hashMatched": false,
+      "containsAarav": true,
+      "containsIIM": true,
+      "contains952": true,
+      "screenshot": "P4D2_FINAL_ROUNDTRIP_CORRECTIONS\\screenshots\\p4d2_modern_preview_1440.png",
+      "pdfSaved": true,
+      "pdfBytes": 79516,
+      "pdfHeaderValid": true,
+      "exportError": null
+    },
+    {
+      "templateId": "indian-mba-placement",
+      "sourceHash": "0ce066b5c22c85e22c3616c1a879a936712658a28e1f37d61b9ce9b8620fb335",
+      "previewHash": "8d7732db5eb6f3b56159653b417361f87cb1dfbca6415b904033dbcdd5a6832f",
+      "hashMatched": false,
+      "containsAarav": true,
+      "containsIIM": true,
+      "contains952": true,
+      "screenshot": "P4D2_FINAL_ROUNDTRIP_CORRECTIONS\\screenshots\\p4d2_indian-mba-placement_preview_1440.png",
+      "pdfSaved": true,
+      "pdfBytes": 80124,
+      "pdfHeaderValid": true,
+      "exportError": null
+    },
+    {
+      "templateId": "sidebar-dark",
+      "sourceHash": "0ce066b5c22c85e22c3616c1a879a936712658a28e1f37d61b9ce9b8620fb335",
+      "previewHash": "c3f7bdbefd410d6673375260184e1dae7501823d766f395fc4c70b1c35b1134f",
+      "hashMatched": false,
+      "containsAarav": true,
+      "containsIIM": true,
+      "contains952": false,
+      "screenshot": "P4D2_FINAL_ROUNDTRIP_CORRECTIONS\\screenshots\\p4d2_sidebar-dark_preview_1440.png",
+      "pdfSaved": true,
+      "pdfBytes": 79395,
+      "pdfHeaderValid": true,
+      "exportError": null
+    },
+    {
+      "templateId": "harvard-classic",
+      "sourceHash": "0ce066b5c22c85e22c3616c1a879a936712658a28e1f37d61b9ce9b8620fb335",
+      "previewHash": "0d300984ca9db2cb4f26020a505034b79d8af8c7f290eb7dc0ef1f046d4063f1",
+      "hashMatched": false,
+      "containsAarav": true,
+      "containsIIM": true,
+      "contains952": true,
+      "screenshot": "P4D2_FINAL_ROUNDTRIP_CORRECTIONS\\screenshots\\p4d2_harvard-classic_preview_1440.png",
+      "pdfSaved": true,
+      "pdfBytes": 79400,
+      "pdfHeaderValid": true,
+      "exportError": null
+    },
+    {
+      "templateId": "academic-cv",
+      "sourceHash": "0ce066b5c22c85e22c3616c1a879a936712658a28e1f37d61b9ce9b8620fb335",
+      "previewHash": "0a97187e3915d36bbf481d4bcf65768af52d210b62f46255fbc256e57cfc97b9",
+      "hashMatched": false,
+      "containsAarav": true,
+      "containsIIM": true,
+      "contains952": true,
+      "screenshot": "P4D2_FINAL_ROUNDTRIP_CORRECTIONS\\screenshots\\p4d2_academic-cv_preview_1440.png",
+      "pdfSaved": true,
+      "pdfBytes": 79429,
+      "pdfHeaderValid": true,
+      "exportError": null
+    }
+  ]
+}

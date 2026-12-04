@@ -256,11 +256,30 @@ function parseExperienceBlock(
         flush();
       }
       if (!current) {
-        const parts = cleanedLine.split(/\s*[|@–—]\s*|\s+-\s+|\s+at\s+/i).map((p) => p.trim()).filter(Boolean);
+        const parts = cleanedLine
+          .split(/\s*[|@–—]\s*|\s+-\s+|\s+at\s+/i)
+          .map((p) => p.replace(/^[·,\-\s]+|[·,\-\s]+$/g, "").trim())
+          .filter(Boolean);
+        const rolePart = parts[0] || cleanedLine;
+        let companyPart = parts[1] || "";
+        let locationPart = parts[2] || "";
+
+        // Handle "Company, Location" when no separate 3rd column exists
+        if (!locationPart && companyPart.includes(",")) {
+          const commaIdx = companyPart.lastIndexOf(",");
+          const tail = companyPart.slice(commaIdx + 1).trim();
+          if (tail && !/^(inc|ltd|llc|llp|corp|pvt|co|plc)\.?$/i.test(tail)) {
+            companyPart = companyPart.slice(0, commaIdx).trim();
+            locationPart = tail;
+          }
+        }
+        // Clean trailing middle-dot from location if date extraction left "Mumbai ·"
+        locationPart = locationPart.replace(/[·,\s]+$/, "").trim();
+
         current = {
-          role: parts[0] || cleanedLine,
-          company: parts[1] || "",
-          location: parts[2] || "",
+          role: rolePart,
+          company: companyPart,
+          location: locationPart,
           rawHeader: line,
           start: interval?.rawStart || "",
           end: interval?.rawEnd || "",
@@ -445,15 +464,20 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
         if (!line || EDU_TABLE_HEADER_RE.test(line) || EDU_STANDALONE_COL_HEADER_RE.test(line)) continue;
 
         const { cleanedLine, interval } = extractDateRangeFromLine(line);
-        const parts = cleanedLine.split(/\s*[|–—]\s*/).map((p) => p.trim()).filter(Boolean);
-        const gpaMatch = line.match(/\b(?:GPA|CGPA)\s*[:-]?\s*(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?)/i) ||
-          line.match(/\b(\d{2}(?:\.\d+)?\s*%)\b/);
+        const parts = cleanedLine
+          .split(/\s*[|–—]\s*/)
+          .map((p) => p.replace(/^[·,\-\s]+|[·,\-\s]+$/g, "").trim())
+          .filter(Boolean);
+        const gpaMatch =
+          line.match(/\b(\d+(?:\.\d+)?\s*(?:\/\s*\d+(?:\.\d+)?)?\s*(?:GPA|CGPA|CPI))\b/i) ||
+          line.match(/\b(?:GPA|CGPA|CPI)\s*[:-]?\s*(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?)/i) ||
+          line.match(/\b(\d{2,3}(?:\.\d+)?\s*%)/);
         const hasDegreeSignal = DEGREE_START_RE.test(line);
         const lastEdu = education[education.length - 1];
 
         // Group continuation lines (board, institution, CGPA, pursuing, year) onto active entry
         if (lastEdu && !hasDegreeSignal && !isBulletLine(cleanLines[i])) {
-          if (gpaMatch && !lastEdu.gpa) lastEdu.gpa = gpaMatch[1];
+          if (gpaMatch && !lastEdu.gpa) lastEdu.gpa = gpaMatch[1].trim();
           if (interval && !lastEdu.dates.rawStart && !lastEdu.dates.rawEnd) {
             lastEdu.dates = interval;
           }
@@ -463,13 +487,24 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
           ) {
             lastEdu.institution = makeFact(cleanedLine, line, "education", 0.82, false, i);
           } else {
-            lastEdu.details = `${lastEdu.details} | ${line}`.trim();
+            lastEdu.details = lastEdu.details ? `${lastEdu.details} · ${line}` : line;
           }
           continue;
         }
 
         const degreeStr = parts[0] || cleanedLine;
-        const instStr = parts[1] || "";
+        const candidateInst = parts[1] || "";
+        const instIsScoreOrStatus =
+          !candidateInst ||
+          /^(?:pursuing|completed|ongoing|\d+(?:\.\d+)?\s*(?:%|cgpa|gpa|cpi))$/i.test(candidateInst);
+        const instStr = instIsScoreOrStatus ? "" : candidateInst;
+        const scorePart =
+          (gpaMatch ? gpaMatch[1].trim() : "") ||
+          parts.find((p) => /\b(?:cgpa|gpa|cpi)\b|%/i.test(p)) ||
+          "";
+        const statusPart = /\b(pursuing|ongoing|expected)\b/i.test(line) ? "Pursuing" : "";
+        const cleanDetails = [scorePart, statusPart].filter(Boolean).join(" · ");
+
         education.push({
           id: `edu_${education.length + 1}`,
           institution: makeFact(instStr || "Institution", line, "education", instStr ? 0.85 : 0.5, !instStr, i),
@@ -478,8 +513,8 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
           fieldOfStudy: "",
           location: "",
           dates: interval || parseDateInterval("", ""),
-          gpa: gpaMatch ? gpaMatch[1] : undefined,
-          details: line,
+          gpa: scorePart || undefined,
+          details: cleanDetails || "",
           confidence: 0.85,
         });
       }
@@ -496,11 +531,15 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
           currentProj.bullets.push(makeFact(stripBulletPrefix(line), line, "projects", 0.9, false, i));
         } else {
           if (currentProj) projects.push(currentProj);
+          const projTechMatch = line.match(/^(.+?)\s*(?:\(([^)]+)\)|\s+[—–-]\s+(.+))$/);
+          const projName = projTechMatch ? projTechMatch[1].trim() : line;
+          const rawTech = projTechMatch ? (projTechMatch[2] || projTechMatch[3] || "").trim() : "";
+          const techStack = rawTech ? rawTech.split(/[,/]+/).map((t) => t.trim()).filter(Boolean) : [];
           const isAcademic = /\b(university|college|course|capstone|thesis|academic|semester)\b/i.test(line);
           currentProj = {
             id: `proj_${projects.length + 1}`,
-            name: makeFact(line, line, "projects", 0.85, false, i),
-            techStack: [],
+            name: makeFact(projName, line, "projects", 0.85, false, i),
+            techStack,
             isAcademic,
             bullets: [],
             confidence: 0.85,
@@ -534,12 +573,16 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
     } else if (block.canonical === "leadership") {
       for (let i = 0; i < cleanLines.length; i++) {
         const l = stripBulletPrefix(cleanLines[i]);
+        const { cleanedLine, interval } = extractDateRangeFromLine(l);
+        const parts = cleanedLine.split(/\s*[|—–]\s*/).map((p) => p.trim()).filter(Boolean);
+        const roleStr = parts.length >= 2 ? parts[0] : "";
+        const orgStr = parts.length >= 2 ? parts.slice(1).join(" — ") : cleanedLine;
         leadership.push({
           id: `lead_${leadership.length + 1}`,
-          organization: makeFact(l, cleanLines[i], "leadership", 0.8, false, i),
-          role: makeFact(l, cleanLines[i], "leadership", 0.75, true, i),
+          organization: makeFact(orgStr, cleanLines[i], "leadership", 0.8, false, i),
+          role: makeFact(roleStr, cleanLines[i], "leadership", roleStr ? 0.8 : 0.4, !roleStr, i),
           location: "",
-          dates: parseDateInterval("", ""),
+          dates: interval || parseDateInterval("", ""),
           bullets: [],
           confidence: 0.8,
         });

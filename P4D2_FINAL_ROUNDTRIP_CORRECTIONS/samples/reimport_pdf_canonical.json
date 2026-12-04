@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "2.0.0",
+  "migrationVersion": "canonical-to-builder-v2.0",
+  "documentId": "doc_41d60e0b_1",
+  "resumeVersionId": "ver_26644c38_2",
+  "ownerId": "local",
+  "title": "Aarav Mehta — Imported",
+  "createdAt": "2026-12-04T17:46:20.384Z",
+  "updatedAt": "2026-12-04T17:46:20.384Z",
+  "content": {
+    "personal": {
+      "name": "Aarav Mehta",
+      "title": "MBA Candidate — Finance & Strategy",
+      "email": "aarav.synth@example.com",
+      "phone": "+91 98765 43210",
+      "location": "Mumbai, India",
+      "linkedin": "linkedin.com/in/aarav-synth",
+      "github": "",
+      "portfolio": ""
+    },
+    "summary": "MBA candidate specializing in corporate finance, valuation, and FP&A.",
+    "experience": [],
+    "internships": [
+      {
+        "id": "experience_1",
+        "role": "Summer Finance Intern",
+        "company": "Acme Capital Advisors",
+        "location": "Mumbai",
+        "start": "Apr 2025",
+        "end": "Jun 2025",
+        "employmentType": "internship",
+        "bullets": [
+          {
+            "id": "ibul_1t8yyg4_z56q_3",
+            "text": "Built 3-statement DCF valuation model for mid-cap manufacturing target.",
+            "provenanceExcerpt": "• Built 3-statement DCF valuation model for mid-cap manufacturing target."
+          }
+        ]
+      }
+    ],
+    "education": [
+      {
+        "id": "edu_1",
+        "degree": "MBA (Finance)",
+        "school": "IIM Example",
+        "location": "",
+        "start": "2024",
+        "end": "2026",
+        "academicYear": "2026",
+        "expectedCompletion": "2026",
+        "gpa": "8.9 CGPA",
+        "cgpa": "8.9",
+        "details": "8.9 CGPA · Pursuing",
+        "status": "pursuing"
+      },
+      {
+        "id": "edu_2",
+        "degree": "B.Com (Hons)",
+        "school": "St. Xavier's College",
+        "location": "",
+        "start": "2020",
+        "end": "2023",
+        "academicYear": "2023",
+        "gpa": "8.7 CGPA",
+        "cgpa": "8.7",
+        "details": "8.7 CGPA",
+        "status": "completed"
+      },
+      {
+        "id": "edu_3",
+        "degree": "Class XII (CBSE)",
+        "school": "Delhi Public School",
+        "location": "",
+        "start": "2019",
+        "end": "2020",
+        "academicYear": "2020",
+        "gpa": "95.2%",
+        "percentage": "95.2%",
+        "details": "95.2%",
+        "status": "completed"
+      },
+      {
+        "id": "edu_4",
+        "degree": "Class X (CBSE)",
+        "school": "Delhi Public School",
+        "location": "",
+        "start": "2017",
+        "end": "2018",
+        "academicYear": "2018",
+        "gpa": "94.6%",
+        "percentage": "94.6%",
+        "details": "94.6%",
+        "status": "completed"
+      }
+    ],
+    "skills": [
+      {
+        "id": "skg_19hvl2p_z56q_4",
+        "category": "Technical & Core Skills",
+        "items": [
+          {
+            "id": "sk_1diueez_z56q_5",
+            "name": "Financial Modeling"
+          },
+          {
+            "id": "sk_15o3uyp_z56q_6",
+            "name": "DCF"
+          },
+          {
+            "id": "sk_1qu8382_z56q_7",
+            "name": "Excel"
+          },
+          {
+            "id": "sk_12oc756_z56q_8",
+            "name": "SQL"
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "id": "proj_1",
+        "name": "M&A Valuation Capstone",
+        "tech": "Excel, DCF",
+        "isAcademic": true,
+        "bullets": [
+          {
+            "id": "pbul_4xjp3l_z56q_9",
+            "text": "Assessed synergy accretion across 5 peer multiples.",
+            "provenanceExcerpt": "• Assessed synergy accretion across 5 peer multiples."
+          }
+        ]
+      }
+    ],
+    "certifications": [
+      {
+        "id": "cert_1",
+        "text": "CFA Level I Cleared"
+      }
+    ],
+    "licenses": [],
+    "achievements": [],
+    "leadership": [
+      {
+        "id": "lead_zilr8z_z56q_a",
+        "text": "Secretary, Finance Club — IIM Example"
+      },
+      {
+        "id": "lead_1eky41t_z56q_b",
+        "text": "Organized national equity research challenge with 180+ teams."
+      },
+      {
+        "id": "lead_19421w_z56q_c",
+        "text": "Placement Coordinator — Corporate Relations"
+      }
+    ],
+    "volunteering": [],
+    "languages": [],
+    "interests": [],
+    "customSections": []
+  },
+  "presentation": {
+    "templateId": "modern",
+    "sectionOrder": [
+      "summary",
+      "experience",
+      "projects",
+      "education",
+      "skills",
+      "certifications",
+      "achievements",
+      "leadership"
+    ],
+    "hiddenSections": [],
+    "pageSize": "A4"
+  },
+  "importMetadata": {
+    "sourceFormat": "pdf",
+    "sourceFileName": "corrected_indian_mba_placement.pdf",
+    "importedAt": "2026-12-04T17:46:20.384Z",
+    "unassignedLinesCount": 3
+  }
+}

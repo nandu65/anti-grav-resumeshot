@@ -1,0 +1,169 @@
+[
+  {
+    "field": "personal.name",
+    "expected": "Aarav Mehta",
+    "pdf": "Aarav Mehta",
+    "docx": "Aarav Mehta",
+    "match": true
+  },
+  {
+    "field": "personal.email",
+    "expected": "aarav.synth@example.com",
+    "pdf": "aarav.synth@example.com",
+    "docx": "aarav.synth@example.com",
+    "match": true
+  },
+  {
+    "field": "education[0]",
+    "expected": {
+      "deg": "MBA (Finance)",
+      "school": "IIM Example",
+      "start": "2024",
+      "end": "2026",
+      "score": "8.9",
+      "status": "pursuing"
+    },
+    "pdf": {
+      "degree": "MBA (Finance)",
+      "school": "IIM Example",
+      "start": "2024",
+      "end": "2026",
+      "gpa": "8.9 CGPA",
+      "status": "pursuing"
+    },
+    "docx": {
+      "degree": "MBA (Finance)",
+      "school": "IIM Example",
+      "start": "2024",
+      "end": "2026",
+      "gpa": "8.9 CGPA",
+      "status": "pursuing"
+    },
+    "match": true
+  },
+  {
+    "field": "education[1]",
+    "expected": {
+      "deg": "B.Com (Hons)",
+      "school": "St. Xavier's College",
+      "start": "2020",
+      "end": "2023",
+      "score": "8.7",
+      "status": "completed"
+    },
+    "pdf": {
+      "degree": "B.Com (Hons)",
+      "school": "St. Xavier's College",
+      "start": "2020",
+      "end": "2023",
+      "gpa": "8.7 CGPA",
+      "status": "completed"
+    },
+    "docx": {
+      "degree": "B.Com (Hons)",
+      "school": "St. Xavier's College",
+      "start": "2020",
+      "end": "2023",
+      "gpa": "8.7 CGPA",
+      "status": "completed"
+    },
+    "match": true
+  },
+  {
+    "field": "education[2]",
+    "expected": {
+      "deg": "Class XII (CBSE)",
+      "school": "Delhi Public School",
+      "start": "2019",
+      "end": "2020",
+      "score": "95.2%",
+      "status": "completed"
+    },
+    "pdf": {
+      "degree": "Class XII (CBSE)",
+      "school": "Delhi Public School",
+      "start": "2019",
+      "end": "2020",
+      "gpa": "95.2%",
+      "status": "completed"
+    },
+    "docx": {
+      "degree": "Class XII (CBSE)",
+      "school": "Delhi Public School",
+      "start": "2019",
+      "end": "2020",
+      "gpa": "95.2%",
+      "status": "completed"
+    },
+    "match": true
+  },
+  {
+    "field": "education[3]",
+    "expected": {
+      "deg": "Class X (CBSE)",
+      "school": "Delhi Public School",
+      "start": "2017",
+      "end": "2018",
+      "score": "94.6%",
+      "status": "completed"
+    },
+    "pdf": {
+      "degree": "Class X (CBSE)",
+      "school": "Delhi Public School",
+      "start": "2017",
+      "end": "2018",
+      "gpa": "94.6%",
+      "status": "completed"
+    },
+    "docx": {
+      "degree": "Class X (CBSE)",
+      "school": "Delhi Public School",
+      "start": "2017",
+      "end": "2018",
+      "gpa": "94.6%",
+      "status": "completed"
+    },
+    "match": true
+  },
+  {
+    "field": "internships[0]",
+    "expected": {
+      "role": "Summer Finance Intern",
+      "company": "Acme Capital Advisors",
+      "location": "Mumbai",
+      "start": "Apr 2025",
+      "end": "Jun 2025"
+    },
+    "pdf": {
+      "role": "Summer Finance Intern",
+      "company": "Acme Capital Advisors",
+      "location": "Mumbai",
+      "start": "Apr 2025",
+      "end": "Jun 2025"
+    },
+    "docx": {
+      "role": "Summer Finance Intern",
+      "company": "Acme Capital Advisors",
+      "location": "Mumbai",
+      "start": "Apr 2025",
+      "end": "Jun 2025"
+    },
+    "match": true
+  },
+  {
+    "field": "projects[0]",
+    "expected": {
+      "name": "M&A Valuation Capstone",
+      "bulletCount": 1
+    },
+    "pdf": {
+      "name": "M&A Valuation Capstone",
+      "bulletCount": 1
+    },
+    "docx": {
+      "name": "M&A Valuation Capstone",
+      "bulletCount": 1
+    },
+    "match": true
+  }
+]

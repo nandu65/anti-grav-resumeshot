@@ -1,0 +1,103 @@
+{
+  "name": "Aarav Mehta",
+  "title": "MBA Candidate — Finance & Strategy",
+  "email": "aarav.synth@example.com",
+  "phone": "+91 98765 43210",
+  "location": "Mumbai, India",
+  "links": [
+    {
+      "label": "LinkedIn",
+      "url": "linkedin.com/in/aarav-synth"
+    }
+  ],
+  "summary": "MBA candidate specializing in corporate finance, valuation, and FP&A.",
+  "experience": [
+    {
+      "company": "Acme Capital Advisors",
+      "role": "Summer Finance Intern",
+      "location": "Mumbai",
+      "start": "Apr 2025",
+      "end": "Jun 2025",
+      "bullets": [
+        "Built 3-statement DCF valuation model for mid-cap manufacturing target."
+      ]
+    }
+  ],
+  "leadership": [
+    {
+      "role": "Secretary, Finance Club",
+      "organization": "IIM Example",
+      "start": "2024",
+      "end": "Present",
+      "bullets": [
+        "Organized national equity research challenge with 180+ teams."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "school": "IIM Example",
+      "degree": "MBA (Finance)",
+      "location": "Mumbai",
+      "start": "2024",
+      "end": "2026",
+      "details": "8.9 CGPA · Pursuing"
+    },
+    {
+      "school": "St. Xavier's College",
+      "degree": "B.Com (Hons)",
+      "location": "Mumbai",
+      "start": "2020",
+      "end": "2023",
+      "details": "8.7 CGPA"
+    },
+    {
+      "school": "Delhi Public School",
+      "degree": "Class XII (CBSE)",
+      "location": "New Delhi",
+      "start": "2019",
+      "end": "2020",
+      "details": "95.2%"
+    },
+    {
+      "school": "Delhi Public School",
+      "degree": "Class X (CBSE)",
+      "location": "New Delhi",
+      "start": "2017",
+      "end": "2018",
+      "details": "94.6%"
+    }
+  ],
+  "projects": [
+    {
+      "name": "M&A Valuation Capstone",
+      "tech": "Excel, DCF",
+      "bullets": [
+        "Assessed synergy accretion across 5 peer multiples."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Finance",
+      "items": [
+        "Financial Modeling",
+        "DCF",
+        "Excel",
+        "SQL"
+      ]
+    }
+  ],
+  "certifications": [
+    "CFA Level I Cleared"
+  ],
+  "customSections": [
+    {
+      "id": "csec_por",
+      "title": "Positions of Responsibility",
+      "bullets": [
+        "Placement Coordinator — Corporate Relations"
+      ]
+    }
+  ]
+}

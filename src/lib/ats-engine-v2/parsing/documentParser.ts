@@ -79,21 +79,37 @@ function detectColumnLayout(
   }
 
   if (bestGutter !== undefined && maxSeparationScore > 0.2) {
-    // Check if many Y-lines have both left and right items (interleaving risk for naive parsers)
+    // Distinguish genuine two-column layouts from single-column tables / right-aligned dates
     const yBuckets = new Map<number, { left: boolean; right: boolean }>();
+    let rightChars = 0;
+    let totalChars = 0;
     for (const item of nonEmpty) {
+      const len = item.str.trim().length;
+      totalChars += len;
       const yKey = Math.round(item.y / 4) * 4;
       const entry = yBuckets.get(yKey) || { left: false, right: false };
-      if (item.x + item.width < bestGutter) entry.left = true;
-      else if (item.x > bestGutter) entry.right = true;
+      if (item.x + item.width < bestGutter) {
+        entry.left = true;
+      } else if (item.x > bestGutter) {
+        entry.right = true;
+        rightChars += len;
+      }
       yBuckets.set(yKey, entry);
     }
+    const rightWordRatio = totalChars > 0 ? rightChars / totalChars : 0;
     const dualColumnLines = [...yBuckets.values()].filter((v) => v.left && v.right).length;
-    return {
-      multiColumn: true,
-      gutterX: bestGutter,
-      interleavingRisk: dualColumnLines >= 4,
-    };
+    const independentRightLines = [...yBuckets.values()].filter((v) => !v.left && v.right).length;
+    const isGenuineMultiColumn =
+      (bestGutter <= pageWidth * 0.58 && rightWordRatio >= 0.22 && independentRightLines >= 3) ||
+      (rightWordRatio >= 0.28 && independentRightLines >= 5);
+
+    if (isGenuineMultiColumn) {
+      return {
+        multiColumn: true,
+        gutterX: bestGutter,
+        interleavingRisk: dualColumnLines >= 4,
+      };
+    }
   }
 
   return { multiColumn: false, interleavingRisk: false };
@@ -107,20 +123,34 @@ function reconstructPageText(
   const renderStream = (stream: PositionedTextItem[]): string => {
     const sorted = [...stream].sort((a, b) => {
       const yDiff = b.y - a.y;
-      if (Math.abs(yDiff) > 3) return yDiff;
+      if (Math.abs(yDiff) > 3.5) return yDiff;
       return a.x - b.x;
     });
 
     let out = "";
     let lastY: number | null = null;
+    let lastRightX: number | null = null;
     for (const item of sorted) {
-      if (lastY !== null && Math.abs(item.y - lastY) > 3) {
+      const text = item.str;
+      if (!text.trim()) continue;
+      if (lastY !== null && Math.abs(item.y - lastY) > 3.5) {
         out += "\n";
-      } else if (out && !out.endsWith("\n") && !out.endsWith(" ") && item.str.trim()) {
-        out += " ";
+        lastRightX = null;
+      } else if (out && !out.endsWith("\n")) {
+        const gap = lastRightX !== null ? item.x - lastRightX : 0;
+        if (gap >= 14) {
+          out += " | ";
+        } else if (!out.endsWith(" ")) {
+          out += " ";
+        }
       }
-      out += item.str;
-      if (item.hasEOL) out += "\n";
+      out += text;
+      const estimatedEnd = item.x + Math.max(item.width, text.length * 3.5);
+      lastRightX = estimatedEnd;
+      if (item.hasEOL) {
+        out += "\n";
+        lastRightX = null;
+      }
       lastY = item.y;
     }
     return out;
@@ -151,6 +181,58 @@ function reconstructPageText(
   }
 
   return renderStream(items);
+}
+
+function extractStructuredTextFromDocxHtml(html: string): string {
+  if (!html || !html.trim()) return "";
+  const decodeEntities = (s: string) =>
+    s
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&nbsp;/g, " ");
+
+  const stripTags = (s: string) => decodeEntities(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+  // Preserve data tables as pipe-delimited rows when cells are short single-row entries
+  let processed = html.replace(/<table[\s\S]*?<\/table>/gi, (tableHtml) => {
+    const rows = Array.from(tableHtml.matchAll(/<tr[\s\S]*?<\/tr>/gi)).map((m) => m[0]);
+    const isLayoutTable = rows.some((r) => {
+      const cells = Array.from(r.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi));
+      return cells.length === 2 && cells.some((c) => stripTags(c[1]).length > 260);
+    });
+    if (isLayoutTable) {
+      // Preserve layout table cell blocks sequentially without merging columns into one pipe row
+      return tableHtml
+        .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, inner) => `\n• ${stripTags(inner)}\n`)
+        .replace(/<\/(p|div|h[1-6]|tr)>/gi, "\n")
+        .replace(/<[^>]+>/g, " ");
+    }
+    const formattedRows = rows
+      .map((r) => {
+        const cells = Array.from(r.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi))
+          .map((c) => stripTags(c[1]))
+          .filter(Boolean);
+        return cells.length > 0 ? cells.join(" | ") : "";
+      })
+      .filter(Boolean);
+    return `\n${formattedRows.join("\n")}\n`;
+  });
+
+  // Preserve native Word list items with bullet prefixes so projects/experience stay grouped
+  processed = processed
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, inner) => `\n• ${stripTags(inner)}\n`)
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|h[1-6]|div)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+
+  return processed
+    .split(/\r?\n/)
+    .map((l) => decodeEntities(l).replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
 }
 
 export async function parseDocumentInput(
@@ -221,7 +303,9 @@ export async function parseDocumentInput(
         // Ignore if zip inspection unavailable; mammoth raw text still succeeds
       }
 
-      const normalized = normalizeUnicode(`${headerPrefix}${rawRes.value || ""}`).trim();
+      const structuredHtmlText = htmlRes.value ? extractStructuredTextFromDocxHtml(htmlRes.value) : "";
+      const baseText = structuredHtmlText.length >= (rawRes.value || "").length * 0.5 ? structuredHtmlText : rawRes.value || "";
+      const normalized = normalizeUnicode(`${headerPrefix}${baseText}`).trim();
       const tablesDetected = /<table[\s>]/i.test(htmlRes.value || "");
       const pages: ParsedPage[] = [
         {
