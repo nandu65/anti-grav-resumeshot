@@ -85,13 +85,36 @@ export const AcademicTablePrimitive: React.FC<{
         <tbody>
           {education.map((ed, idx) => {
             const anyEd = ed as Record<string, unknown>;
-            const degreeText = joinNonEmpty([ed.degree, anyEd.specialization ? `(${safeStr(anyEd.specialization)})` : ""], " ");
-            const schoolText = joinNonEmpty([ed.school, anyEd.university || anyEd.board, ed.location], ", ");
+            const rawDegree = safeStr(ed.degree);
+            const rawSpec = safeStr(anyEd.specialization);
+            const degreeText = rawSpec && !rawDegree.toLowerCase().includes(rawSpec.toLowerCase())
+              ? `${rawDegree} (${rawSpec})`
+              : rawDegree;
+
+            const rawSchool = safeStr(ed.school);
+            const rawUniv = safeStr(anyEd.university || anyEd.board);
+            const rawLoc = safeStr(ed.location);
+            const schoolParts = [rawSchool];
+            if (rawUniv && !rawSchool.toLowerCase().includes(rawUniv.toLowerCase())) schoolParts.push(rawUniv);
+            if (rawLoc && !rawSchool.toLowerCase().includes(rawLoc.toLowerCase())) schoolParts.push(rawLoc);
+            const schoolText = schoolParts.filter(Boolean).join(", ");
+
             const yearText = formatDateRange(ed.start, ed.end || anyEd.academicYear || anyEd.expectedCompletion);
-            const scoreText = joinNonEmpty([
-              ed.details || anyEd.gpa || (anyEd.cgpa ? `${safeStr(anyEd.cgpa)} CGPA` : "") || anyEd.percentage,
-              anyEd.status === "pursuing" && !/pursuing|expected/i.test(safeStr(ed.details)) ? "Pursuing" : "",
-            ]);
+
+            const rawDetails = safeStr(ed.details);
+            const cleanScoreCandidate = rawDetails.includes("|")
+              ? (rawDetails.split("|").pop() || "").trim()
+              : rawDetails;
+            const baseScore =
+              cleanScoreCandidate ||
+              (safeStr(anyEd.cgpa) ? `${safeStr(anyEd.cgpa)} CGPA` : "") ||
+              safeStr(anyEd.percentage) ||
+              safeStr(anyEd.grade);
+            const statusText =
+              anyEd.status === "pursuing" && !/pursuing|expected|ongoing/i.test(baseScore)
+                ? "Pursuing"
+                : "";
+            const scoreText = joinNonEmpty([baseScore, statusText]);
             return (
               <tr key={idx} className="border-b border-slate-200">
                 <td className="border border-slate-300 px-2 py-1 font-semibold text-slate-900">{degreeText}</td>

@@ -293,6 +293,48 @@ export const TEMPLATE_DOCX_CONFIGS: Record<TemplateId, TemplateDocxConfig> = {
     namePlacement: "header-left",
     skillsFormat: "bullets",
   },
+  "harvard-classic": {
+    layout: "single-column",
+    font: "Georgia",
+    accent: "111827",
+    namePlacement: "header-centered",
+    skillsFormat: "categories",
+  },
+  "indian-mba-placement": {
+    layout: "single-column",
+    font: "Calibri",
+    accent: "1E40AF",
+    namePlacement: "header-left",
+    skillsFormat: "categories",
+  },
+  "indian-fresher": {
+    layout: "single-column",
+    font: "Calibri",
+    accent: "059669",
+    namePlacement: "header-left",
+    skillsFormat: "categories",
+  },
+  "ib-consulting": {
+    layout: "single-column",
+    font: "Times New Roman",
+    accent: "000000",
+    namePlacement: "header-centered",
+    skillsFormat: "inline",
+  },
+  "tech-specialist": {
+    layout: "single-column",
+    font: "Calibri",
+    accent: "0284C7",
+    namePlacement: "header-left",
+    skillsFormat: "categories",
+  },
+  "academic-cv": {
+    layout: "single-column",
+    font: "Georgia",
+    accent: "1E293B",
+    namePlacement: "header-centered",
+    skillsFormat: "categories",
+  },
 };
 
 /** Templates whose React preview renders a sidebar / two-column layout. */

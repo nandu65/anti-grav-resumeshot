@@ -11,6 +11,8 @@ import {
 import {
   TEMPLATE_DOCX_CONFIGS, resolveDocxFont, isMultiColumnTemplate,
 } from "./docxConfig";
+import { PHYSICAL_PAPER_SPECS } from "./export/documentLayoutModel";
+import { isSectionHidden, safeStr, formatDateRange } from "./templates/templatePrimitives";
 
 export * from "./docxConfig";
 
@@ -35,7 +37,7 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
     italic?: boolean;
     size?: number;
     color?: string;
-    align?: any;
+    align?: (typeof AlignmentType)[keyof typeof AlignmentType];
     sectionKey?: ResumeSectionKey;
     fontFamily?: string;
     spacing?: { before?: number; after?: number; line?: number };
@@ -128,8 +130,9 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
   const contactLines = [data.email, data.phone, data.location, ...(data.links?.map(l => `${l.label}: ${l.url}`) ?? [])].filter(Boolean) as string[];
 
   /* ----- per-section content renderer ----- */
-  const sectionParagraphs = (key: ResumeSectionKey | string, isSidebar = false): Paragraph[] => {
-    const out: Paragraph[] = [];
+  const sectionParagraphs = (key: ResumeSectionKey | string, isSidebar = false): (Paragraph | Table)[] => {
+    const out: (Paragraph | Table)[] = [];
+    if (isSectionHidden(data, String(key))) return out;
     const secTextColor = isSidebar && cfg.sidebarTextColor === "FFFFFF" ? "FFFFFF" : undefined;
     const secSubColor = isSidebar && cfg.sidebarSubTextColor ? cfg.sidebarSubTextColor : "666666";
 
@@ -201,16 +204,77 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
           out.push(H(getSectionTitle(data, "education", "Education"), isSidebar));
           const secStyle = secStyles?.education;
           const fontSize = secStyle?.fontSize ? secStyle.fontSize * 2 : baseSize;
-          data.education.forEach(e => {
-            out.push(new Paragraph({
+          const useAcademicTable =
+            !isSidebar && (template === "indian-mba-placement" || template === "indian-fresher" || template === "christ-template");
+
+          if (useAcademicTable) {
+            const colWidths = [2500, 3400, 1460, 2000];
+            const makeCell = (txt: string, widthDxa: number, bold = false, shade?: string) =>
+              new TableCell({
+                width: { size: widthDxa, type: WidthType.DXA },
+                shading: shade ? { fill: shade, type: ShadingType.CLEAR, color: "auto" } : undefined,
+                verticalAlign: VerticalAlign.CENTER,
+                margins: { top: 60, bottom: 60, left: 90, right: 90 },
+                children: [
+                  new Paragraph({
+                    spacing: { after: 0 },
+                    children: [new TextRun({ text: txt, bold, size: Math.max(16, fontSize - 2), font })],
+                  }),
+                ],
+              });
+
+            const headerRow = new TableRow({
+              tableHeader: true,
+              cantSplit: true,
               children: [
-                new TextRun({ text: e.degree, bold: true, size: fontSize, font, color: secTextColor }),
-                new TextRun({ text: ` — ${e.school}${e.location ? `, ${e.location}` : ""}`, size: fontSize, font, color: secTextColor }),
-                new TextRun({ text: `   ${e.start} – ${e.end}`, italics: true, size: fontSize - 2, color: secSubColor, font }),
+                makeCell("Qualification", colWidths[0], true, "F1F5F9"),
+                makeCell("Institution / University / Board", colWidths[1], true, "F1F5F9"),
+                makeCell("Year", colWidths[2], true, "F1F5F9"),
+                makeCell("Score / Status", colWidths[3], true, "F1F5F9"),
               ],
-            }));
-            if (e.details) out.push(P(e.details, { size: fontSize - 2, sectionKey: "education", color: secSubColor }));
-          });
+            });
+
+            const dataRows = data.education.map((e) => {
+              const anyEd = e as unknown as Record<string, unknown>;
+              const deg = safeStr(e.degree);
+              const spec = safeStr(anyEd.specialization);
+              const degText = spec && !deg.toLowerCase().includes(spec.toLowerCase()) ? `${deg} (${spec})` : deg;
+              const sch = safeStr(e.school);
+              const univ = safeStr(anyEd.university || anyEd.board);
+              const schText = univ && !sch.toLowerCase().includes(univ.toLowerCase()) ? `${sch}, ${univ}` : sch;
+              const yrText = formatDateRange(e.start, e.end || anyEd.academicYear || anyEd.expectedCompletion);
+              const rawDet = safeStr(e.details);
+              const scoreText = rawDet.includes("|") ? (rawDet.split("|").pop() || "").trim() : rawDet;
+              return new TableRow({
+                cantSplit: true,
+                children: [
+                  makeCell(degText, colWidths[0], true),
+                  makeCell(schText, colWidths[1], false),
+                  makeCell(yrText, colWidths[2], false),
+                  makeCell(scoreText, colWidths[3], false),
+                ],
+              });
+            });
+
+            out.push(
+              new Table({
+                width: { size: 9360, type: WidthType.DXA },
+                rows: [headerRow, ...dataRows],
+              })
+            );
+            out.push(new Paragraph({ spacing: { after: 100 } }));
+          } else {
+            data.education.forEach(e => {
+              out.push(new Paragraph({
+                children: [
+                  new TextRun({ text: e.degree, bold: true, size: fontSize, font, color: secTextColor }),
+                  new TextRun({ text: ` — ${e.school}${e.location ? `, ${e.location}` : ""}`, size: fontSize, font, color: secTextColor }),
+                  new TextRun({ text: `   ${e.start} – ${e.end}`, italics: true, size: fontSize - 2, color: secSubColor, font }),
+                ],
+              }));
+              if (e.details) out.push(P(e.details, { size: fontSize - 2, sectionKey: "education", color: secSubColor }));
+            });
+          }
         }
         break;
       case "skills":
@@ -346,8 +410,8 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
     }
   }
 
-  // 2. Main Header for sidebar-dark (where Name is on the left main column)
-  if (cfg.namePlacement === "header-left") {
+  // 2. Main Header for non-sidebar, non-banner two-column templates (header-left, header-split, header-centered, header-executive)
+  if (cfg.namePlacement !== "sidebar" && cfg.layout !== "banner-sidebar-right") {
     mainItems.push(P(data.name || "Your Name", { bold: true, size: (secStyles?.headings?.fontSize || 22) * 2, color: accent }));
     if (data.title) mainItems.push(P(data.title, { size: baseSize + 2, color: accent }));
     if (contactLines.length) {
@@ -454,6 +518,8 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
 
 export function buildResumeDocument(rawData: ResumeData, template: TemplateId) {
   const { children } = buildResumeDocxBody(rawData, template);
+  const paperId = rawData.settings?.paperSize || "A4";
+  const paper = PHYSICAL_PAPER_SPECS[paperId] || PHYSICAL_PAPER_SPECS.A4;
   return new Document({
     numbering: {
       config: [{
@@ -465,7 +531,12 @@ export function buildResumeDocument(rawData: ResumeData, template: TemplateId) {
       }],
     },
     sections: [{
-      properties: { page: { margin: { top: 720, right: 720, bottom: 720, left: 720 } } },
+      properties: {
+        page: {
+          size: { width: paper.dxaWidth, height: paper.dxaHeight },
+          margin: { top: 720, right: 720, bottom: 720, left: 720 },
+        },
+      },
       children,
     }],
   });

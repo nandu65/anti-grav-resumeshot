@@ -1,0 +1,22 @@
+{
+  "sourceProfile": {
+    "name": "Aarav Mehta",
+    "email": "aarav.synth@example.com",
+    "educationCount": 4,
+    "experienceCount": 1
+  },
+  "pdfRoundTrip": {
+    "extractedPages": 1,
+    "reimportedName": "Aarav Mehta",
+    "reimportedEmail": "aarav.synth@example.com",
+    "reimportedEducationCount": 5,
+    "reimportedExperienceCount": 0
+  },
+  "docxRoundTrip": {
+    "tableCount": 1,
+    "reimportedName": "Aarav Mehta",
+    "reimportedEmail": "aarav.synth@example.com",
+    "reimportedEducationCount": 5,
+    "reimportedExperienceCount": 0
+  }
+}

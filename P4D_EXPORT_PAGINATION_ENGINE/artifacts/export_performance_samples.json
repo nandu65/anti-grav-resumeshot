@@ -1,0 +1,14 @@
+{
+  "sampleCountPerFormat": 280,
+  "totalDocumentsGenerated": 560,
+  "pdfMs": {
+    "median": 5.65,
+    "p95": 14.27,
+    "max": 84.95
+  },
+  "docxMs": {
+    "median": 25.7,
+    "p95": 66.26,
+    "max": 188.97
+  }
+}

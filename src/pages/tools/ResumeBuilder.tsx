@@ -33,7 +33,7 @@ import { ImageCropperModal } from "@/components/ImageCropperModal";
 import { SectionStyleControls, SectionStyles } from "@/components/SectionStyleControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 
@@ -53,7 +53,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import {
   TEMPLATES, TemplateId, ResumeData, ResumePreview, TemplateMiniPreview, SAMPLE_RESUME_DATA,
-  downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, buildResumeDataVerbatim,
+  downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeMarkdownFromData, buildResumeDataVerbatim,
   normalizeResumeSkills, getNormalizedSectionOrder, isGenericSkillCategory, getTrueContentBottom,
   A4_WIDTH_PX, A4_HEIGHT_PX,
 } from "@/lib/resumeTemplates";
@@ -215,6 +215,8 @@ export default function ResumeBuilder() {
 
   const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
   const [showFormattingPanel, setShowFormattingPanel] = useState(true);
+  const [exportLifecycle, setExportLifecycle] = useState<"idle" | "preparing" | "generating" | "validating" | "ready" | "failed">("idle");
+  const [exportDiagnosticSummary, setExportDiagnosticSummary] = useState<string>("");
   const [mobilePreviewTab, setMobilePreviewTab] = useState<"preview" | "format">("preview");
   const [mobileZoom, setMobileZoom] = useState<number>(() =>
     typeof window !== "undefined" ? Math.max(30, Math.min(100, Math.round(((window.innerWidth - 48) / A4_WIDTH_PX) * 100))) : 44
@@ -1074,10 +1076,10 @@ export default function ResumeBuilder() {
     const container = (el?.querySelector(".resume-root-container") as HTMLElement) || el;
     const currentTrueBottom = container ? getTrueContentBottom(container) : sheetHeight;
 
-    const result = calculateFitToOnePageSettings(resumeData.settings || {}, currentTrueBottom);
+    const result = calculateFitToOnePageSettings(resumeData.settings || {}, currentTrueBottom, activePaperSize);
 
     if (result.isAlreadySinglePage) {
-      toast.success("Your resume already fits perfectly on 1 page!");
+      toast.success("Your resume already fits on 1 page!");
       return;
     }
 
@@ -1085,7 +1087,11 @@ export default function ResumeBuilder() {
       ...prev,
       settings: result.settings,
     }));
-    toast.success(`Snapped to 1 page! (${result.description})`);
+    if (result.recommendMultiPage) {
+      toast.info(result.description);
+    } else {
+      toast.success(`Adjusted spacing to fit 1 page (${result.description})`);
+    }
   };
 
   const printPdf = async () => {
@@ -1100,23 +1106,50 @@ export default function ResumeBuilder() {
   };
 
   const downloadPdf = async () => {
-    const toastId = toast.loading("Preparing PDF...");
+    setExportLifecycle("preparing");
+    const toastId = toast.loading("Preparing native vector PDF...");
     try {
-      await new Promise(r => setTimeout(r, 100));
+      setExportLifecycle("generating");
+      await new Promise(r => setTimeout(r, 80));
       await downloadResumePdfFromData(resumeData, template);
-      toast.success("PDF downloaded successfully!", { id: toastId });
+      setExportLifecycle("ready");
+      toast.success("Native vector PDF downloaded!", { id: toastId });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to generate PDF", { id: toastId });
+      setExportLifecycle("failed");
+      toast.error(e instanceof Error ? e.message : "Failed to generate PDF — try Print or DOCX.", { id: toastId });
     }
   };
-  
+
   const downloadDocx = async () => {
-    const toastId = toast.loading("Generating Word document...");
+    setExportLifecycle("generating");
+    const toastId = toast.loading("Generating editable Word document...");
     try {
       await downloadResumeDocxFromData(resumeData, template);
-      toast.success("Word document downloaded!", { id: toastId });
+      setExportLifecycle("ready");
+      toast.success("Editable Word (.docx) downloaded!", { id: toastId });
     } catch (e) {
+      setExportLifecycle("failed");
       toast.error(e instanceof Error ? e.message : "Failed to generate Word document", { id: toastId });
+    }
+  };
+
+  const verifyCurrentExport = async () => {
+    if (!resumeData) return;
+    setExportLifecycle("validating");
+    try {
+      const [{ generateNativeVectorPdf }, { validateExportedPdf }] = await Promise.all([
+        import("@/lib/export/nativePdfExporter"),
+        import("@/lib/export/documentValidator"),
+      ]);
+      const pdfRes = generateNativeVectorPdf(resumeData, template, { paperSize: activePaperSize });
+      const report = await validateExportedPdf(pdfRes.bytes, resumeData, activePaperSize);
+      setExportDiagnosticSummary(
+        `Verified: ${report.pageCount} page(s), ${activePaperSize}, ${report.hasSelectableText ? "searchable text" : "no text"}, ${report.missingRequiredFields.length} missing fields`
+      );
+      setExportLifecycle("ready");
+    } catch (err) {
+      setExportLifecycle("failed");
+      setExportDiagnosticSummary(err instanceof Error ? err.message : "Export validation failed");
     }
   };
 
@@ -1523,7 +1556,7 @@ export default function ResumeBuilder() {
                 >
                   <FileText className="h-3 w-3" />
                   <span>
-                    {sheetHeight <= A4_HEIGHT_PX + 25 ? "1 Page (ATS Optimal)" : `~${Math.ceil(sheetHeight / A4_HEIGHT_PX)} Pages (Overflow)`}
+                    {sheetHeight <= A4_HEIGHT_PX + 25 ? "1 Page Layout" : `~${Math.ceil(sheetHeight / A4_HEIGHT_PX)} Pages (Overflow)`}
                   </span>
                 </div>
 
@@ -1644,31 +1677,68 @@ export default function ResumeBuilder() {
                       <span>Print / Browser Save</span>
                     </Button>
                     <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={downloadDocx} disabled={!resumeData || !resumeData.name}><FileEdit className="h-3.5 w-3.5 text-emerald-400 shrink-0" /> Word (.docx)</Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => { downloadPlainTextResume(resumeData); triggerConfetti(); }} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" /> ATS Plain Text (.txt)</Button>
+                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => { downloadPlainTextResume(resumeData); triggerConfetti(); }} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" /> Plain Text (.txt)</Button>
+                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => downloadResumeMarkdownFromData(resumeData)} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-sky-400 shrink-0" /> Markdown (.md)</Button>
+                    <div className="mt-1.5 pt-1.5 border-t border-white/10 space-y-1.5">
+                      <div className="px-2 flex items-center justify-between text-[10px] text-zinc-400">
+                        <span>{activePaperDims.label} · {Math.max(1, Math.ceil(sheetHeight / activePaperDims.heightPx))}p</span>
+                        <span className="uppercase font-mono text-emerald-400">{exportLifecycle}</span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-testid="verify-export-btn"
+                        onClick={verifyCurrentExport}
+                        disabled={!resumeData || !resumeData.name}
+                        className="w-full h-7 text-[11px] border-white/10 bg-[#11141b] text-zinc-200 hover:text-white"
+                      >
+                        <ShieldCheck className="h-3 w-3 mr-1.5 text-emerald-400" />
+                        Verify Exported PDF
+                      </Button>
+                      {exportDiagnosticSummary && (
+                        <p className="px-2 text-[10px] text-emerald-300 leading-snug" data-testid="export-diagnostic-summary">
+                          {exportDiagnosticSummary}
+                        </p>
+                      )}
+                    </div>
                   </PopoverContent>
                 </Popover>
 
                 <div className="lg:hidden">
-                    <Sheet>
+                    <Sheet onOpenChange={(open) => { if (open) setMobilePreviewTab("preview"); }}>
                         <SheetTrigger asChild>
                             <Button
                               variant="outline"
                               size="sm"
                               data-testid="mobile-preview-btn"
-                              className="h-8 px-2.5 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                              onClick={() => {
+                                setMobilePreviewTab("preview");
+                                if (typeof window !== "undefined") {
+                                  setMobileZoom(Math.max(30, Math.min(100, Math.round(((window.innerWidth - 36) / activePaperDims.widthPx) * 100))));
+                                }
+                              }}
+                              className="h-8 px-2.5 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 shadow-sm shrink-0"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               <span>Preview</span>
                             </Button>
                         </SheetTrigger>
                         <SheetContent side="bottom" data-testid="mobile-preview-sheet" className="h-[92vh] p-0 bg-[#090b0e] border-white/10 text-zinc-100 flex flex-col">
+                            <SheetTitle className="sr-only">Mobile Resume Preview</SheetTitle>
+                            <SheetDescription className="sr-only">Preview, zoom, format, and export your resume</SheetDescription>
                             <div className="p-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
                                 <div className="flex items-center gap-1.5">
                                   <Button
                                     type="button"
                                     size="sm"
                                     variant={mobilePreviewTab === "preview" ? "secondary" : "ghost"}
-                                    onClick={() => setMobilePreviewTab("preview")}
+                                    onClick={() => {
+                                setMobilePreviewTab("preview");
+                                if (typeof window !== "undefined") {
+                                  setMobileZoom(Math.max(30, Math.min(100, Math.round(((window.innerWidth - 36) / activePaperDims.widthPx) * 100))));
+                                }
+                              }}
                                     className="h-7 px-2.5 text-xs"
                                   >
                                     Preview

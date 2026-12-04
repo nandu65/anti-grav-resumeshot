@@ -166,7 +166,7 @@ export function ResumeDesignFormattingPanel({
                     <p className="text-[10px] text-zinc-400 truncate">
                       {isOverflowing
                         ? "Auto-tune spacing & font to fit 1 page"
-                        : "Optimal 1-page layout"}
+                        : "Fits on 1 page"}
                     </p>
                   </div>
                 </div>
