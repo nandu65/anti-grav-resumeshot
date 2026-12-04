@@ -1,0 +1,33 @@
+{
+  "benchmarkRunId": "p4d1_1796404666626",
+  "timestamp": "2026-12-04T17:17:46.626Z",
+  "environment": {
+    "node": "v24.19.0",
+    "platform": "win32",
+    "cpus": 16
+  },
+  "totalMatrixPairs": 210,
+  "totalDocumentsGenerated": 420,
+  "failures": 0,
+  "pdf1PageMs": {
+    "sampleCount": 70,
+    "min": 105.81,
+    "median": 174.76,
+    "p95": 221.43,
+    "max": 245.21
+  },
+  "pdfMultiPageMs": {
+    "sampleCount": 140,
+    "min": 111.99,
+    "median": 200.65,
+    "p95": 266.71,
+    "max": 345.97
+  },
+  "docxAllMs": {
+    "sampleCount": 210,
+    "min": 13.99,
+    "median": 41.78,
+    "p95": 97.05,
+    "max": 137.91
+  }
+}

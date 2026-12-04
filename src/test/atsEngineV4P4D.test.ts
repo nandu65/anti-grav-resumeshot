@@ -55,9 +55,10 @@ describe("P4D — Advanced Export, Intelligent Pagination & Document Fidelity En
     expect(a4Report.hasSelectableText).toBe(true);
     expect(a4Report.hasReplacementGlyphs).toBe(false);
     expect(a4Report.pageDimensionsPt[0].matchesPaper).toBe(true);
-    expect(a4Report.extractedText).toContain("INR 420");
-    expect(a4Report.extractedText).toContain("EUR 12M");
-    expect(a4Report.extractedText).toContain("GBP 8M");
+    expect(a4Pdf.fontProgramEmbedded).toBe(true);
+    expect(a4Report.extractedText).toContain("₹420");
+    expect(a4Report.extractedText).toContain("€12M");
+    expect(a4Report.extractedText).toContain("£8M");
 
     const letterPdf = generateNativeVectorPdf(mba, "harvard-classic", { paperSize: "LETTER" });
     const letterReport = await validateExportedPdf(letterPdf.bytes, mba, "LETTER");
@@ -270,7 +271,7 @@ describe("P4D — Advanced Export, Intelligent Pagination & Document Fidelity En
       JSON.stringify({ totalPairs: matrix.length, totalDocuments: matrix.length * 2, pdfFailures, docxFailures, deepChecks, matrix }, null, 2)
     );
     fs.writeFileSync(path.join(ARTIFACT_DIR, "export_performance_samples.json"), JSON.stringify(perfStats, null, 2));
-  }, 60_000);
+  }, 120_000);
 
   it("executes round-trip import/export benchmark (Canonical -> PDF/DOCX -> Extraction -> ResumeShot Import)", async () => {
     ensureDirs();

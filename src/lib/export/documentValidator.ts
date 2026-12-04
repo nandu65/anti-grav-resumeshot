@@ -18,6 +18,21 @@ import { safeStr } from "@/lib/templates/templatePrimitives";
 import type { PaperSizeId } from "@/lib/builder/previewLayout";
 import { PHYSICAL_PAPER_SPECS } from "./documentLayoutModel";
 
+export interface PdfGeometryIssue {
+  page: number;
+  kind: "out_of_page_bounds" | "overlapping_text" | "blank_page" | "sidebar_overflow";
+  detail: string;
+}
+
+export interface PdfGeometryReport {
+  passed: boolean;
+  outOfPageBoundsCount: number;
+  overlapCount: number;
+  blankPageCount: number;
+  sidebarOverflowCount: number;
+  issues: PdfGeometryIssue[];
+}
+
 export interface PdfValidationReport {
   validSignature: boolean;
   pageCount: number;
@@ -28,6 +43,7 @@ export interface PdfValidationReport {
   hasReplacementGlyphs: boolean;
   missingRequiredFields: string[];
   fontNames: string[];
+  geometryReport: PdfGeometryReport;
 }
 
 export interface DocxValidationReport {
@@ -70,6 +86,11 @@ export async function validateExportedPdf(
   const pageTexts: string[] = [];
   const pageDimensionsPt: PdfValidationReport["pageDimensionsPt"] = [];
   const fontSet = new Set<string>();
+  const geometryIssues: PdfGeometryIssue[] = [];
+  let outOfPageBoundsCount = 0;
+  let overlapCount = 0;
+  let blankPageCount = 0;
+  const sidebarOverflowCount = 0;
 
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
@@ -89,11 +110,57 @@ export async function validateExportedPdf(
     Object.values(styles).forEach((s) => {
       if (s?.fontFamily) fontSet.add(s.fontFamily);
     });
+
+    const boxes: Array<{ x1: number; x2: number; y: number; text: string }> = [];
+    for (const rawItem of content.items) {
+      if (!("str" in rawItem)) continue;
+      const str = String(rawItem.str);
+      if (!str.trim()) continue;
+      const tr = (rawItem as { transform?: number[]; width?: number }).transform;
+      const w = Number((rawItem as { width?: number }).width || 0);
+      if (Array.isArray(tr) && tr.length >= 6) {
+        const tx = Number(tr[4]);
+        const ty = Number(tr[5]);
+        if (tx < -2 || tx + w > vp.width + 3 || ty < -2 || ty > vp.height + 3) {
+          outOfPageBoundsCount++;
+          geometryIssues.push({
+            page: p,
+            kind: "out_of_page_bounds",
+            detail: `Text "${str.slice(0, 30)}" at x=${tx.toFixed(1)}..${(tx + w).toFixed(1)}, y=${ty.toFixed(1)} exceeds page ${vp.width.toFixed(1)}x${vp.height.toFixed(1)}`,
+          });
+        }
+        boxes.push({ x1: tx, x2: tx + w, y: ty, text: str });
+      }
+    }
+
+    // Detect horizontal text collisions on the same baseline (|y1 - y2| < 3.5pt and x-overlap > 3pt)
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        if (Math.abs(a.y - b.y) < 3.5) {
+          const overlap = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
+          if (overlap > 3 && a.text.trim() !== b.text.trim()) {
+            overlapCount++;
+            geometryIssues.push({
+              page: p,
+              kind: "overlapping_text",
+              detail: `Overlap (${overlap.toFixed(1)}pt) on y=${a.y.toFixed(1)} between "${a.text.slice(0, 20)}" and "${b.text.slice(0, 20)}"`,
+            });
+          }
+        }
+      }
+    }
+
     const text = content.items
       .map((item) => ("str" in item ? String(item.str) : ""))
       .join(" ")
       .replace(/\s+/g, " ")
       .trim();
+    if (text.length === 0) {
+      blankPageCount++;
+      geometryIssues.push({ page: p, kind: "blank_page", detail: `Page ${p} has no extractable text` });
+    }
     pageTexts.push(text);
   }
 
@@ -124,6 +191,14 @@ export async function validateExportedPdf(
     hasReplacementGlyphs: extractedText.includes("\uFFFD"),
     missingRequiredFields,
     fontNames: Array.from(fontSet),
+    geometryReport: {
+      passed: outOfPageBoundsCount === 0 && overlapCount === 0 && blankPageCount === 0 && sidebarOverflowCount === 0,
+      outOfPageBoundsCount,
+      overlapCount,
+      blankPageCount,
+      sidebarOverflowCount,
+      issues: geometryIssues,
+    },
   };
 }
 

@@ -7964,7 +7964,8 @@ export async function downloadResumePdfFromData(rawData: ResumeData, template: T
 
   // 2. Local Native Vector PDF Export via jsPDF + PaginatedDocumentLayout (100% searchable, never rasterized)
   try {
-    const { generateNativeVectorPdf } = await import("./export/nativePdfExporter");
+    const { ensureUnicodeFontsLoaded, generateNativeVectorPdf } = await import("./export/nativePdfExporter");
+    await ensureUnicodeFontsLoaded();
     const result = generateNativeVectorPdf(data, template, {
       paperSize: data.settings?.paperSize || "A4",
     });

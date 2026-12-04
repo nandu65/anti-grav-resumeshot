@@ -1,0 +1,48 @@
+{
+  "original": {
+    "name": "Aarav Mehta",
+    "email": "aarav.synth@example.com",
+    "educationCount": 4,
+    "experiencePlusInternships": 1
+  },
+  "pdfReimport": {
+    "name": "Aarav Mehta",
+    "email": "aarav.synth@example.com",
+    "educationCount": 4,
+    "experienceCount": 0,
+    "internshipCount": 1
+  },
+  "docxReimport": {
+    "name": "Aarav Mehta",
+    "email": "aarav.synth@example.com",
+    "educationCount": 4,
+    "experienceCount": 0,
+    "internshipCount": 1
+  },
+  "headingVariantsTested": [
+    {
+      "heading": "Professional Experience & Internships",
+      "totalExtracted": 1
+    },
+    {
+      "heading": "Work Experience and Projects",
+      "totalExtracted": 1
+    },
+    {
+      "heading": "Internship Experience",
+      "totalExtracted": 1
+    },
+    {
+      "heading": "Industrial Training",
+      "totalExtracted": 1
+    },
+    {
+      "heading": "Articleship",
+      "totalExtracted": 1
+    },
+    {
+      "heading": "Practical Training",
+      "totalExtracted": 1
+    }
+  ]
+}

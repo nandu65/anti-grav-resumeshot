@@ -1,9 +1,11 @@
 /**
- * Native Vector PDF Exporter (P4D)
+ * Native Vector PDF Exporter with SIL OFL Unicode TTF Font Embedding (P4D.1)
  *
  * Generates 100% searchable, selectable native vector PDFs using jsPDF
- * directly from PaginatedDocumentLayout. Never silently downgrades to
- * rasterized canvas-image PDFs.
+ * directly from PaginatedDocumentLayout. Embeds NotoSans-Regular.ttf and
+ * NotoSans-Bold.ttf (SIL OFL 1.1) when available so ₹, €, £, —, –, “”,
+ * •, and accented Latin characters are preserved verbatim without
+ * substitution. Never silently downgrades to rasterized canvas-image PDFs.
  */
 import { jsPDF } from "jspdf";
 import type { ResumeData, TemplateId } from "@/lib/resumeTemplates";
@@ -15,16 +17,75 @@ import {
   type PaginationOptions,
 } from "./documentLayoutModel";
 
-export const PDF_RENDERER_VERSION = "2.0.0-vector";
+export const PDF_RENDERER_VERSION = "2.1.0-unicode-ttf";
 
 export interface NativePdfExportResult {
   bytes: Uint8Array;
   blob: Blob;
   layout: PaginatedDocumentLayout;
-  pdfFontFamily: "helvetica" | "times" | "courier";
+  pdfFontFamily: "NotoSans" | "helvetica" | "times" | "courier";
+  fontProgramEmbedded: boolean;
   rendererVersion: string;
   isNativeVector: true;
   unicodeNormalized: boolean;
+}
+
+let cachedRegularBase64: string | null = null;
+let cachedBoldBase64: string | null = null;
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(bytes).toString("base64");
+  }
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function tryLoadNodeFontsSync(): boolean {
+  if (cachedRegularBase64 && cachedBoldBase64) return true;
+  if (typeof process === "undefined" || !process.versions?.node) return false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require("node:fs") as typeof import("node:fs");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require("node:path") as typeof import("node:path");
+    const regPath = path.resolve(process.cwd(), "public/fonts/NotoSans-Regular.ttf");
+    const boldPath = path.resolve(process.cwd(), "public/fonts/NotoSans-Bold.ttf");
+    if (fs.existsSync(regPath) && fs.existsSync(boldPath)) {
+      cachedRegularBase64 = fs.readFileSync(regPath).toString("base64");
+      cachedBoldBase64 = fs.readFileSync(boldPath).toString("base64");
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+export async function ensureUnicodeFontsLoaded(): Promise<boolean> {
+  if (cachedRegularBase64 && cachedBoldBase64) return true;
+  if (tryLoadNodeFontsSync()) return true;
+  if (typeof fetch !== "undefined") {
+    try {
+      const [regRes, boldRes] = await Promise.all([
+        fetch("/fonts/NotoSans-Regular.ttf"),
+        fetch("/fonts/NotoSans-Bold.ttf"),
+      ]);
+      if (regRes.ok && boldRes.ok) {
+        const [regBuf, boldBuf] = await Promise.all([regRes.arrayBuffer(), boldRes.arrayBuffer()]);
+        cachedRegularBase64 = uint8ToBase64(new Uint8Array(regBuf));
+        cachedBoldBase64 = uint8ToBase64(new Uint8Array(boldBuf));
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 export function resolvePdfFontFamily(fontFamily?: string): "helvetica" | "times" | "courier" {
@@ -38,13 +99,11 @@ export function resolvePdfFontFamily(fontFamily?: string): "helvetica" | "times"
   return "helvetica";
 }
 
-/**
- * Normalizes non-WinAnsi Unicode symbols cleanly so standard PDF Type1 fonts
- * never emit CID corruption or replacement characters during extraction,
- * while preserving Latin-1 accented characters (é, ü, ñ, ç, etc.).
- */
-export function normalizePdfText(input: string): string {
+export function normalizePdfText(input: string, preserveUnicode = false): string {
   if (!input) return "";
+  if (preserveUnicode) {
+    return input.replace(/\u00A0/g, " ");
+  }
   return input
     .replace(/\u20B9/g, "INR ")
     .replace(/\u20AC/g, "EUR ")
@@ -57,6 +116,31 @@ export function normalizePdfText(input: string): string {
     .replace(/\u00A0/g, " ")
     // eslint-disable-next-line no-control-regex
     .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "");
+}
+
+function wrapTextSafe(pdf: jsPDF, text: string, maxWidthPt: number): string[] {
+  const safeMax = Math.max(24, maxWidthPt);
+  const initial: string[] = pdf.splitTextToSize(text, safeMax);
+  const out: string[] = [];
+  for (const line of initial) {
+    if (pdf.getTextWidth(line) <= safeMax + 0.5) {
+      out.push(line);
+      continue;
+    }
+    // Break unspaced tokens (long emails/URLs) cleanly inside column width
+    let current = "";
+    for (const ch of line) {
+      const candidate = current + ch;
+      if (pdf.getTextWidth(candidate) > safeMax && current.length > 0) {
+        out.push(current);
+        current = ch;
+      } else {
+        current = candidate;
+      }
+    }
+    if (current) out.push(current);
+  }
+  return out.length > 0 ? out : [""];
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -76,7 +160,7 @@ export function generateNativeVectorPdf(
 ): NativePdfExportResult {
   const layout = buildPaginatedDocumentLayout(data, templateId, options);
   const meta = TEMPLATE_REGISTRY_BY_ID[templateId] || TEMPLATE_REGISTRY_BY_ID.modern;
-  const pdfFont = resolvePdfFontFamily(layout.fontFamily);
+  const fallbackFont = resolvePdfFontFamily(layout.fontFamily);
   const [accR, accG, accB] = hexToRgb(layout.accentColor);
 
   const pdf = new jsPDF({
@@ -86,9 +170,24 @@ export function generateNativeVectorPdf(
     compress: true,
   });
 
+  const hasEmbeddedNoto = tryLoadNodeFontsSync() || !!(cachedRegularBase64 && cachedBoldBase64);
+  let activeFont: "NotoSans" | "helvetica" | "times" | "courier" = fallbackFont;
+  let fontProgramEmbedded = false;
+
+  if (hasEmbeddedNoto && cachedRegularBase64 && cachedBoldBase64) {
+    pdf.addFileToVFS("NotoSans-Regular.ttf", cachedRegularBase64);
+    pdf.addFont("NotoSans-Regular.ttf", "NotoSans", "normal");
+    pdf.addFileToVFS("NotoSans-Bold.ttf", cachedBoldBase64);
+    pdf.addFont("NotoSans-Bold.ttf", "NotoSans", "bold");
+    activeFont = "NotoSans";
+    fontProgramEmbedded = true;
+  }
+
+  const norm = (s: string) => normalizePdfText(s, fontProgramEmbedded);
+
   pdf.setProperties({
-    title: normalizePdfText(data.name ? `${data.name} - Resume` : "Resume"),
-    creator: `ResumeShot P4D Vector Engine ${PDF_RENDERER_VERSION}`,
+    title: norm(data.name ? `${data.name} - Resume` : "Resume"),
+    creator: `ResumeShot P4D.1 Vector Engine ${PDF_RENDERER_VERSION}`,
   });
 
   const isSidebarLeft = layout.layoutFamily === "sidebar-left";
@@ -114,7 +213,7 @@ export function generateNativeVectorPdf(
     colW: number,
     startY: number,
     darkBg: boolean
-  ) => {
+  ): number => {
     let y = startY;
     const textRgb: [number, number, number] = darkBg ? [255, 255, 255] : [17, 24, 39];
     const mutedRgb: [number, number, number] = darkBg ? [226, 232, 240] : [75, 85, 99];
@@ -123,26 +222,26 @@ export function generateNativeVectorPdf(
       if (blk.kind === "header") {
         const hdrX = blk.column === "full" ? layout.marginsPt.left : startX;
         const hdrW = blk.column === "full" ? usableWidth : colW;
-        pdf.setFont(pdfFont, "bold");
+        pdf.setFont(activeFont, "bold");
         pdf.setFontSize(18);
         pdf.setTextColor(...(blk.column === "full" ? [17, 24, 39] : textRgb));
-        const nameLines = pdf.splitTextToSize(normalizePdfText(blk.text), hdrW);
+        const nameLines = wrapTextSafe(pdf, norm(blk.text), hdrW);
         pdf.text(nameLines, hdrX, y + 14);
         y += nameLines.length * 20;
 
         if (blk.secondaryText) {
-          pdf.setFont(pdfFont, "normal");
+          pdf.setFont(activeFont, "normal");
           pdf.setFontSize(11);
           pdf.setTextColor(...(blk.column === "full" ? [55, 65, 81] : mutedRgb));
-          const titleLines = pdf.splitTextToSize(normalizePdfText(blk.secondaryText), hdrW);
+          const titleLines = wrapTextSafe(pdf, norm(blk.secondaryText), hdrW);
           pdf.text(titleLines, hdrX, y + 6);
           y += titleLines.length * 14;
         }
         if (blk.rightText) {
-          pdf.setFont(pdfFont, "normal");
+          pdf.setFont(activeFont, "normal");
           pdf.setFontSize(9);
           pdf.setTextColor(...(blk.column === "full" ? [75, 85, 99] : mutedRgb));
-          const contactLines = pdf.splitTextToSize(normalizePdfText(blk.rightText), hdrW);
+          const contactLines = wrapTextSafe(pdf, norm(blk.rightText), hdrW);
           pdf.text(contactLines, hdrX, y + 6);
           y += contactLines.length * 11;
         }
@@ -152,62 +251,80 @@ export function generateNativeVectorPdf(
         y += 16;
       } else if (blk.kind === "section-heading") {
         y += 4;
-        pdf.setFont(pdfFont, "bold");
+        pdf.setFont(activeFont, "bold");
         pdf.setFontSize(Math.min(13, layout.headingSizePt));
         pdf.setTextColor(...(darkBg ? [255, 255, 255] : [accR, accG, accB]));
-        pdf.text(normalizePdfText(blk.text.toUpperCase()), startX, y + 10);
-        y += 13;
+        const headingLines = wrapTextSafe(pdf, norm(blk.text.toUpperCase()), colW);
+        pdf.text(headingLines, startX, y + 10);
+        y += headingLines.length * 13;
         pdf.setDrawColor(...(darkBg ? [255, 255, 255] : [accR, accG, accB]));
         pdf.setLineWidth(0.6);
         pdf.line(startX, y, startX + colW, y);
         y += 8;
       } else if (blk.kind === "paragraph" || blk.kind === "skills-line") {
-        pdf.setFont(pdfFont, "normal");
+        pdf.setFont(activeFont, "normal");
         pdf.setFontSize(layout.fontSizePt);
         pdf.setTextColor(...textRgb);
-        const lines = pdf.splitTextToSize(normalizePdfText(blk.text), colW);
+        const lines = wrapTextSafe(pdf, norm(blk.text), colW);
         pdf.text(lines, startX, y + layout.fontSizePt);
         y += lines.length * layout.fontSizePt * layout.lineHeight + 3;
       } else if (blk.kind === "entry-header") {
-        pdf.setFont(pdfFont, "bold");
+        const rightStr = norm(blk.rightText || "");
+        pdf.setFont(activeFont, "normal");
+        pdf.setFontSize(Math.max(8.5, layout.fontSizePt - 1));
+        const actualRightW = rightStr ? pdf.getTextWidth(rightStr) : 0;
+        const canPlaceInline = rightStr && actualRightW <= colW * 0.42;
+
+        pdf.setFont(activeFont, "bold");
         pdf.setFontSize(layout.fontSizePt);
         pdf.setTextColor(...textRgb);
-        const rightStr = normalizePdfText(blk.rightText || "");
-        const rightW = rightStr ? Math.min(colW * 0.34, pdf.getTextWidth(rightStr) + 8) : 0;
-        const leftLines = pdf.splitTextToSize(normalizePdfText(blk.text), colW - rightW);
+        const leftAvailW = canPlaceInline ? colW - actualRightW - 12 : colW;
+        const leftLines = wrapTextSafe(pdf, norm(blk.text), leftAvailW);
         pdf.text(leftLines, startX, y + layout.fontSizePt);
-        if (rightStr) {
-          pdf.setFont(pdfFont, "normal");
+
+        if (canPlaceInline) {
+          pdf.setFont(activeFont, "normal");
           pdf.setFontSize(Math.max(8.5, layout.fontSizePt - 1));
           pdf.setTextColor(...mutedRgb);
           pdf.text(rightStr, startX + colW, y + layout.fontSizePt, { align: "right" });
+          y += leftLines.length * layout.fontSizePt * layout.lineHeight + 1;
+        } else {
+          y += leftLines.length * layout.fontSizePt * layout.lineHeight + 1;
+          if (rightStr) {
+            pdf.setFont(activeFont, "normal");
+            pdf.setFontSize(Math.max(8.5, layout.fontSizePt - 1));
+            pdf.setTextColor(...mutedRgb);
+            const rLines = wrapTextSafe(pdf, rightStr, colW);
+            pdf.text(rLines, startX, y + layout.fontSizePt * 0.85);
+            y += rLines.length * layout.fontSizePt * 1.15 + 1;
+          }
         }
-        y += leftLines.length * layout.fontSizePt * layout.lineHeight + 1;
+
         if (blk.secondaryText) {
-          pdf.setFont(pdfFont, "normal");
+          pdf.setFont(activeFont, "normal");
           pdf.setFontSize(Math.max(8.5, layout.fontSizePt - 0.5));
           pdf.setTextColor(...mutedRgb);
-          const secLines = pdf.splitTextToSize(normalizePdfText(blk.secondaryText), colW);
+          const secLines = wrapTextSafe(pdf, norm(blk.secondaryText), colW);
           pdf.text(secLines, startX, y + layout.fontSizePt * 0.85);
           y += secLines.length * layout.fontSizePt * 1.15 + 2;
         }
       } else if (blk.kind === "bullet") {
-        pdf.setFont(pdfFont, "normal");
+        pdf.setFont(activeFont, "normal");
         pdf.setFontSize(layout.fontSizePt);
         pdf.setTextColor(...textRgb);
         const indent = 10;
-        pdf.text("*", startX + 2, y + layout.fontSizePt);
-        const lines = pdf.splitTextToSize(normalizePdfText(blk.text), colW - indent);
+        pdf.text(fontProgramEmbedded ? "•" : "*", startX + 2, y + layout.fontSizePt);
+        const lines = wrapTextSafe(pdf, norm(blk.text), colW - indent);
         pdf.text(lines, startX + indent, y + layout.fontSizePt);
         y += lines.length * layout.fontSizePt * layout.lineHeight + 2;
       } else if ((blk.kind === "academic-table-header" || blk.kind === "academic-table-row") && blk.cells) {
         const colWidths = [colW * 0.27, colW * 0.37, colW * 0.16, colW * 0.20];
         const isHdr = blk.kind === "academic-table-header";
-        pdf.setFont(pdfFont, isHdr ? "bold" : "normal");
+        pdf.setFont(activeFont, isHdr ? "bold" : "normal");
         pdf.setFontSize(Math.max(8, layout.fontSizePt - 1));
 
         const wrappedCols = blk.cells.map((c, ci) =>
-          pdf.splitTextToSize(normalizePdfText(c || ""), colWidths[ci] - 6)
+          wrapTextSafe(pdf, norm(c || ""), colWidths[ci] - 6)
         );
         const maxLines = Math.max(1, ...wrappedCols.map((w) => w.length));
         const rowH = maxLines * (layout.fontSizePt * 1.15) + 6;
@@ -229,6 +346,7 @@ export function generateNativeVectorPdf(
         y += rowH;
       }
     }
+    return y;
   };
 
   layout.pages.forEach((page, pIdx) => {
@@ -243,22 +361,20 @@ export function generateNativeVectorPdf(
 
     let contentStartY = layout.marginsPt.top;
     if (page.hasContinuationHeader) {
-      pdf.setFont(pdfFont, "normal");
+      pdf.setFont(activeFont, "normal");
       pdf.setFontSize(8.5);
       pdf.setTextColor(100, 116, 139);
       pdf.text(
-        normalizePdfText(`${data.name || "Resume"} (Continued)`),
+        norm(`${data.name || "Resume"} (Continued)`),
         layout.marginsPt.left,
         layout.marginsPt.top - 10
       );
       contentStartY = layout.marginsPt.top + 4;
     }
 
-    // Full-width header block pushes both columns down on Page 1
     const fullHeader = page.mainBlocks.find((b) => b.kind === "header" && b.column === "full");
     if (fullHeader) {
-      renderBlocks([fullHeader], layout.marginsPt.left, usableWidth, contentStartY, false);
-      const afterHdrY = contentStartY + fullHeader.estimatedHeightPt + 4;
+      const afterHdrY = renderBlocks([fullHeader], layout.marginsPt.left, usableWidth, contentStartY, false) + 4;
       renderBlocks(
         page.mainBlocks.filter((b) => b.id !== fullHeader.id),
         mainX,
@@ -277,7 +393,7 @@ export function generateNativeVectorPdf(
     }
 
     if (options.showPageNumbers !== false && layout.totalPages > 1) {
-      pdf.setFont(pdfFont, "normal");
+      pdf.setFont(activeFont, "normal");
       pdf.setFontSize(8);
       pdf.setTextColor(100, 116, 139);
       pdf.text(
@@ -297,9 +413,10 @@ export function generateNativeVectorPdf(
     bytes,
     blob,
     layout,
-    pdfFontFamily: pdfFont,
+    pdfFontFamily: activeFont,
+    fontProgramEmbedded,
     rendererVersion: `${PDF_RENDERER_VERSION}:${meta.version}`,
     isNativeVector: true,
-    unicodeNormalized: true,
+    unicodeNormalized: !fontProgramEmbedded,
   };
 }

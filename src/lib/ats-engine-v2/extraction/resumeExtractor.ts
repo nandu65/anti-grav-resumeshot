@@ -21,8 +21,8 @@ import { extractDynamicSkillsFromText } from "../skills/skillNormalizer.ts";
 
 const SECTION_HEADINGS: { canonical: string; re: RegExp }[] = [
   { canonical: "summary", re: /^(?:professional\s+summary|executive\s+summary|profile\s+summary|career\s+summary|summary|profile|career\s+objective|objective|about\s+me)$/i },
-  { canonical: "experience", re: /^(?:work\s+experience(?:\s*[&/]\s*internships?)?|professional\s+experience|experience|employment(?:\s+history)?|career\s+history|work\s+history)$/i },
-  { canonical: "internships", re: /^(?:internships?|internship\s+experience|summer\s+internships?)$/i },
+  { canonical: "experience", re: /^(?:work\s+experience(?:\s*(?:&|and|\/)\s*(?:internships?|projects?))?|professional\s+experience(?:\s*(?:&|and|\/)\s*internships?)?|summer\s+internships?\s*(?:&|and|\/)\s*work\s+experience|internships?\s*(?:&|and|\/)\s*work\s+experience|experience|employment(?:\s+history)?|career\s+history|work\s+history)$/i },
+  { canonical: "internships", re: /^(?:internships?|internship\s+experience|summer\s+internships?|industrial\s+training|articleship|practical\s+training)$/i },
   { canonical: "education", re: /^(?:education|educational\s+qualifications?|academic\s+background|academic\s+qualifications?|educational\s+background|qualifications?)$/i },
   { canonical: "skills", re: /^(?:skills|technical\s+skills(?:\s*[&/]\s*core\s+competencies)?|core\s+competencies|skills\s*(?:and|&)\s*competencies|competencies|key\s+skills|skills\s*&\s*tools|technologies|tech\s+stack)$/i },
   { canonical: "projects", re: /^(?:projects|academic\s+projects|personal\s+projects|key\s+projects|selected\s+projects|portfolio)$/i },
@@ -47,6 +47,13 @@ const COMPACT_HEADING_ALIASES: Array<{ compact: string; canonical: string }> = [
   { compact: "internships", canonical: "internships" },
   { compact: "workexperience", canonical: "experience" },
   { compact: "workexperience&internships", canonical: "experience" },
+  { compact: "summerinternships&workexperience", canonical: "experience" },
+  { compact: "professionalexperience&internships", canonical: "experience" },
+  { compact: "workexperienceandprojects", canonical: "experience" },
+  { compact: "internshipexperience", canonical: "internships" },
+  { compact: "industrialtraining", canonical: "internships" },
+  { compact: "articleship", canonical: "internships" },
+  { compact: "practicaltraining", canonical: "internships" },
   { compact: "professionalexperience", canonical: "experience" },
   { compact: "professionalsummary", canonical: "summary" },
   { compact: "profilesummary", canonical: "summary" },
@@ -242,14 +249,14 @@ function parseExperienceBlock(
     }
 
     const { cleanedLine, interval } = extractDateRangeFromLine(line);
-    const hasPipeOrAt = /\s[|@–—]\s|\bat\b/i.test(cleanedLine);
+    const hasPipeOrAt = /\s[|@–—-]\s|\bat\b/i.test(cleanedLine);
 
     if (interval || hasPipeOrAt || !current) {
       if (current && (interval || current.bullets.length > 0)) {
         flush();
       }
       if (!current) {
-        const parts = cleanedLine.split(/\s*[|@–—]\s*|\s+at\s+/i).map((p) => p.trim()).filter(Boolean);
+        const parts = cleanedLine.split(/\s*[|@–—]\s*|\s+-\s+|\s+at\s+/i).map((p) => p.trim()).filter(Boolean);
         current = {
           role: parts[0] || cleanedLine,
           company: parts[1] || "",
@@ -427,13 +434,15 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
       internshipExperience.push(...parsed.internships);
     } else if (block.canonical === "education") {
       const EDU_TABLE_HEADER_RE =
-        /^(?:qualification|degree|course|examination|program)\s*[|/,\s]+(?:institution|college|school|university|board)/i;
+        /^(?:qualification|degree|course|examination|program)(?:\s*\/\s*(?:degree|course|qualification))?\s*(?:[|/,\s\t]+|$)(?:.*?\b(?:institution|college|school|university|board|year|score|status|cgpa|percentage|marks)\b)?/i;
+      const EDU_STANDALONE_COL_HEADER_RE =
+        /^(?:qualification\s*(?:\/\s*degree)?|institution\s*(?:\/\s*university\s*(?:\/\s*board)?)?|university\s*\/\s*board|year|academic\s+year|score\s*(?:\/\s*status)?|cgpa\s*\/\s*%|marks\s*\/?\s*percentage)$/i;
       const DEGREE_START_RE =
         /\b(?:mba|pgdm|m\.?tech|m\.?sc|m\.?com|m\.?a\.?|b\.?tech|b\.?e\.?|b\.?com|b\.?sc|b\.?a\.?|bba|bca|mca|ll\.?b\.?|ph\.?d|bachelor|master|diploma|class\s*x(?:ii)?|12th|10th|sslc|ssc|hsc|puc|ca\s+(?:foundation|intermediate|final)|cma|cs|chartered\s+accountant)\b/i;
 
       for (let i = 0; i < cleanLines.length; i++) {
         const line = stripBulletPrefix(cleanLines[i]);
-        if (!line || EDU_TABLE_HEADER_RE.test(line)) continue;
+        if (!line || EDU_TABLE_HEADER_RE.test(line) || EDU_STANDALONE_COL_HEADER_RE.test(line)) continue;
 
         const { cleanedLine, interval } = extractDateRangeFromLine(line);
         const parts = cleanedLine.split(/\s*[|–—]\s*/).map((p) => p.trim()).filter(Boolean);

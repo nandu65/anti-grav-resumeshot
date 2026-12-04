@@ -1137,10 +1137,11 @@ export default function ResumeBuilder() {
     if (!resumeData) return;
     setExportLifecycle("validating");
     try {
-      const [{ generateNativeVectorPdf }, { validateExportedPdf }] = await Promise.all([
+      const [{ ensureUnicodeFontsLoaded, generateNativeVectorPdf }, { validateExportedPdf }] = await Promise.all([
         import("@/lib/export/nativePdfExporter"),
         import("@/lib/export/documentValidator"),
       ]);
+      await ensureUnicodeFontsLoaded();
       const pdfRes = generateNativeVectorPdf(resumeData, template, { paperSize: activePaperSize });
       const report = await validateExportedPdf(pdfRes.bytes, resumeData, activePaperSize);
       setExportDiagnosticSummary(
@@ -1647,7 +1648,7 @@ export default function ResumeBuilder() {
 
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button className="h-8 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer text-xs transition-all">
+                    <Button aria-label="Export resume" className="h-8 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer text-xs transition-all">
                       <Download className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">Export</span>
                     </Button>
@@ -1753,7 +1754,7 @@ export default function ResumeBuilder() {
                                     Format
                                   </Button>
                                 </div>
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center gap-1 mr-8">
                                   {mobilePreviewTab === "preview" && (
                                     <>
                                       <Button
@@ -2861,7 +2862,7 @@ export default function ResumeBuilder() {
                                        <GripVertical className="h-4 w-4" />
                                        <span>Education #{i + 1}</span>
                                      </div>
-                                      <div className="flex items-center gap-1">
+                                      <div className="flex items-center gap-1 mr-8">
                                         <Button type="button" variant="ghost" size="icon" aria-label={`Move education ${i + 1} up`} disabled={i === 0} className="h-7 w-7 rounded-full text-zinc-400 hover:text-white" onClick={() => { const n = [...resumeData.education]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setResumeData({ ...resumeData, education: n }); }}>
                                           <ArrowUp className="h-3.5 w-3.5" />
                                         </Button>

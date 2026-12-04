@@ -167,11 +167,15 @@ export function buildPaginatedDocumentLayout(
     ...(data.links || []).map((l) => safeStr(l.url) || safeStr(l.label)).filter(Boolean),
   ].filter(Boolean);
 
-  // Candidate header always appears at top of Page 1
-  const headerTarget = meta.layoutFamily === "sidebar-left" && (templateId === "modern" || templateId === "teal-left")
-    ? "sidebar"
-    : "full";
-  const headerWidth = headerTarget === "sidebar" ? sidebarWidthPt : usableWidthTotalPt;
+  // Candidate header: sidebar-left (modern/teal-left) goes in sidebar; sidebar-right (sidebar-dark) stays in main column so it never crosses into the right sidebar
+  const headerTarget: "full" | "main" | "sidebar" =
+    meta.layoutFamily === "sidebar-left" && (templateId === "modern" || templateId === "teal-left")
+      ? "sidebar"
+      : meta.layoutFamily === "sidebar-right"
+      ? "main"
+      : "full";
+  const headerWidth =
+    headerTarget === "sidebar" ? sidebarWidthPt : headerTarget === "main" ? mainWidthPt : usableWidthTotalPt;
   const contactStr = contactParts.join(" · ");
   const headerBlock: LayoutBlock = {
     id: "blk_header",

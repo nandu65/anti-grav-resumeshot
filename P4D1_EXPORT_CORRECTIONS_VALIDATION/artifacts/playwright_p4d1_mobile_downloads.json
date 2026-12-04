@@ -1,0 +1,17 @@
+{
+  "mobilePreview360HasResume": true,
+  "mobilePdfDownload": {
+    "filename": "aarav-mehta-indian-mba-placement.pdf",
+    "sizeBytes": 78782,
+    "validPdfSignature": true
+  },
+  "mobileDocxDownload": {
+    "filename": "aarav-mehta-indian-mba-placement-Editable.docx",
+    "sizeBytes": 9641,
+    "validZipSignature": true
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": []
+}
