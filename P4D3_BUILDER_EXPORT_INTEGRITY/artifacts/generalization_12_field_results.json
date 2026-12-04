@@ -1,0 +1,116 @@
+[
+  {
+    "id": "fix_01_multi_intern",
+    "purpose": "Multiple internships separation & dates",
+    "passed": true,
+    "actual": {
+      "internships": [
+        "Product Intern@Alpha Labs",
+        "Strategy Intern@Beta Corp"
+      ]
+    }
+  },
+  {
+    "id": "fix_02_multi_jobs",
+    "purpose": "Multiple full-time jobs grouping",
+    "passed": true,
+    "actual": {
+      "jobs": [
+        "Senior Engineer@CloudNine Systems",
+        "Software Engineer@DataForge Inc"
+      ]
+    }
+  },
+  {
+    "id": "fix_03_multi_projects",
+    "purpose": "Multiple projects with bullet association",
+    "passed": true,
+    "actual": {
+      "projects": [
+        "Distributed KV Store(1)",
+        "Real-Time Fraud Detector(1)"
+      ]
+    }
+  },
+  {
+    "id": "fix_04_pursuing_edu",
+    "purpose": "Pursuing qualification recognition",
+    "passed": true,
+    "actual": {
+      "status": "pursuing",
+      "gpa": "9.1 CGPA"
+    }
+  },
+  {
+    "id": "fix_05_leadership",
+    "purpose": "Leadership role and bullet preservation",
+    "passed": true,
+    "actual": {
+      "leadership": [
+        "President, Robotics Club — IIT Example ()",
+        "Led 40-member autonomous rover team."
+      ]
+    }
+  },
+  {
+    "id": "fix_06_custom_sections",
+    "purpose": "Custom section title and items",
+    "passed": true,
+    "actual": {
+      "extracted": "Hostel General Secretary Placement Cell Coordinator"
+    }
+  },
+  {
+    "id": "fix_07_skills_matrix",
+    "purpose": "Categorized skills extraction",
+    "passed": true,
+    "actual": {
+      "skillCount": 6
+    }
+  },
+  {
+    "id": "fix_08_certifications",
+    "purpose": "Certifications preservation",
+    "passed": true,
+    "actual": {
+      "certs": [
+        "AWS Solutions Architect Associate",
+        "CFA Level II Candidate"
+      ]
+    }
+  },
+  {
+    "id": "fix_09_unicode_currency",
+    "purpose": "Unicode currency and punctuation",
+    "passed": true,
+    "actual": {
+      "bullet": "Managed ₹45 Cr portfolio with €1.2M cross-border exposure."
+    }
+  },
+  {
+    "id": "fix_10_linkedin_url",
+    "purpose": "Professional link preservation",
+    "passed": true,
+    "actual": {
+      "linkedin": "linkedin.com/in/sneha-gupta-fin",
+      "github": "github.com/snehagupta"
+    }
+  },
+  {
+    "id": "fix_11_academic_table_4rows",
+    "purpose": "4-row academic table without header row pollution",
+    "passed": true,
+    "actual": {
+      "count": 4
+    }
+  },
+  {
+    "id": "fix_12_company_suffix_location",
+    "purpose": "Corporate suffix guard in Company, Location split",
+    "passed": true,
+    "actual": {
+      "company": "Apex Advisory Pvt. Ltd.",
+      "location": "Bengaluru"
+    }
+  }
+]

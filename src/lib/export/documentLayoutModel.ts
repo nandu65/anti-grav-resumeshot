@@ -7,7 +7,7 @@
  * manual page breaks, and multi-column/sidebar continuation.
  */
 import type { ResumeData, TemplateId } from "@/lib/resumeTemplates";
-import { TEMPLATE_REGISTRY_BY_ID } from "@/lib/templates/templateRegistryV2";
+import { TEMPLATE_REGISTRY_BY_ID, resolveTemplateSectionTitle } from "@/lib/templates/templateRegistryV2";
 import { safeStr, formatDateRange, joinNonEmpty, isSectionHidden } from "@/lib/templates/templatePrimitives";
 import type { PaperSizeId } from "@/lib/builder/previewLayout";
 
@@ -160,11 +160,27 @@ export function buildPaginatedDocumentLayout(
   const mainBlocks: LayoutBlock[] = [];
   const sidebarBlocks: LayoutBlock[] = [];
 
+  const anyData = data as unknown as Record<string, unknown>;
+  const seenLinkUrls = new Set<string>();
+  const linkStrings: string[] = [];
+  const pushHeaderLink = (val: unknown) => {
+    const s = safeStr(val);
+    if (!s) return;
+    const norm = s.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    if (seenLinkUrls.has(norm)) return;
+    seenLinkUrls.add(norm);
+    linkStrings.push(s);
+  };
+  (data.links || []).forEach((l) => pushHeaderLink(safeStr(l?.url) || safeStr(l?.label)));
+  pushHeaderLink(anyData.linkedin);
+  pushHeaderLink(anyData.github);
+  pushHeaderLink(anyData.portfolio);
+
   const contactParts = [
     safeStr(data.email),
     safeStr(data.phone),
     safeStr(data.location),
-    ...(data.links || []).map((l) => safeStr(l.url) || safeStr(l.label)).filter(Boolean),
+    ...linkStrings,
   ].filter(Boolean);
 
   // Candidate header: sidebar-left (modern/teal-left) goes in sidebar; sidebar-right (sidebar-dark) stays in main column so it never crosses into the right sidebar
@@ -242,7 +258,7 @@ export function buildPaginatedDocumentLayout(
           kind: "section-heading",
           sectionKey: "summary",
           column: "main",
-          text: data.settings?.customSectionTitles?.summary || "Summary",
+          text: resolveTemplateSectionTitle(templateId, "summary", data.settings?.customSectionTitles, "Summary"),
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -263,7 +279,7 @@ export function buildPaginatedDocumentLayout(
           kind: "section-heading",
           sectionKey: "experience",
           column: "main",
-          text: data.settings?.customSectionTitles?.experience || "Experience",
+          text: resolveTemplateSectionTitle(templateId, "experience", data.settings?.customSectionTitles, "Experience"),
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -302,7 +318,7 @@ export function buildPaginatedDocumentLayout(
           kind: "section-heading",
           sectionKey: "leadership",
           column: "main",
-          text: data.settings?.customSectionTitles?.leadership || "Leadership",
+          text: resolveTemplateSectionTitle(templateId, "leadership", data.settings?.customSectionTitles, "Leadership"),
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -340,7 +356,7 @@ export function buildPaginatedDocumentLayout(
           kind: "section-heading",
           sectionKey: "education",
           column: "main",
-          text: data.settings?.customSectionTitles?.education || "Education",
+          text: resolveTemplateSectionTitle(templateId, "education", data.settings?.customSectionTitles, "Education"),
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -365,8 +381,10 @@ export function buildPaginatedDocumentLayout(
           const univ = safeStr(anyEd.university || anyEd.board);
           const schCell = univ && !sch.toLowerCase().includes(univ.toLowerCase()) ? `${sch}, ${univ}` : sch;
           const yrCell = formatDateRange(ed.start, ed.end || anyEd.academicYear || anyEd.expectedCompletion);
-          const rawDet = safeStr(ed.details);
-          const scoreCell = rawDet.includes("|") ? (rawDet.split("|").pop() || "").trim() : rawDet;
+          const rawDet = safeStr(ed.details) || safeStr(anyEd.gpa) || (anyEd.cgpa ? `${safeStr(anyEd.cgpa)} CGPA` : "") || safeStr(anyEd.percentage) || safeStr(anyEd.grade);
+          const cleanScore = rawDet.includes("|") ? (rawDet.split("|").pop() || "").trim() : rawDet;
+          const pursuingSuffix = anyEd.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(cleanScore) ? "Pursuing" : "";
+          const scoreCell = joinNonEmpty([cleanScore, pursuingSuffix]);
           const maxLines = Math.max(
             estimateWrappedLines(degCell, mainWidthPt * 0.28, fontSizePt * 0.9),
             estimateWrappedLines(schCell, mainWidthPt * 0.36, fontSizePt * 0.9)
@@ -388,7 +406,9 @@ export function buildPaginatedDocumentLayout(
           const deg = safeStr(ed.degree);
           const sch = joinNonEmpty([ed.school, anyEd.university || anyEd.board, ed.location], ", ");
           const yr = formatDateRange(ed.start, ed.end || anyEd.academicYear || anyEd.expectedCompletion);
-          const sc = safeStr(ed.details);
+          const rawSc = safeStr(ed.details) || safeStr(anyEd.gpa) || (anyEd.cgpa ? `${safeStr(anyEd.cgpa)} CGPA` : "") || safeStr(anyEd.percentage) || safeStr(anyEd.grade);
+          const pursuingSuffix = anyEd.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(rawSc) ? "Pursuing" : "";
+          const sc = joinNonEmpty([rawSc, pursuingSuffix]);
           blocks.push({
             id: `edu_${idx}`,
             kind: "entry-header",
@@ -410,7 +430,7 @@ export function buildPaginatedDocumentLayout(
           kind: "section-heading",
           sectionKey: "projects",
           column: "main",
-          text: data.settings?.customSectionTitles?.projects || "Projects",
+          text: resolveTemplateSectionTitle(templateId, "projects", data.settings?.customSectionTitles, "Projects"),
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -447,7 +467,7 @@ export function buildPaginatedDocumentLayout(
           kind: "section-heading",
           sectionKey: "skills",
           column: col,
-          text: data.settings?.customSectionTitles?.skills || "Skills",
+          text: resolveTemplateSectionTitle(templateId, "skills", data.settings?.customSectionTitles, "Skills"),
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -476,7 +496,7 @@ export function buildPaginatedDocumentLayout(
           kind: "section-heading",
           sectionKey: "certifications",
           column: col,
-          text: data.settings?.customSectionTitles?.certifications || "Certifications",
+          text: resolveTemplateSectionTitle(templateId, "certifications", data.settings?.customSectionTitles, "Certifications"),
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -499,8 +519,8 @@ export function buildPaginatedDocumentLayout(
   // Custom sections (always preserved if not hidden)
   if (!isSectionHidden(data, "customSections") && (data.customSections?.length || 0) > 0) {
     (data.customSections || []).forEach((cs, ci) => {
-      const items = (cs.bullets?.length ? cs.bullets : cs.content ? [cs.content] : []).map(safeStr).filter(Boolean);
-      if (!safeStr(cs.title) && items.length === 0) return;
+      const items = (cs.bullets?.length ? cs.bullets : (cs as unknown as { items?: unknown[] }).items?.length ? (cs as unknown as { items: unknown[] }).items : cs.content ? [cs.content] : []).map(safeStr).filter(Boolean);
+      if (items.length === 0) return;
       const secKey = cs.id || `custom_${ci}`;
       if (isSectionHidden(data, secKey)) return;
       const blocks: LayoutBlock[] = [

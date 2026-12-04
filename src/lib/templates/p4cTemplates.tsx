@@ -127,12 +127,31 @@ const StandardLeadershipBlock: React.FC<{ leadership: ResumeData["leadership"] }
   );
 };
 
+function collectHeaderLinks(r: ResumeData): string[] {
+  const anyR = r as unknown as Record<string, unknown>;
+  const rawUrls: string[] = [];
+  const seen = new Set<string>();
+  const addUrl = (val: unknown) => {
+    const s = safeStr(val);
+    if (!s) return;
+    const norm = s.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    if (seen.has(norm)) return;
+    seen.add(norm);
+    rawUrls.push(s);
+  };
+  (r.links || []).forEach((l) => addUrl(l?.url || l?.label));
+  addUrl(anyR.linkedin);
+  addUrl(anyR.github);
+  addUrl(anyR.portfolio);
+  return rawUrls;
+}
+
 function renderHeader(r: ResumeData, opts: { centered?: boolean; serif?: boolean; accent?: string; showLogo?: boolean }) {
   const contactLine = joinNonEmpty([
     r.email,
     r.phone,
     r.location,
-    ...(r.links || []).map((l) => safeStr(l.url) || safeStr(l.label)),
+    ...collectHeaderLinks(r),
   ]);
   return (
     <header

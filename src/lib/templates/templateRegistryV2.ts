@@ -977,6 +977,87 @@ export const TEMPLATE_REGISTRY_V2: TemplateMetadataV2[] = [
   }),
 ];
 
+export const TEMPLATE_DEFAULT_SECTION_TITLES: Partial<Record<TemplateId, Record<string, string>>> = {
+  "harvard-classic": {
+    summary: "Summary",
+    education: "Education",
+    experience: "Experience",
+    leadership: "Leadership & Activities",
+    projects: "Projects",
+    skills: "Skills & Additional",
+    certifications: "Certifications",
+  },
+  "indian-mba-placement": {
+    summary: "Profile Summary",
+    education: "Academic Qualifications",
+    experience: "Summer Internships & Work Experience",
+    projects: "Academic Projects & Case Competitions",
+    leadership: "Positions of Responsibility",
+    certifications: "Certifications & Awards",
+    skills: "Core Competencies & Tools",
+  },
+  "indian-fresher": {
+    summary: "Career Objective",
+    education: "Education",
+    skills: "Technical & Core Skills",
+    experience: "Internships & Training",
+    projects: "Academic Projects",
+    leadership: "Leadership & Extracurriculars",
+    certifications: "Certifications",
+  },
+  "ib-consulting": {
+    summary: "Executive Profile",
+    experience: "Professional & Deal Experience",
+    education: "Education",
+    leadership: "Leadership",
+    projects: "Selected Transactions & Projects",
+    skills: "Technical Skills & Certifications",
+    certifications: "Certifications",
+  },
+  "tech-specialist": {
+    summary: "Engineering Summary",
+    skills: "Technical Stack",
+    experience: "Engineering Experience",
+    projects: "Systems & Open-Source Projects",
+    education: "Education",
+    leadership: "Engineering Leadership",
+    certifications: "Certifications",
+  },
+  "academic-cv": {
+    summary: "Research Interests & Profile",
+    education: "Academic Qualifications",
+    experience: "Academic Appointments & Research Experience",
+    projects: "Research Projects & Grants",
+    leadership: "Teaching & Academic Service",
+    certifications: "Fellowships, Awards & Memberships",
+    skills: "Methodologies & Technical Skills",
+  },
+};
+
+export function resolveTemplateSectionTitle(
+  templateId: TemplateId,
+  sectionKey: string,
+  customTitles?: Record<string, string>,
+  fallback?: string
+): string {
+  const userCustom = customTitles?.[sectionKey];
+  if (typeof userCustom === "string" && userCustom.trim()) {
+    return userCustom.trim();
+  }
+  const tplDefault = TEMPLATE_DEFAULT_SECTION_TITLES[templateId]?.[sectionKey];
+  if (tplDefault) return tplDefault;
+  const genericDefaults: Record<string, string> = {
+    summary: "Summary",
+    education: "Education",
+    experience: "Experience",
+    leadership: "Leadership",
+    projects: "Projects",
+    skills: "Skills",
+    certifications: "Certifications",
+  };
+  return fallback || genericDefaults[sectionKey] || sectionKey;
+}
+
 export const TEMPLATE_REGISTRY_BY_ID: Record<TemplateId, TemplateMetadataV2> = TEMPLATE_REGISTRY_V2.reduce(
   (acc, item) => {
     acc[item.id] = item;

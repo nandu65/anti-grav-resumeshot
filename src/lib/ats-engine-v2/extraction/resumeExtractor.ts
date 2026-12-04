@@ -20,16 +20,16 @@ import { extractDateRangeFromLine, parseDateInterval } from "./dateParser.ts";
 import { extractDynamicSkillsFromText } from "../skills/skillNormalizer.ts";
 
 const SECTION_HEADINGS: { canonical: string; re: RegExp }[] = [
-  { canonical: "summary", re: /^(?:professional\s+summary|executive\s+summary|profile\s+summary|career\s+summary|summary|profile|career\s+objective|objective|about\s+me)$/i },
-  { canonical: "experience", re: /^(?:work\s+experience(?:\s*(?:&|and|\/)\s*(?:internships?|projects?))?|professional\s+experience(?:\s*(?:&|and|\/)\s*internships?)?|summer\s+internships?\s*(?:&|and|\/)\s*work\s+experience|internships?\s*(?:&|and|\/)\s*work\s+experience|experience|employment(?:\s+history)?|career\s+history|work\s+history)$/i },
+  { canonical: "summary", re: /^(?:professional\s+summary|executive\s+summary|executive\s+profile|profile\s+summary|career\s+summary|engineering\s+summary|research\s+interests?\s*(?:&|and)\s*profile|summary|profile|career\s+objective|objective|about\s+me)$/i },
+  { canonical: "experience", re: /^(?:work\s+experience(?:\s*(?:&|and|\/)\s*(?:internships?|projects?))?|professional\s+experience(?:\s*(?:&|and|\/)\s*internships?)?|professional\s*(?:&|and)\s*deal\s+experience|engineering\s+experience|academic\s+appointments?\s*(?:&|and)\s*research\s+experience|summer\s+internships?\s*(?:&|and|\/)\s*work\s+experience|internships?\s*(?:&|and|\/)\s*(?:work\s+experience|training)|experience|employment(?:\s+history)?|career\s+history|work\s+history)$/i },
   { canonical: "internships", re: /^(?:internships?|internship\s+experience|summer\s+internships?|industrial\s+training|articleship|practical\s+training)$/i },
   { canonical: "education", re: /^(?:education|educational\s+qualifications?|academic\s+background|academic\s+qualifications?|educational\s+background|qualifications?)$/i },
-  { canonical: "skills", re: /^(?:skills|technical\s+skills(?:\s*[&/]\s*core\s+competencies)?|core\s+competencies|skills\s*(?:and|&)\s*competencies|competencies|key\s+skills|skills\s*&\s*tools|technologies|tech\s+stack)$/i },
-  { canonical: "projects", re: /^(?:projects|academic\s+projects|personal\s+projects|key\s+projects|selected\s+projects|portfolio)$/i },
-  { canonical: "certifications", re: /^(?:certifications?(?:\s*[&/]\s*training)?|certificates?|licenses?\s*&\s*certifications?|professional\s+certifications?)$/i },
+  { canonical: "skills", re: /^(?:skills|technical\s+(?:&|and)\s+core\s+skills|technical\s+skills(?:\s*[&/]\s*(?:core\s+competencies|certifications))?|methodologies\s*(?:&|and)\s*technical\s+skills|core\s+competencies(?:\s*(?:&|and)\s*tools)?|skills\s*(?:and|&)\s*(?:competencies|additional|tools)|competencies|key\s+skills|technologies|technical\s+stack|tech\s+stack)$/i },
+  { canonical: "projects", re: /^(?:projects|academic\s+projects(?:\s*(?:&|and)\s*case\s+competitions)?|selected\s+transactions?\s*(?:&|and)\s*projects|systems\s*(?:&|and)\s*open-?source\s+projects|research\s+projects\s*(?:&|and)\s*grants|personal\s+projects|key\s+projects|selected\s+projects|portfolio)$/i },
+  { canonical: "certifications", re: /^(?:certifications?(?:\s*[&/]\s*(?:training|awards?))?|certificates?|licenses?\s*&\s*certifications?|professional\s+certifications?|fellowships?,?\s*awards?\s*(?:&|and)\s*memberships?)$/i },
   { canonical: "licenses", re: /^(?:professional\s+licenses?|licenses?|registrations?)$/i },
   { canonical: "achievements", re: /^(?:achievements?(?:\s*[&/]\s*awards?)?|awards?\s*[&/]\s*accomplishments?|key\s+achievements?|accomplishments?)$/i },
-  { canonical: "leadership", re: /^(?:leadership(?:\s*(?:and|&)\s*(?:activities|contributions))?|leadership\s+experience|co-?curricular(?:\s+activities)?|extra-?curricular(?:\s+activities)?|extracurricular(?:\s+activities)?|positions?\s+of\s+responsibility)$/i },
+  { canonical: "leadership", re: /^(?:leadership(?:\s*(?:and|&)\s*(?:activities|contributions|extracurriculars?))?|leadership\s+experience|engineering\s+leadership|teaching\s*(?:&|and)\s*academic\s+service|co-?curricular(?:\s+activities)?|extra-?curricular(?:\s+activities)?|extracurricular(?:\s+activities)?|positions?\s+of\s+responsibility)$/i },
   { canonical: "volunteering", re: /^(?:volunteering|volunteer\s+experience|community\s+service|social\s+initiatives?)$/i },
   { canonical: "languages", re: /^(?:languages?)$/i },
   { canonical: "publications", re: /^(?:publications?|research\s+publications?|papers?)$/i },

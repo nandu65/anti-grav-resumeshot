@@ -12,7 +12,8 @@ import {
   TEMPLATE_DOCX_CONFIGS, resolveDocxFont, isMultiColumnTemplate,
 } from "./docxConfig";
 import { PHYSICAL_PAPER_SPECS } from "./export/documentLayoutModel";
-import { isSectionHidden, safeStr, formatDateRange } from "./templates/templatePrimitives";
+import { resolveTemplateSectionTitle } from "./templates/templateRegistryV2";
+import { isSectionHidden, safeStr, formatDateRange, joinNonEmpty } from "./templates/templatePrimitives";
 
 export * from "./docxConfig";
 
@@ -127,7 +128,23 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
   };
 
 
-  const contactLines = [data.email, data.phone, data.location, ...(data.links?.map(l => `${l.label}: ${l.url}`) ?? [])].filter(Boolean) as string[];
+  const anyDocData = data as unknown as Record<string, unknown>;
+  const seenDocxLinks = new Set<string>();
+  const docxLinkStrings: string[] = [];
+  const pushDocxLink = (label: string, url: unknown) => {
+    const s = safeStr(url);
+    if (!s) return;
+    const norm = s.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    if (seenDocxLinks.has(norm)) return;
+    seenDocxLinks.add(norm);
+    docxLinkStrings.push(label ? `${label}: ${s}` : s);
+  };
+  (data.links || []).forEach((l) => pushDocxLink(safeStr(l?.label), l?.url));
+  pushDocxLink("LinkedIn", anyDocData.linkedin);
+  pushDocxLink("GitHub", anyDocData.github);
+  pushDocxLink("Portfolio", anyDocData.portfolio);
+
+  const contactLines = [data.email, data.phone, data.location, ...docxLinkStrings].filter(Boolean) as string[];
 
   /* ----- per-section content renderer ----- */
   const sectionParagraphs = (key: ResumeSectionKey | string, isSidebar = false): (Paragraph | Table)[] => {
@@ -139,13 +156,13 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
     switch (key) {
       case "summary":
         if (data.summary) {
-          out.push(H(getSectionTitle(data, "summary", "Summary"), isSidebar));
+          out.push(H(resolveTemplateSectionTitle(template, "summary", data.settings?.customSectionTitles, "Summary"), isSidebar));
           out.push(P(data.summary, { sectionKey: "summary", color: secTextColor, size: isSidebar ? Math.round(baseSize * 0.95) : baseSize }));
         }
         break;
       case "experience":
         if (data.experience?.length) {
-          out.push(H(getSectionTitle(data, "experience", "Experience"), isSidebar));
+          out.push(H(resolveTemplateSectionTitle(template, "experience", data.settings?.customSectionTitles, "Experience"), isSidebar));
           const secStyle = secStyles?.experience;
           const fontSize = secStyle?.fontSize ? secStyle.fontSize * 2 : baseSize;
           data.experience.forEach(e => {
@@ -165,16 +182,17 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
         break;
       case "leadership":
         if (data.leadership?.length) {
-          out.push(H(getSectionTitle(data, "leadership", "Leadership Experience"), isSidebar));
+          out.push(H(resolveTemplateSectionTitle(template, "leadership", data.settings?.customSectionTitles, "Leadership Experience"), isSidebar));
           const secStyle = secStyles?.leadership;
           const fontSize = secStyle?.fontSize ? secStyle.fontSize * 2 : baseSize;
           data.leadership.forEach(l => {
+            const leadDates = formatDateRange(l.start, l.end);
             out.push(new Paragraph({
               children: [
                 new TextRun({ text: `${l.role}`, bold: true, size: fontSize, font, color: secTextColor }),
-                new TextRun({ text: ` — ${l.organization}`, size: fontSize, font, color: isSidebar ? secTextColor : accent }),
+                l.organization ? new TextRun({ text: ` — ${l.organization}`, size: fontSize, font, color: isSidebar ? secTextColor : accent }) : new TextRun({ text: "" }),
                 l.location ? new TextRun({ text: `, ${l.location}`, size: fontSize, font, color: secSubColor }) : new TextRun({ text: "" }),
-                new TextRun({ text: `\t${l.start || ""} – ${l.end || ""}`, italics: true, size: fontSize - 2, color: secSubColor, font }),
+                leadDates ? new TextRun({ text: `\t${leadDates}`, italics: true, size: fontSize - 2, color: secSubColor, font }) : new TextRun({ text: "" }),
               ],
               tabStops: [{ type: AlignmentType.RIGHT, position: 9000 }],
             }));
@@ -185,7 +203,7 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
         break;
       case "projects":
         if (data.projects?.length) {
-          out.push(H(getSectionTitle(data, "projects", "Projects"), isSidebar));
+          out.push(H(resolveTemplateSectionTitle(template, "projects", data.settings?.customSectionTitles, "Projects"), isSidebar));
           const secStyle = secStyles?.projects;
           const fontSize = secStyle?.fontSize ? secStyle.fontSize * 2 : baseSize;
           data.projects.forEach(p => {
@@ -201,7 +219,7 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
         break;
       case "education":
         if (data.education?.length) {
-          out.push(H(getSectionTitle(data, "education", "Education"), isSidebar));
+          out.push(H(resolveTemplateSectionTitle(template, "education", data.settings?.customSectionTitles, "Education"), isSidebar));
           const secStyle = secStyles?.education;
           const fontSize = secStyle?.fontSize ? secStyle.fontSize * 2 : baseSize;
           const useAcademicTable =
@@ -243,8 +261,10 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
               const univ = safeStr(anyEd.university || anyEd.board);
               const schText = univ && !sch.toLowerCase().includes(univ.toLowerCase()) ? `${sch}, ${univ}` : sch;
               const yrText = formatDateRange(e.start, e.end || anyEd.academicYear || anyEd.expectedCompletion);
-              const rawDet = safeStr(e.details);
-              const scoreText = rawDet.includes("|") ? (rawDet.split("|").pop() || "").trim() : rawDet;
+              const rawDet = safeStr(e.details) || safeStr(anyEd.gpa) || (anyEd.cgpa ? `${safeStr(anyEd.cgpa)} CGPA` : "") || safeStr(anyEd.percentage) || safeStr(anyEd.grade);
+              const cleanScore = rawDet.includes("|") ? (rawDet.split("|").pop() || "").trim() : rawDet;
+              const pursuingSuffix = anyEd.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(cleanScore) ? "Pursuing" : "";
+              const scoreText = joinNonEmpty([cleanScore, pursuingSuffix]);
               return new TableRow({
                 cantSplit: true,
                 children: [
@@ -265,21 +285,25 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
             out.push(new Paragraph({ spacing: { after: 100 } }));
           } else {
             data.education.forEach(e => {
+              const anyEd = e as unknown as Record<string, unknown>;
+              const rawDet = safeStr(e.details) || safeStr(anyEd.gpa) || (anyEd.cgpa ? `${safeStr(anyEd.cgpa)} CGPA` : "") || safeStr(anyEd.percentage) || safeStr(anyEd.grade);
+              const pursuingSuffix = anyEd.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(rawDet) ? "Pursuing" : "";
+              const scoreLine = joinNonEmpty([rawDet, pursuingSuffix]);
               out.push(new Paragraph({
                 children: [
                   new TextRun({ text: e.degree, bold: true, size: fontSize, font, color: secTextColor }),
                   new TextRun({ text: ` — ${e.school}${e.location ? `, ${e.location}` : ""}`, size: fontSize, font, color: secTextColor }),
-                  new TextRun({ text: `   ${e.start} – ${e.end}`, italics: true, size: fontSize - 2, color: secSubColor, font }),
+                  new TextRun({ text: `   ${formatDateRange(e.start, e.end || anyEd.academicYear || anyEd.expectedCompletion)}`, italics: true, size: fontSize - 2, color: secSubColor, font }),
                 ],
               }));
-              if (e.details) out.push(P(e.details, { size: fontSize - 2, sectionKey: "education", color: secSubColor }));
+              if (scoreLine) out.push(P(scoreLine, { size: fontSize - 2, sectionKey: "education", color: secSubColor }));
             });
           }
         }
         break;
       case "skills":
         if (data.skills?.length) {
-          out.push(H(getSectionTitle(data, "skills", "Skills"), isSidebar));
+          out.push(H(resolveTemplateSectionTitle(template, "skills", data.settings?.customSectionTitles, "Skills"), isSidebar));
           const secStyle = secStyles?.skills;
           const fontSize = secStyle?.fontSize ? secStyle.fontSize * 2 : (isSidebar ? Math.round(baseSize * 0.9) : baseSize);
 
@@ -306,19 +330,23 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
         break;
       case "certifications":
         if (data.certifications?.length) {
-          out.push(H(getSectionTitle(data, "certifications", "Certifications"), isSidebar));
+          out.push(H(resolveTemplateSectionTitle(template, "certifications", data.settings?.customSectionTitles, "Certifications"), isSidebar));
           data.certifications.forEach(c => out.push(bullet(c, isSidebar, "certifications")));
         }
         break;
       default:
         if (key.startsWith("custom_")) {
           const custom = getCustomSectionFromKey(data, key);
-          if (custom && (custom.sec.title || custom.sec.content || custom.sec.bullets?.length)) {
+          const customBullets = (custom?.sec.bullets?.length
+            ? custom.sec.bullets
+            : ((custom?.sec as unknown as { items?: string[] })?.items || [])
+          ).filter((b) => b && b.trim());
+          if (custom && (custom.sec.content?.trim() || customBullets.length > 0)) {
             out.push(H(custom.sec.title || "Custom Section", isSidebar));
             if (custom.sec.content) {
               out.push(P(custom.sec.content, { color: secTextColor, size: isSidebar ? Math.round(baseSize * 0.95) : baseSize }));
             }
-            custom.sec.bullets?.forEach(b => out.push(bullet(b, isSidebar)));
+            customBullets.forEach(b => out.push(bullet(b, isSidebar)));
           }
         }
         break;

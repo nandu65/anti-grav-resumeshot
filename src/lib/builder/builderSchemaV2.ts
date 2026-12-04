@@ -266,24 +266,72 @@ export function migrateLegacyResumeToV2(
     : [];
 
   const customSections: StableCustomSection[] = Array.isArray(rawInput.customSections)
-    ? rawInput.customSections.map((cs: Record<string, unknown>, idx: number) => ({
-        id: str(cs?.id) || makeStableId("csec", `${idx}_${str(cs?.title)}`),
-        title: str(cs?.title) || "Additional Section",
-        visible: cs?.visible !== false,
-        items: Array.isArray(cs?.items)
-          ? cs.items.map((it: unknown, ii: number) => ({
-              id: makeStableId("csit", `${idx}_${ii}_${String(it)}`),
-              text: String(it ?? ""),
-            }))
-          : [],
-      }))
+    ? rawInput.customSections.map((cs: Record<string, unknown>, idx: number) => {
+        const rawItems = Array.isArray(cs?.items)
+          ? cs.items
+          : Array.isArray(cs?.bullets)
+          ? cs.bullets
+          : typeof cs?.content === "string" && cs.content.trim()
+          ? [cs.content]
+          : [];
+        return {
+          id: str(cs?.id) || makeStableId("csec", `${idx}_${str(cs?.title)}`),
+          title: str(cs?.title) || "Additional Section",
+          visible: cs?.visible !== false,
+          items: rawItems.map((it: unknown, ii: number) => ({
+            id: makeStableId("csit", `${idx}_${ii}_${typeof it === "string" ? it : str((it as Record<string, unknown>)?.text)}`),
+            text: typeof it === "string" ? it : str((it as Record<string, unknown>)?.text) || String(it ?? ""),
+          })),
+        };
+      })
     : [];
+
+  const rawLinks = Array.isArray(rawInput.links) ? (rawInput.links as Array<Record<string, unknown>>) : [];
+  const findLinkUrl = (re: RegExp) => {
+    const hit = rawLinks.find((l) => re.test(`${str(l?.label)} ${str(l?.url)}`));
+    return hit ? str(hit.url) : "";
+  };
+  const resolvedLinkedin = str(rawInput.linkedin) || findLinkUrl(/linkedin/i);
+  const resolvedGithub = str(rawInput.github) || findLinkUrl(/github/i);
+  const resolvedPortfolio = str(rawInput.portfolio) || findLinkUrl(/portfolio|website|blog/i);
+
+  const rawLeadership = Array.isArray(rawInput.leadership) ? (rawInput.leadership as Array<Record<string, unknown>>) : [];
+  const leadershipItems: Array<{ id: string; text: string }> = [];
+  rawLeadership.forEach((l, idx) => {
+    if (typeof l === "string") {
+      if (l.trim()) leadershipItems.push({ id: makeStableId("lead", `${idx}_${l}`), text: l.trim() });
+      return;
+    }
+    const textVal = str(l?.text);
+    if (textVal) {
+      leadershipItems.push({ id: str(l?.id) || makeStableId("lead", `${idx}_${textVal}`), text: textVal });
+      return;
+    }
+    const roleStr = str(l?.role);
+    const orgStr = str(l?.organization);
+    const datesStr = [str(l?.start), str(l?.end)].filter(Boolean).join(" – ");
+    const head = [
+      roleStr && orgStr && roleStr.toLowerCase() !== orgStr.toLowerCase()
+        ? `${roleStr} — ${orgStr}`
+        : roleStr || orgStr,
+      datesStr ? `(${datesStr})` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (head) leadershipItems.push({ id: str(l?.id) || makeStableId("lead", `${idx}_${head}`), text: head });
+    if (Array.isArray(l?.bullets)) {
+      l.bullets.forEach((b: unknown, bi: number) => {
+        const bs = String(b ?? "").trim();
+        if (bs) leadershipItems.push({ id: makeStableId("lbul", `${idx}_${bi}_${bs}`), text: bs });
+      });
+    }
+  });
 
   // Preserve unknown legacy top-level keys without silent deletion
   const knownKeys = new Set([
     "name", "title", "email", "phone", "location", "linkedin", "github", "portfolio",
     "summary", "experience", "education", "skills", "projects", "certifications",
-    "customSections", "settings", "sectionOrder", "hiddenSections",
+    "customSections", "leadership", "settings", "sectionOrder", "hiddenSections",
   ]);
   const unknownPreservedFields: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rawInput || {})) {
@@ -308,9 +356,9 @@ export function migrateLegacyResumeToV2(
         email: str(rawInput.email),
         phone: str(rawInput.phone),
         location: str(rawInput.location),
-        linkedin: str(rawInput.linkedin),
-        github: str(rawInput.github),
-        portfolio: str(rawInput.portfolio),
+        linkedin: resolvedLinkedin,
+        github: resolvedGithub,
+        portfolio: resolvedPortfolio,
       },
       summary: str(rawInput.summary),
       experience: experience.filter((e) => e.employmentType !== "internship"),
@@ -321,7 +369,7 @@ export function migrateLegacyResumeToV2(
       certifications,
       licenses: [],
       achievements: [],
-      leadership: [],
+      leadership: leadershipItems,
       volunteering: [],
       languages: [],
       interests: [],
@@ -351,22 +399,104 @@ export function canonicalV2ToLegacyResumeData(doc: CanonicalResumeDocumentV2): R
     bullets: e.bullets.map((b) => b.text),
   }));
 
+  // Build deduplicated links array from personal fields + preserved legacy links
+  const preservedLinks = Array.isArray((doc.unknownPreservedFields as Record<string, unknown> | undefined)?.links)
+    ? ((doc.unknownPreservedFields as Record<string, unknown>).links as Array<{ label?: string; url?: string }>)
+    : [];
+  const mergedLinks: Array<{ label: string; url: string }> = [];
+  const seenUrls = new Set<string>();
+  const pushLink = (label: string, url?: string) => {
+    const clean = (url || "").trim();
+    if (!clean) return;
+    const norm = clean.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    if (seenUrls.has(norm)) return;
+    seenUrls.add(norm);
+    mergedLinks.push({ label, url: clean });
+  };
+  pushLink("LinkedIn", doc.content.personal.linkedin);
+  pushLink("GitHub", doc.content.personal.github);
+  pushLink("Portfolio", doc.content.personal.portfolio);
+  preservedLinks.forEach((l) => pushLink(l?.label || "Link", l?.url));
+
+  // Project leadership into structured ResumeData.leadership entries (never drop or hide in customSections)
+  const structuredLeadership: Array<{
+    role: string;
+    organization: string;
+    start?: string;
+    end?: string;
+    bullets: string[];
+  }> = [];
+  for (const item of doc.content.leadership || []) {
+    const rawText = (item?.text || "").trim();
+    if (!rawText) continue;
+    const dateMatch = rawText.match(/\(([^()]*\b(?:19|20)\d{2}\b[^()]*)\)\s*$/);
+    const cleaned = dateMatch ? rawText.slice(0, dateMatch.index).trim() : rawText;
+    const dateParts = dateMatch ? dateMatch[1].split(/\s*[–—-]\s*/).map((s) => s.trim()) : [];
+    const hasOrgSplit = /\s+[—–]\s+/.test(cleaned);
+    const isSentenceBullet =
+      structuredLeadership.length > 0 &&
+      !hasOrgSplit &&
+      !dateMatch &&
+      (/^[•\-*]/.test(rawText) || rawText.endsWith(".") || rawText.split(/\s+/).length >= 6);
+    if (isSentenceBullet) {
+      structuredLeadership[structuredLeadership.length - 1].bullets.push(rawText.replace(/^[•\-*]\s*/, ""));
+      continue;
+    }
+    if (hasOrgSplit) {
+      const [rolePart, ...orgRest] = cleaned.split(/\s+[—–]\s+/);
+      structuredLeadership.push({
+        role: rolePart.trim(),
+        organization: orgRest.join(" — ").trim(),
+        start: dateParts[0] || undefined,
+        end: dateParts[1] || undefined,
+        bullets: [],
+      });
+    } else {
+      structuredLeadership.push({
+        role: cleaned,
+        organization: "",
+        start: dateParts[0] || undefined,
+        end: dateParts[1] || undefined,
+        bullets: [],
+      });
+    }
+  }
+
   const mergedCustomSections = [
-    ...doc.content.customSections.map((cs) => ({
-      id: cs.id,
-      title: cs.title,
-      items: cs.items.map((i) => i.text),
-    })),
+    ...doc.content.customSections.map((cs) => {
+      const texts = cs.items.map((i) => i.text).filter((t) => t.trim().length > 0);
+      return {
+        id: cs.id,
+        title: cs.title,
+        bullets: texts,
+        items: texts,
+      };
+    }),
     ...(doc.content.achievements.length > 0
-      ? [{ id: "sec_achievements", title: "Achievements", items: doc.content.achievements.map((a) => a.text) }]
-      : []),
-    ...(doc.content.leadership.length > 0
-      ? [{ id: "sec_leadership", title: "Leadership", items: doc.content.leadership.map((l) => l.text) }]
+      ? [{
+          id: "sec_achievements",
+          title: "Achievements",
+          bullets: doc.content.achievements.map((a) => a.text),
+          items: doc.content.achievements.map((a) => a.text),
+        }]
       : []),
     ...(doc.content.volunteering.length > 0
-      ? [{ id: "sec_volunteering", title: "Volunteering", items: doc.content.volunteering.map((v) => v.text) }]
+      ? [{
+          id: "sec_volunteering",
+          title: "Volunteering",
+          bullets: doc.content.volunteering.map((v) => v.text),
+          items: doc.content.volunteering.map((v) => v.text),
+        }]
       : []),
   ];
+
+  const preservedSettings = ((doc.unknownPreservedFields as Record<string, unknown> | undefined)?.settings || {}) as Record<string, unknown>;
+  const mergedSettings = {
+    ...preservedSettings,
+    paperSize: preservedSettings.paperSize || doc.presentation?.pageSize || "A4",
+    sectionOrder: preservedSettings.sectionOrder || doc.presentation?.sectionOrder,
+    hiddenSections: preservedSettings.hiddenSections || doc.presentation?.hiddenSections,
+  };
 
   return {
     ...(doc.unknownPreservedFields || {}),
@@ -378,14 +508,17 @@ export function canonicalV2ToLegacyResumeData(doc: CanonicalResumeDocumentV2): R
     linkedin: doc.content.personal.linkedin,
     github: doc.content.personal.github,
     portfolio: doc.content.personal.portfolio,
+    links: mergedLinks,
     summary: doc.content.summary,
     experience: allExp,
+    leadership: structuredLeadership,
     education: doc.content.education.map((ed) => {
+      const baseScore =
+        ed.gpa || (ed.cgpa ? `${ed.cgpa} CGPA` : "") || ed.percentage || ed.grade || "";
+      const hasPursuingInBase = /\b(pursuing|expected|ongoing)\b/i.test(baseScore);
       const scoreParts = [
-        ed.gpa || (ed.cgpa ? `${ed.cgpa} CGPA` : "") || ed.percentage || ed.grade || "",
-        ed.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(`${ed.end} ${ed.gpa} ${ed.details || ""}`)
-          ? "Pursuing"
-          : "",
+        baseScore,
+        ed.status === "pursuing" && !hasPursuingInBase ? "Pursuing" : "",
       ].filter(Boolean);
       const displayScore = scoreParts.join(" · ") || ed.details || "";
       const displayEnd = ed.end || ed.expectedCompletion || ed.academicYear || "";
@@ -426,6 +559,7 @@ export function canonicalV2ToLegacyResumeData(doc: CanonicalResumeDocumentV2): R
     })),
     certifications: doc.content.certifications.map((c) => c.text),
     customSections: mergedCustomSections,
+    settings: mergedSettings,
   } as unknown as ResumeData;
 }
 

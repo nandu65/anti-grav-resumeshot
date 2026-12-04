@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "2.0.0",
+  "migrationVersion": "mig-v1-to-v2.0",
+  "documentId": "doc_p4d3_aarav",
+  "resumeVersionId": "ver_p4d3_aarav",
+  "ownerId": "local",
+  "title": "Aarav Mehta — Resume",
+  "createdAt": "2026-12-04T18:00:00.000Z",
+  "updatedAt": "2026-12-04T18:00:00.000Z",
+  "content": {
+    "personal": {
+      "name": "Aarav Mehta",
+      "title": "MBA Candidate — Finance & Strategy",
+      "email": "aarav.synth@example.com",
+      "phone": "+91 98765 43210",
+      "location": "Mumbai, India",
+      "linkedin": "linkedin.com/in/aarav-synth",
+      "github": "",
+      "portfolio": ""
+    },
+    "summary": "MBA candidate specializing in corporate finance, valuation, and FP&A.",
+    "experience": [],
+    "internships": [
+      {
+        "id": "exp_intern_1",
+        "role": "Summer Finance Intern",
+        "company": "Acme Capital Advisors",
+        "location": "Mumbai",
+        "start": "Apr 2025",
+        "end": "Jun 2025",
+        "employmentType": "internship",
+        "bullets": [
+          {
+            "id": "bul_intern_1",
+            "text": "Built 3-statement DCF valuation model for mid-cap manufacturing target."
+          }
+        ]
+      }
+    ],
+    "education": [
+      {
+        "id": "edu_1",
+        "degree": "MBA (Finance)",
+        "school": "IIM Example",
+        "location": "Mumbai",
+        "start": "2024",
+        "end": "2026",
+        "academicYear": "2026",
+        "expectedCompletion": "2026",
+        "gpa": "8.9 CGPA · Pursuing",
+        "cgpa": "8.9",
+        "details": "8.9 CGPA · Pursuing",
+        "status": "pursuing"
+      },
+      {
+        "id": "edu_2",
+        "degree": "B.Com (Hons)",
+        "school": "St. Xavier's College",
+        "location": "Mumbai",
+        "start": "2020",
+        "end": "2023",
+        "academicYear": "2023",
+        "gpa": "8.7 CGPA",
+        "cgpa": "8.7",
+        "details": "8.7 CGPA",
+        "status": "completed"
+      },
+      {
+        "id": "edu_3",
+        "degree": "Class XII (CBSE)",
+        "school": "Delhi Public School",
+        "location": "New Delhi",
+        "start": "2019",
+        "end": "2020",
+        "academicYear": "2020",
+        "gpa": "95.2%",
+        "percentage": "95.2%",
+        "details": "95.2%",
+        "status": "completed"
+      },
+      {
+        "id": "edu_4",
+        "degree": "Class X (CBSE)",
+        "school": "Delhi Public School",
+        "location": "New Delhi",
+        "start": "2017",
+        "end": "2018",
+        "academicYear": "2018",
+        "gpa": "94.6%",
+        "percentage": "94.6%",
+        "details": "94.6%",
+        "status": "completed"
+      }
+    ],
+    "skills": [
+      {
+        "id": "skg_1",
+        "category": "Finance",
+        "items": [
+          {
+            "id": "sk_1",
+            "name": "Financial Modeling"
+          },
+          {
+            "id": "sk_2",
+            "name": "DCF"
+          },
+          {
+            "id": "sk_3",
+            "name": "Excel"
+          },
+          {
+            "id": "sk_4",
+            "name": "SQL"
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "id": "prj_1",
+        "name": "M&A Valuation Capstone",
+        "tech": "Excel, DCF",
+        "isAcademic": true,
+        "bullets": [
+          {
+            "id": "pbul_1",
+            "text": "Assessed synergy accretion across 5 peer multiples."
+          }
+        ]
+      }
+    ],
+    "certifications": [
+      {
+        "id": "cert_1",
+        "text": "CFA Level I Cleared"
+      }
+    ],
+    "licenses": [],
+    "achievements": [],
+    "leadership": [
+      {
+        "id": "lead_1",
+        "text": "Secretary, Finance Club — IIM Example (2024 – Present)"
+      },
+      {
+        "id": "lead_2",
+        "text": "Organized national equity research challenge with 180+ teams."
+      }
+    ],
+    "volunteering": [],
+    "languages": [],
+    "interests": [],
+    "customSections": [
+      {
+        "id": "csec_por",
+        "title": "Positions of Responsibility",
+        "visible": true,
+        "items": [
+          {
+            "id": "csit_por_1",
+            "text": "Placement Coordinator — Corporate Relations"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "templateId": "modern",
+    "sectionOrder": [
+      "summary",
+      "education",
+      "experience",
+      "leadership",
+      "projects",
+      "skills",
+      "certifications",
+      "custom_0"
+    ],
+    "hiddenSections": [],
+    "pageSize": "A4"
+  }
+}

@@ -2627,14 +2627,15 @@ function PagedSheet({ children, isMini, isExport }: { children: React.ReactNode;
     if (!el) return;
 
     const measure = () => {
-      // Clear inflated min-height before measuring to avoid sticky multi-page trap
+      // Clear inflated min-height and --page-h before measuring to avoid sticky multi-page / runaway ResizeObserver loops
       el.style.minHeight = `${A4_HEIGHT_PX}px`;
+      el.style.setProperty("--page-h", `${A4_HEIGHT_PX}px`);
       const trueBottom = getTrueContentBottom(el);
       const count = trueBottom <= A4_HEIGHT_PX + 15 
         ? 1 
         : Math.max(1, Math.ceil((trueBottom - 15) / A4_HEIGHT_PX));
       const targetH = count * A4_HEIGHT_PX;
-      setTotalH(targetH);
+      setTotalH((prev) => (prev === targetH ? prev : targetH));
       el.style.setProperty("--page-h", `${targetH}px`);
       el.style.setProperty("min-height", `${targetH}px`);
     };
@@ -3174,10 +3175,26 @@ function SidebarDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
               </h3>
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
+                const anyE = e as unknown as Record<string, unknown>;
+                const baseScore =
+                  (e.details || "").trim() ||
+                  (typeof anyE.gpa === "string" ? anyE.gpa.trim() : "") ||
+                  (anyE.cgpa ? `${String(anyE.cgpa)} CGPA` : "") ||
+                  (typeof anyE.percentage === "string" ? anyE.percentage.trim() : "");
+                const statusSuffix =
+                  anyE.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(baseScore)
+                    ? "Pursuing"
+                    : "";
+                const scoreLine = [baseScore, statusSuffix].filter(Boolean).join(" · ");
                 return (
-                  <div key={i} className="mb-1">
+                  <div key={i} className="mb-1.5">
                     <div className="font-semibold text-[10.5px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                     <div className="text-[10px] text-neutral-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    {scoreLine && (
+                      <div className="text-[9.5px] font-medium text-teal-800">
+                        <Editable value={scoreLine} onChange={update && (v => upd({ details: v }))} />
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -3279,6 +3296,21 @@ function SidebarDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
             <Editable value={r.location} onChange={update && (v => on({ location: v }))} />
           </div>
           {sectionOrder.filter(k => leftKeys.includes(k)).map(k => renderMainSection(k))}
+          {(r.customSections || []).map((cs, ci) => {
+            const customKey = `custom:${cs.id || ci}`;
+            if (sectionOrder.includes(customKey) || sectionOrder.includes(cs.id)) return null;
+            const hasItems = (cs.bullets?.some((b) => b && b.trim()) || (cs.content && cs.content.trim()));
+            if (!hasItems) return null;
+            const upd = makeCustomSectionUpdater(update, r, ci);
+            return (
+              <section key={cs.id || ci} data-rs-sec="custom" className="mt-3">
+                <h3 className="uppercase text-[10px] font-bold tracking-widest text-teal-800 mb-1">
+                  <Editable value={cs.title || "Custom Section"} onChange={update && (v => upd({ title: v }))} />
+                </h3>
+                {renderCustomSectionGeneric(cs, upd, update)}
+              </section>
+            );
+          })}
         </div>
         <div
           className="text-teal-50 p-5 relative group/sidebar cursor-pointer transition-colors flex flex-col h-full"
@@ -3519,6 +3551,21 @@ function PhotoHeaderPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
       <div className="grid grid-cols-[minmax(0,1fr)_240px] gap-5 p-6">
         <div>
           {sectionOrder.filter(k => leftKeys.includes(k)).map(k => renderMainSection(k))}
+          {(r.customSections || []).map((cs, ci) => {
+            const customKey = `custom:${cs.id || ci}`;
+            if (sectionOrder.includes(customKey) || sectionOrder.includes(cs.id)) return null;
+            const hasItems = (cs.bullets?.some((b) => b && b.trim()) || (cs.content && cs.content.trim()));
+            if (!hasItems) return null;
+            const upd = makeCustomSectionUpdater(update, r, ci);
+            return (
+              <section key={cs.id || ci} data-rs-sec="custom" className="mt-3">
+                <h3 className="uppercase text-[10px] font-bold tracking-widest text-teal-800 mb-1">
+                  <Editable value={cs.title || "Custom Section"} onChange={update && (v => upd({ title: v }))} />
+                </h3>
+                {renderCustomSectionGeneric(cs, upd, update)}
+              </section>
+            );
+          })}
         </div>
         <div>
           {sectionOrder.filter(k => rightKeys.includes(k)).map(k => renderSideSection(k))}
@@ -3863,6 +3910,21 @@ function BannerPhotoPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
       <div className="grid grid-cols-[minmax(0,1fr)_240px] gap-5 p-6">
         <div>
           {sectionOrder.filter(k => leftKeys.includes(k)).map(k => renderMainSection(k))}
+          {(r.customSections || []).map((cs, ci) => {
+            const customKey = `custom:${cs.id || ci}`;
+            if (sectionOrder.includes(customKey) || sectionOrder.includes(cs.id)) return null;
+            const hasItems = (cs.bullets?.some((b) => b && b.trim()) || (cs.content && cs.content.trim()));
+            if (!hasItems) return null;
+            const upd = makeCustomSectionUpdater(update, r, ci);
+            return (
+              <section key={cs.id || ci} data-rs-sec="custom" className="mt-3">
+                <h3 className="uppercase text-[10px] font-bold tracking-widest text-teal-800 mb-1">
+                  <Editable value={cs.title || "Custom Section"} onChange={update && (v => upd({ title: v }))} />
+                </h3>
+                {renderCustomSectionGeneric(cs, upd, update)}
+              </section>
+            );
+          })}
         </div>
         <div>
           {sectionOrder.filter(k => rightKeys.includes(k)).map(k => renderSideSection(k))}
@@ -3988,10 +4050,26 @@ function TealLeftPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               </h3>
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
+                const anyE = e as unknown as Record<string, unknown>;
+                const baseScore =
+                  (e.details || "").trim() ||
+                  (typeof anyE.gpa === "string" ? anyE.gpa.trim() : "") ||
+                  (anyE.cgpa ? `${String(anyE.cgpa)} CGPA` : "") ||
+                  (typeof anyE.percentage === "string" ? anyE.percentage.trim() : "");
+                const statusSuffix =
+                  anyE.status === "pursuing" && !/\b(pursuing|expected|ongoing)\b/i.test(baseScore)
+                    ? "Pursuing"
+                    : "";
+                const scoreLine = [baseScore, statusSuffix].filter(Boolean).join(" · ");
                 return (
-                  <div key={i} className="mb-1">
+                  <div key={i} className="mb-1.5">
                     <div className="font-semibold text-[10.5px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                     <div className="text-[10px] text-neutral-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    {scoreLine && (
+                      <div className="text-[9.5px] font-medium text-teal-800">
+                        <Editable value={scoreLine} onChange={update && (v => upd({ details: v }))} />
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -4933,6 +5011,21 @@ function TechDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
       <div className="grid grid-cols-[minmax(0,1fr)_250px] gap-5 p-6">
         <div>
           {sectionOrder.filter(k => leftKeys.includes(k)).map(k => renderMainSection(k))}
+          {(r.customSections || []).map((cs, ci) => {
+            const customKey = `custom:${cs.id || ci}`;
+            if (sectionOrder.includes(customKey) || sectionOrder.includes(cs.id)) return null;
+            const hasItems = (cs.bullets?.some((b) => b && b.trim()) || (cs.content && cs.content.trim()));
+            if (!hasItems) return null;
+            const upd = makeCustomSectionUpdater(update, r, ci);
+            return (
+              <section key={cs.id || ci} data-rs-sec="custom" className="mt-3">
+                <h3 className="uppercase text-[10px] font-bold tracking-widest text-teal-800 mb-1">
+                  <Editable value={cs.title || "Custom Section"} onChange={update && (v => upd({ title: v }))} />
+                </h3>
+                {renderCustomSectionGeneric(cs, upd, update)}
+              </section>
+            );
+          })}
         </div>
         <div className="space-y-4">
           {sectionOrder.filter(k => rightKeys.includes(k)).map(k => renderSideSection(k))}
@@ -7341,10 +7434,11 @@ export function ResumePreview({
 
     const measure = () => {
       el.style.minHeight = `${A4_HEIGHT_PX}px`;
+      el.style.setProperty("--page-h", `${A4_HEIGHT_PX}px`);
       const trueBottom = getTrueContentBottom(el);
       const pages = trueBottom <= A4_HEIGHT_PX + 25 ? 1 : Math.max(1, Math.ceil((trueBottom - 25) / A4_HEIGHT_PX));
       const targetH = pages * A4_HEIGHT_PX;
-      setTotalPageHeight(targetH);
+      setTotalPageHeight((prev) => (prev === targetH ? prev : targetH));
       el.style.setProperty("--page-h", `${targetH}px`);
       el.style.setProperty("min-height", `${targetH}px`);
     };
@@ -7683,7 +7777,7 @@ export function ResumePreview({
       <style dangerouslySetInnerHTML={{ __html: sectionCss(isMini ? `[data-rs-mini="true"]` : `[data-rs-root="${scopeId}"]`, data.settings) }} />
       <PagedSheet isMini={isMini} isExport={isExport}>
         {inner}
-        {["sidebar-dark", "photo-header", "banner-photo", "teal-left", "tech-dark"].includes(template) &&
+        {["photo-header", "banner-photo", "teal-left", "tech-dark"].includes(template) &&
           (data.customSections?.length || 0) > 0 && (
             <div className="px-6 pb-4 bg-white">
               {renderStaticCustomSections(data, update, {})}
