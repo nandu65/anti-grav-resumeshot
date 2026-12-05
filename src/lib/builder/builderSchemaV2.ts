@@ -377,11 +377,167 @@ export function migrateLegacyResumeToV2(
     },
     presentation: {
       templateId: options?.templateId || "modern",
-      sectionOrder: Array.isArray(rawInput.sectionOrder) ? (rawInput.sectionOrder as string[]) : DEFAULT_SECTION_ORDER,
-      hiddenSections: Array.isArray(rawInput.hiddenSections) ? (rawInput.hiddenSections as string[]) : [],
-      pageSize: "A4",
+      sectionOrder: Array.isArray(rawInput.sectionOrder)
+        ? (rawInput.sectionOrder as string[])
+        : Array.isArray((rawInput.settings as Record<string, unknown> | undefined)?.sectionOrder)
+        ? (((rawInput.settings as Record<string, unknown>).sectionOrder) as string[])
+        : DEFAULT_SECTION_ORDER,
+      hiddenSections: Array.isArray(rawInput.hiddenSections)
+        ? (rawInput.hiddenSections as string[])
+        : Array.isArray((rawInput.settings as Record<string, unknown> | undefined)?.hiddenSections)
+        ? (((rawInput.settings as Record<string, unknown>).hiddenSections) as string[])
+        : [],
+      pageSize:
+        ((rawInput.settings as Record<string, unknown> | undefined)?.paperSize as "A4" | "LETTER") || "A4",
     },
     unknownPreservedFields: Object.keys(unknownPreservedFields).length > 0 ? unknownPreservedFields : undefined,
+  };
+}
+
+/**
+ * Reconciles legacy ResumeData edits into an existing CanonicalResumeDocumentV2
+ * WITHOUT regenerating existing valid IDs or overwriting explicit sectionOrder.
+ */
+export function reconcileLegacyResumeIntoCanonicalV2(
+  prevDoc: CanonicalResumeDocumentV2,
+  rawInput: Partial<ResumeData> & Record<string, unknown>,
+  options?: { templateId?: TemplateId; ownerId?: string }
+): CanonicalResumeDocumentV2 {
+  const migrated = migrateLegacyResumeToV2(rawInput, {
+    templateId: options?.templateId || prevDoc.presentation.templateId,
+    ownerId: options?.ownerId || prevDoc.ownerId,
+    documentId: prevDoc.documentId,
+  });
+
+  const prevAllExp = [...prevDoc.content.experience, ...prevDoc.content.internships];
+  const preserveBullets = (
+    nextBullets: StableBulletItem[],
+    prevBullets?: StableBulletItem[]
+  ): StableBulletItem[] =>
+    nextBullets.map((b, bi) => ({
+      ...b,
+      id: prevBullets?.[bi]?.id || b.id,
+      provenanceExcerpt: prevBullets?.[bi]?.provenanceExcerpt || b.provenanceExcerpt,
+    }));
+
+  const reconcileExpList = (
+    list: StableExperienceItem[],
+    prevPool: StableExperienceItem[]
+  ): StableExperienceItem[] =>
+    list.map((item, idx) => {
+      const match =
+        prevPool.find((p) => p.id === item.id) ||
+        prevPool.find(
+          (p) =>
+            p.role.toLowerCase() === item.role.toLowerCase() &&
+            p.company.toLowerCase() === item.company.toLowerCase()
+        ) ||
+        prevPool[idx];
+      return {
+        ...item,
+        id: match?.id || item.id,
+        bullets: preserveBullets(item.bullets, match?.bullets),
+      };
+    });
+
+  const education = migrated.content.education.map((ed, idx) => {
+    const match =
+      prevDoc.content.education.find((p) => p.id === ed.id) ||
+      prevDoc.content.education[idx];
+    return {
+      ...ed,
+      id: match?.id || ed.id,
+    };
+  });
+
+  const skills = migrated.content.skills.map((sg, idx) => {
+    const prevSg =
+      prevDoc.content.skills.find((p) => p.id === sg.id) ||
+      prevDoc.content.skills[idx];
+    return {
+      ...sg,
+      id: prevSg?.id || sg.id,
+      items: sg.items.map((it, ii) => {
+        const prevIt =
+          prevSg?.items.find((pi) => pi.name.toLowerCase() === it.name.toLowerCase()) ||
+          prevSg?.items[ii];
+        return { ...it, id: prevIt?.id || it.id };
+      }),
+    };
+  });
+
+  const projects = migrated.content.projects.map((p, idx) => {
+    const prevP =
+      prevDoc.content.projects.find((pp) => pp.id === p.id) ||
+      prevDoc.content.projects.find((pp) => pp.name.toLowerCase() === p.name.toLowerCase()) ||
+      prevDoc.content.projects[idx];
+    return {
+      ...p,
+      id: prevP?.id || p.id,
+      bullets: preserveBullets(p.bullets, prevP?.bullets),
+    };
+  });
+
+  const certifications = migrated.content.certifications.map((c, idx) => ({
+    ...c,
+    id: prevDoc.content.certifications[idx]?.id || c.id,
+  }));
+
+  const leadership = migrated.content.leadership.map((l, idx) => ({
+    ...l,
+    id: prevDoc.content.leadership[idx]?.id || l.id,
+  }));
+
+  const customSections = migrated.content.customSections.map((cs, idx) => {
+    const prevCs =
+      prevDoc.content.customSections.find((pcs) => pcs.id === cs.id) ||
+      prevDoc.content.customSections[idx];
+    return {
+      ...cs,
+      id: prevCs?.id || cs.id,
+      items: cs.items.map((it, ii) => ({
+        ...it,
+        id: prevCs?.items[ii]?.id || it.id,
+      })),
+    };
+  });
+
+  const explicitSettingsOrder = Array.isArray((rawInput.settings as Record<string, unknown> | undefined)?.sectionOrder)
+    ? ((rawInput.settings as Record<string, unknown>).sectionOrder as string[])
+    : undefined;
+  const explicitSettingsHidden = Array.isArray((rawInput.settings as Record<string, unknown> | undefined)?.hiddenSections)
+    ? ((rawInput.settings as Record<string, unknown>).hiddenSections as string[])
+    : undefined;
+
+  return {
+    ...prevDoc,
+    ownerId: options?.ownerId || prevDoc.ownerId,
+    title: migrated.title,
+    updatedAt: new Date().toISOString(),
+    content: {
+      ...migrated.content,
+      experience: reconcileExpList(migrated.content.experience, prevAllExp),
+      internships: reconcileExpList(migrated.content.internships, prevAllExp),
+      education,
+      skills,
+      projects,
+      certifications,
+      leadership,
+      customSections,
+    },
+    presentation: {
+      ...prevDoc.presentation,
+      templateId: options?.templateId || prevDoc.presentation.templateId,
+      sectionOrder:
+        explicitSettingsOrder && explicitSettingsOrder.length > 0
+          ? explicitSettingsOrder
+          : prevDoc.presentation.sectionOrder,
+      hiddenSections: explicitSettingsHidden ?? prevDoc.presentation.hiddenSections,
+      pageSize:
+        ((rawInput.settings as Record<string, unknown> | undefined)?.paperSize as "A4" | "LETTER") ||
+        prevDoc.presentation.pageSize,
+    },
+    unknownPreservedFields: migrated.unknownPreservedFields,
   };
 }
 
@@ -391,6 +547,7 @@ export function migrateLegacyResumeToV2(
  */
 export function canonicalV2ToLegacyResumeData(doc: CanonicalResumeDocumentV2): ResumeData {
   const allExp = [...doc.content.experience, ...doc.content.internships].map((e) => ({
+    id: e.id,
     role: e.role,
     company: e.company,
     location: e.location,
@@ -553,6 +710,7 @@ export function canonicalV2ToLegacyResumeData(doc: CanonicalResumeDocumentV2): R
       items: sg.items.map((i) => i.name),
     })),
     projects: doc.content.projects.map((p) => ({
+      id: p.id,
       name: p.name,
       tech: p.tech,
       bullets: p.bullets.map((b) => b.text),

@@ -10,10 +10,20 @@ import {
 } from "@/lib/ats-engine-v2";
 import {
   migrateLegacyResumeToV2,
+  reconcileLegacyResumeIntoCanonicalV2,
   canonicalV2ToLegacyResumeData,
   type CanonicalResumeDocumentV2,
 } from "@/lib/builder/builderSchemaV2";
+import {
+  buildCrossToolResumeSnapshot,
+  type ResumeVersionRecord,
+} from "@/lib/builder/intelligentBuilderService";
+import type { InlineWritingTarget } from "@/components/builder/IntelligentAssistantPanel";
 import { detectMultiTabConflict } from "@/lib/builder/editorStateV2";
+
+const IntelligentAssistantPanel = lazy(() =>
+  import("@/components/builder/IntelligentAssistantPanel").then((m) => ({ default: m.IntelligentAssistantPanel }))
+);
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
@@ -80,22 +90,32 @@ export default function ResumeBuilder() {
     navigate("/auth", { state: { from: "/tools/resume-builder" } });
   };
 
+  const initialCanonicalRef = useRef<CanonicalResumeDocumentV2 | null>(null);
   const [resumeData, setResumeData] = useState<ResumeData>(() => {
     try {
       const savedV2 = localStorage.getItem("rs-current-resume-v2");
       if (savedV2) {
         const parsedV2 = JSON.parse(savedV2) as CanonicalResumeDocumentV2;
         if (parsedV2?.schemaVersion === "2.0.0" && parsedV2?.content) {
+          initialCanonicalRef.current = parsedV2;
           return normalizeResumeSkills(canonicalV2ToLegacyResumeData(parsedV2));
         }
       }
       const saved = localStorage.getItem("rs-current-resume");
       const data = saved ? JSON.parse(saved) : EMPTY_RESUME;
+      const migrated = migrateLegacyResumeToV2(data as unknown as Record<string, unknown>);
+      initialCanonicalRef.current = migrated;
       return normalizeResumeSkills(data);
     } catch {
+      const fallback = migrateLegacyResumeToV2(EMPTY_RESUME as unknown as Record<string, unknown>);
+      initialCanonicalRef.current = fallback;
       return normalizeResumeSkills(EMPTY_RESUME);
     }
   });
+  const canonicalDocRef = useRef<CanonicalResumeDocumentV2>(
+    initialCanonicalRef.current || migrateLegacyResumeToV2(EMPTY_RESUME as unknown as Record<string, unknown>)
+  );
+  const [canonicalRevision, setCanonicalRevision] = useState<number>(1);
   const [targetJd, setTargetJd] = useState("");
   const [template, setTemplate] = useState<TemplateId>(() => {
     try {
@@ -113,10 +133,63 @@ export default function ResumeBuilder() {
   const [showImportReview, setShowImportReview] = useState(false);
   const [v2BuilderResult, setV2BuilderResult] = useState<AtsEngineV2Result | null>(null);
   const [v2BuilderLoading, setV2BuilderLoading] = useState(false);
+  const [atsRevision, setAtsRevision] = useState<number | null>(null);
+  const [showAssistantDrawer, setShowAssistantDrawer] = useState(false);
+  const [inlineWritingTarget, setInlineWritingTarget] = useState<InlineWritingTarget | null>(null);
+  const canonicalRevisionRef = useRef<number>(1);
+  canonicalRevisionRef.current = canonicalRevision;
 
-  const runBuilderV2Check = async () => {
+  const [localVersions, setLocalVersions] = useState<ResumeVersionRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem("rs-resume-versions-v2");
+      if (saved) {
+        const parsed = JSON.parse(saved) as ResumeVersionRecord[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [
+      {
+        id: "ver_master",
+        name: "Master Resume",
+        isMaster: true,
+        templateId: template,
+        targetJd: "",
+        document: canonicalDocRef.current,
+        updatedAt: new Date().toISOString(),
+        storageMode: "local",
+      },
+    ];
+  });
+  const [activeVersionId, setActiveVersionId] = useState<string>("ver_master");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("rs-resume-versions-v2", JSON.stringify(localVersions));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [localVersions]);
+
+  useEffect(() => {
+    try {
+      const activeVer = localVersions.find((v) => v.id === activeVersionId);
+      const snap = buildCrossToolResumeSnapshot(
+        canonicalDocRef.current,
+        activeVer?.name || "Current Working Resume",
+        targetJd
+      );
+      localStorage.setItem("rs-active-version-meta", JSON.stringify(snap));
+    } catch {
+      // ignore
+    }
+  }, [canonicalRevision, localVersions, activeVersionId, targetJd]);
+
+  const runBuilderV2Check = async (openModal = true) => {
     if (!resumeData) return;
-    setShowV2Modal(true);
+    if (openModal) setShowV2Modal(true);
+    const reqRevision = canonicalRevisionRef.current;
     setV2BuilderLoading(true);
     try {
       const res = await runLocalAtsV2Preview({
@@ -124,7 +197,11 @@ export default function ResumeBuilder() {
         builderData: resumeData as unknown as Record<string, unknown>,
         jobDescription: targetJd?.trim() || undefined,
       });
-      setV2BuilderResult(res);
+      // Prevent stale async analysis from overwriting newer edits
+      if (reqRevision === canonicalRevisionRef.current) {
+        setV2BuilderResult(res);
+        setAtsRevision(reqRevision);
+      }
     } finally {
       setV2BuilderLoading(false);
     }
@@ -460,10 +537,11 @@ export default function ResumeBuilder() {
   useEffect(() => {
     const onStorage = (ev: StorageEvent) => {
       if (ev.key !== "rs-current-resume-v2" || !ev.newValue) return;
-      const currentV2 = migrateLegacyResumeToV2(resumeData as unknown as Record<string, unknown>, {
-        templateId: template,
-        ownerId: user?.id || "local",
-      });
+      const currentV2 = reconcileLegacyResumeIntoCanonicalV2(
+        canonicalDocRef.current,
+        resumeData as unknown as Record<string, unknown>,
+        { templateId: template, ownerId: user?.id || "local" }
+      );
       const conflict = detectMultiTabConflict(currentV2, ev.newValue);
       if (conflict.hasConflict) {
         toast.warning("Newer edit detected in another tab. Review or save before overwriting.");
@@ -479,10 +557,14 @@ export default function ResumeBuilder() {
     if (starter !== "choose") {
       localStorage.setItem("rs-builder-starter", starter);
       localStorage.setItem("rs-current-resume", JSON.stringify(resumeData));
-      localStorage.setItem(
-        "rs-current-resume-v2",
-        JSON.stringify(migrateLegacyResumeToV2(resumeData as unknown as Record<string, unknown>, { templateId: template, ownerId: user?.id || "local" }))
+      const nextCanonical = reconcileLegacyResumeIntoCanonicalV2(
+        canonicalDocRef.current,
+        resumeData as unknown as Record<string, unknown>,
+        { templateId: template, ownerId: user?.id || "local" }
       );
+      canonicalDocRef.current = nextCanonical;
+      setCanonicalRevision((r) => r + 1);
+      localStorage.setItem("rs-current-resume-v2", JSON.stringify(nextCanonical));
       localStorage.setItem("rs-current-template", template);
       localStorage.setItem("rs-last-edited", new Date().toISOString());
     }
@@ -607,6 +689,8 @@ export default function ResumeBuilder() {
       updatedV2.content.personal.title = resolvedPersonal.title;
     }
     const legacyProjected = canonicalV2ToLegacyResumeData(updatedV2);
+    canonicalDocRef.current = updatedV2;
+    setCanonicalRevision((r) => r + 1);
     setResumeData(normalizeResumeSkills({ ...legacyProjected, _isPolished: false }));
     localStorage.setItem("rs-current-resume-v2", JSON.stringify(updatedV2));
     setStarter("uploaded");
@@ -1600,10 +1684,23 @@ export default function ResumeBuilder() {
                   <span className="hidden sm:inline">Templates</span>
                 </Button>
 
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="smart-assistant-toggle"
+                  onClick={() => setShowAssistantDrawer((v) => !v)}
+                  disabled={!resumeData}
+                  className="h-8 rounded-xl gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:text-white hover:bg-emerald-500/20 text-xs transition-all shadow-sm"
+                  title="Open Intelligent Resume Assistant (Completion, Inline AI, ATS, Versions, Pre-Export)"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                  <span className="hidden sm:inline">Assistant</span>
+                </Button>
+
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  onClick={runBuilderV2Check}
+                  onClick={() => runBuilderV2Check(true)}
                   disabled={!resumeData}
                   className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-emerald-500/30 text-xs transition-all shadow-sm"
                   title="Run lightweight ATS Engine 2.0 quality check (0 scan credits)"
@@ -3992,6 +4089,121 @@ export default function ResumeBuilder() {
           </Suspense>
         </DialogContent>
       </Dialog>
+
+      {/* COLLAPSIBLE INTELLIGENT ASSISTANT PANEL (DESKTOP DRAWER & MOBILE FULL-WIDTH SHEET) */}
+      {showAssistantDrawer && (
+        <div
+          role="dialog"
+          aria-label="Intelligent Resume Assistant"
+          className="fixed inset-y-0 right-0 z-50 w-full sm:w-[410px] shadow-2xl"
+        >
+          <Suspense fallback={<div className="h-full bg-[#10131a] p-6 text-xs text-zinc-400">Loading Intelligent Assistant...</div>}>
+            <IntelligentAssistantPanel
+              canonicalDoc={canonicalDocRef.current}
+              canonicalRevision={canonicalRevision}
+              legacyData={resumeData}
+              templateId={template}
+              targetJd={targetJd}
+              onChangeTargetJd={setTargetJd}
+              atsResult={v2BuilderResult}
+              atsRevision={atsRevision}
+              atsLoading={v2BuilderLoading}
+              onRunAtsCheck={() => runBuilderV2Check(false)}
+              onOpenTailoringModal={() => {
+                setShowAssistantDrawer(false);
+                setShowTargetJdDrawer(true);
+              }}
+              onNavigateSection={(sec) => {
+                setShowAssistantDrawer(false);
+                const el = document.querySelector(`[data-section-tab="${sec}"], #section-${sec}`);
+                if (el instanceof HTMLElement) el.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              inlineTarget={inlineWritingTarget}
+              onClearInlineTarget={() => setInlineWritingTarget(null)}
+              onApplyInlineText={(target, newText, expectedRevision) => {
+                if (expectedRevision !== canonicalRevisionRef.current) {
+                  return false;
+                }
+                setResumeData((prev) => {
+                  if (!prev) return prev;
+                  if (target.section === "summary") {
+                    return { ...prev, summary: newText };
+                  }
+                  if (target.section === "experience" && target.expIndex !== undefined && target.bulletIndex !== undefined) {
+                    const nextExp = (prev.experience || []).map((exp, ei) =>
+                      ei === target.expIndex
+                        ? {
+                            ...exp,
+                            bullets: (exp.bullets || []).map((b, bi) =>
+                              bi === target.bulletIndex ? newText : b
+                            ),
+                          }
+                        : exp
+                    );
+                    return { ...prev, experience: nextExp };
+                  }
+                  return prev;
+                });
+                return true;
+              }}
+              versions={localVersions}
+              activeVersionId={activeVersionId}
+              onCreateVersion={(name, asMaster = false) => {
+                const newVer: ResumeVersionRecord = {
+                  id: `ver_${Date.now().toString(36)}`,
+                  name,
+                  isMaster: asMaster,
+                  templateId: template,
+                  targetJd,
+                  document: JSON.parse(JSON.stringify(canonicalDocRef.current)),
+                  lastScores: v2BuilderResult
+                    ? {
+                        jobCompatibility: v2BuilderResult.scores.jobCompatibility?.score ?? null,
+                        atsReadiness: v2BuilderResult.scores.atsReadiness.score,
+                        recruiterQuality: v2BuilderResult.scores.recruiterQuality.score,
+                      }
+                    : undefined,
+                  updatedAt: new Date().toISOString(),
+                  storageMode: "local",
+                };
+                setLocalVersions((prev) => [...prev, newVer]);
+                setActiveVersionId(newVer.id);
+                toast.success(`Saved local version "${name}". Master Resume unchanged.`);
+              }}
+              onDuplicateVersion={(id) => {
+                const src = localVersions.find((v) => v.id === id);
+                if (!src) return;
+                const copy: ResumeVersionRecord = {
+                  ...JSON.parse(JSON.stringify(src)),
+                  id: `ver_${Date.now().toString(36)}`,
+                  name: `${src.name} (Copy)`,
+                  isMaster: false,
+                  updatedAt: new Date().toISOString(),
+                };
+                setLocalVersions((prev) => [...prev, copy]);
+                toast.success(`Duplicated "${src.name}".`);
+              }}
+              onRestoreVersion={(id) => {
+                const target = localVersions.find((v) => v.id === id);
+                if (!target) return;
+                const cloned = JSON.parse(JSON.stringify(target.document)) as CanonicalResumeDocumentV2;
+                canonicalDocRef.current = cloned;
+                setCanonicalRevision((r) => r + 1);
+                setResumeData(normalizeResumeSkills(canonicalV2ToLegacyResumeData(cloned)));
+                setTemplate(target.templateId);
+                setTargetJd(target.targetJd);
+                setActiveVersionId(target.id);
+                toast.success(`Restored "${target.name}".`);
+              }}
+              onDeleteVersion={(id) => {
+                setLocalVersions((prev) => prev.filter((v) => v.id !== id || v.isMaster));
+                if (activeVersionId === id) setActiveVersionId("ver_master");
+              }}
+              onClose={() => setShowAssistantDrawer(false)}
+            />
+          </Suspense>
+        </div>
+      )}
 
       {/* LIGHTWEIGHT LOCAL ATS ENGINE 2.0 QUALITY CHECK MODAL (0 SCAN CREDITS) */}
       <Dialog open={showV2Modal} onOpenChange={setShowV2Modal}>

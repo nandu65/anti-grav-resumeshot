@@ -182,7 +182,8 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
         break;
       case "leadership":
         if (data.leadership?.length) {
-          out.push(H(resolveTemplateSectionTitle(template, "leadership", data.settings?.customSectionTitles, "Leadership Experience"), isSidebar));
+          const leadHeading = resolveTemplateSectionTitle(template, "leadership", data.settings?.customSectionTitles, "Leadership Experience");
+          out.push(H(leadHeading, isSidebar));
           const secStyle = secStyles?.leadership;
           const fontSize = secStyle?.fontSize ? secStyle.fontSize * 2 : baseSize;
           data.leadership.forEach(l => {
@@ -198,6 +199,16 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
             }));
             l.bullets?.forEach(b => out.push(bullet(b, isSidebar, "leadership")));
             out.push(new Paragraph({ spacing: { after: 100 } }));
+          });
+          // Presentation-level grouping for colliding custom section heading (e.g. Positions of Responsibility)
+          const normLeadHeading = leadHeading.trim().toLowerCase();
+          (data.customSections || []).forEach((cs) => {
+            if (safeStr(cs.title).trim().toLowerCase() !== normLeadHeading) return;
+            const customBullets = (cs.bullets?.length
+              ? cs.bullets
+              : ((cs as unknown as { items?: string[] })?.items || [])
+            ).filter((b) => b && b.trim());
+            customBullets.forEach((b) => out.push(bullet(b, isSidebar, "leadership")));
           });
         }
         break;
@@ -337,6 +348,15 @@ export function buildResumeDocxBody(rawData: ResumeData, template: TemplateId) {
       default:
         if (key.startsWith("custom_")) {
           const custom = getCustomSectionFromKey(data, key);
+          const resolvedLeadHeading =
+            !isSectionHidden(data, "leadership") && (data.leadership?.length || 0) > 0
+              ? resolveTemplateSectionTitle(template, "leadership", data.settings?.customSectionTitles, "Leadership Experience")
+                  .trim()
+                  .toLowerCase()
+              : "";
+          if (custom && resolvedLeadHeading && safeStr(custom.sec.title).trim().toLowerCase() === resolvedLeadHeading) {
+            break;
+          }
           const customBullets = (custom?.sec.bullets?.length
             ? custom.sec.bullets
             : ((custom?.sec as unknown as { items?: string[] })?.items || [])

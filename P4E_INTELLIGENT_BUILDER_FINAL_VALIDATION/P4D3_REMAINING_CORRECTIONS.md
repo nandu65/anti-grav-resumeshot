@@ -1,0 +1,6 @@
+# P4E — Remaining P4D.3 Corrections
+
+1. **Duplicate `Positions of Responsibility` heading (`indian-mba-placement`):** Fixed via presentation-level grouping in `src/lib/templates/p4cTemplates.tsx`, `src/lib/export/documentLayoutModel.ts`, and `src/lib/docxExport.ts`. Both PDF and DOCX now emit `POSITIONS OF RESPONSIBILITY` exactly **1** time (`porHeadingCountPdf: 1`, `porHeadingCountDocx: 1`) while preserving all leadership and custom section entries.
+2. **`Modern` PDF logical reading order:** Fixed in `src/lib/export/nativePdfExporter.ts` by rendering sidebar `header` blocks before `mainBlocks`. Independent `pdfjs-dist` extraction (`artifacts/modern_pdf_reading_order.json`) confirms `Aarav Mehta` (`nameIdx`) and `aarav.synth@example.com` (`emailIdx`) appear before `EXPERIENCE` (`expIdx`) and `EDUCATION` (`eduIdx`).
+3. **Stable canonical IDs & section order:** Fixed via `reconcileLegacyResumeIntoCanonicalV2` in `src/lib/builder/builderSchemaV2.ts` and `canonicalDocRef` in `src/pages/tools/ResumeBuilder.tsx`.
+4. **Multi-page & mobile Playwright coverage:** Added `atsEngineV4P4E.test.tsx` multi-page Unicode suite (`artifacts/multipage_regression_p4e.json`) and Playwright `360px` / `390px` / `768px` / `1440px` workflows (`artifacts/browser_workflows_p4e.json`).

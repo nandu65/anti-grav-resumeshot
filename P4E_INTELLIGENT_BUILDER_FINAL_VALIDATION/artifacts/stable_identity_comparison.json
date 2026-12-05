@@ -1,0 +1,35 @@
+{
+  "beforeIds": {
+    "documentId": "doc_p4e_master_1",
+    "internshipId": "exp_intern_1",
+    "bulletId": "bul_intern_1",
+    "projectId": "prj_1",
+    "sectionOrder": [
+      "summary",
+      "education",
+      "experience",
+      "leadership",
+      "projects",
+      "skills",
+      "certifications",
+      "custom_0"
+    ]
+  },
+  "afterIds": {
+    "documentId": "doc_p4e_master_1",
+    "internshipId": "exp_intern_1",
+    "bulletId": "bul_intern_1",
+    "projectId": "prj_1",
+    "sectionOrder": [
+      "summary",
+      "education",
+      "experience",
+      "leadership",
+      "projects",
+      "skills",
+      "certifications",
+      "custom_0"
+    ]
+  },
+  "allIdsPreserved": true
+}

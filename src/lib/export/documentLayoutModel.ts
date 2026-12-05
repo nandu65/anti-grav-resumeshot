@@ -312,13 +312,14 @@ export function buildPaginatedDocumentLayout(
       });
       pushSection("experience", "main", blocks);
     } else if (key === "leadership" && (data.leadership?.length || 0) > 0) {
+      const leadHeading = resolveTemplateSectionTitle(templateId, "leadership", data.settings?.customSectionTitles, "Leadership");
       const blocks: LayoutBlock[] = [
         {
           id: "sec_leadership",
           kind: "section-heading",
           sectionKey: "leadership",
           column: "main",
-          text: resolveTemplateSectionTitle(templateId, "leadership", data.settings?.customSectionTitles, "Leadership"),
+          text: leadHeading,
           estimatedHeightPt: headingSizePt * 1.4 + sectionSpacingPt,
           keepWithNext: true,
         },
@@ -344,6 +345,25 @@ export function buildPaginatedDocumentLayout(
             column: "main",
             text: b,
             estimatedHeightPt: estimateWrappedLines(b, mainWidthPt - 14, fontSizePt) * fontSizePt * lineHeight + paraSpacingPt * 0.6,
+            keepWithNext: false,
+          });
+        });
+      });
+      // Presentation-level grouping: include custom sections whose title matches the resolved leadership heading
+      const normLeadHeading = leadHeading.trim().toLowerCase();
+      (data.customSections || []).forEach((cs, ci) => {
+        if (safeStr(cs.title).trim().toLowerCase() !== normLeadHeading) return;
+        const secKey = cs.id || `custom_${ci}`;
+        if (isSectionHidden(data, secKey)) return;
+        const items = (cs.bullets?.length ? cs.bullets : (cs as unknown as { items?: unknown[] }).items?.length ? (cs as unknown as { items: unknown[] }).items : cs.content ? [cs.content] : []).map(safeStr).filter(Boolean);
+        items.forEach((it, ii) => {
+          blocks.push({
+            id: `${secKey}_grp_${ii}`,
+            kind: "bullet",
+            sectionKey: "leadership",
+            column: "main",
+            text: it,
+            estimatedHeightPt: estimateWrappedLines(it, mainWidthPt - 14, fontSizePt) * fontSizePt * lineHeight + paraSpacingPt * 0.5,
             keepWithNext: false,
           });
         });
@@ -516,9 +536,18 @@ export function buildPaginatedDocumentLayout(
     }
   }
 
-  // Custom sections (always preserved if not hidden)
+  // Custom sections (always preserved if not hidden; skip ones already grouped under matching leadership heading)
+  const resolvedLeadHeadingLower =
+    !isSectionHidden(data, "leadership") && (data.leadership?.length || 0) > 0
+      ? resolveTemplateSectionTitle(templateId, "leadership", data.settings?.customSectionTitles, "Leadership")
+          .trim()
+          .toLowerCase()
+      : "";
   if (!isSectionHidden(data, "customSections") && (data.customSections?.length || 0) > 0) {
     (data.customSections || []).forEach((cs, ci) => {
+      if (resolvedLeadHeadingLower && safeStr(cs.title).trim().toLowerCase() === resolvedLeadHeadingLower) {
+        return;
+      }
       const items = (cs.bullets?.length ? cs.bullets : (cs as unknown as { items?: unknown[] }).items?.length ? (cs as unknown as { items: unknown[] }).items : cs.content ? [cs.content] : []).map(safeStr).filter(Boolean);
       if (items.length === 0) return;
       const secKey = cs.id || `custom_${ci}`;

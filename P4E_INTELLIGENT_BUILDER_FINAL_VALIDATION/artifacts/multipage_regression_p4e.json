@@ -1,0 +1,26 @@
+[
+  {
+    "template": "sidebar-dark",
+    "paper": "A4",
+    "pageCount": 2,
+    "unicodePreserved": true
+  },
+  {
+    "template": "academic-cv",
+    "paper": "A4",
+    "pageCount": 2,
+    "unicodePreserved": true
+  },
+  {
+    "template": "modern",
+    "paper": "LETTER",
+    "pageCount": 2,
+    "unicodePreserved": true
+  },
+  {
+    "template": "tech-specialist",
+    "paper": "A4",
+    "pageCount": 2,
+    "unicodePreserved": true
+  }
+]

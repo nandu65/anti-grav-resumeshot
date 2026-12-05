@@ -261,6 +261,16 @@ export const IndianMbaPlacementPreview: React.FC<Props> = ({ r }) => {
         <section className="mb-3">
           <SectionHeadingPrimitive title="Positions of Responsibility" accentColor={accent} />
           <StandardLeadershipBlock leadership={r.leadership} />
+          {(r.customSections || [])
+            .filter((cs) => safeStr(cs.title).toLowerCase() === "positions of responsibility")
+            .map((cs, ci) => {
+              const items = (cs.bullets?.length ? cs.bullets : cs.content ? [cs.content] : []).map(safeStr).filter(Boolean);
+              return items.length > 0 ? (
+                <div key={cs.id || `por_${ci}`} className="mt-1">
+                  <BulletListPrimitive bullets={items} />
+                </div>
+              ) : null;
+            })}
         </section>
       )}
       {!isSectionHidden(r, "certifications") && r.certifications.length > 0 && (
@@ -275,7 +285,16 @@ export const IndianMbaPlacementPreview: React.FC<Props> = ({ r }) => {
           <StandardSkillsBlock skills={r.skills} />
         </section>
       )}
-      <CustomSectionsPrimitive customSections={r.customSections} accentColor={accent} />
+      <CustomSectionsPrimitive
+        customSections={
+          !isSectionHidden(r, "leadership") && (r.leadership?.length || 0) > 0
+            ? (r.customSections || []).filter(
+                (cs) => safeStr(cs.title).toLowerCase() !== "positions of responsibility"
+              )
+            : r.customSections
+        }
+        accentColor={accent}
+      />
     </div>
   );
 };

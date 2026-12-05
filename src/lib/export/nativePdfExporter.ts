@@ -386,9 +386,16 @@ export function generateNativeVectorPdf(
         renderBlocks(page.sidebarBlocks, sidebarX, sidebarW, afterHdrY, isDarkSidebar);
       }
     } else {
+      const sidebarHeaders = hasSidebar ? page.sidebarBlocks.filter((b) => b.kind === "header") : [];
+      const sidebarRest = hasSidebar ? page.sidebarBlocks.filter((b) => b.kind !== "header") : [];
+      let sidebarNextY = contentStartY;
+      if (sidebarHeaders.length > 0) {
+        // Draw candidate identity/contact header first in the PDF content stream for logical reading order
+        sidebarNextY = renderBlocks(sidebarHeaders, sidebarX, sidebarW, contentStartY, isDarkSidebar);
+      }
       renderBlocks(page.mainBlocks, mainX, mainW, contentStartY, false);
-      if (hasSidebar) {
-        renderBlocks(page.sidebarBlocks, sidebarX, sidebarW, contentStartY, isDarkSidebar);
+      if (sidebarRest.length > 0) {
+        renderBlocks(sidebarRest, sidebarX, sidebarW, sidebarNextY, isDarkSidebar);
       }
     }
 
