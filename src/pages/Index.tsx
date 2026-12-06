@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExitIntentPopup } from "@/components/ExitIntentPopup";
-import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { FloatingResume } from "@/components/FloatingResume";
 import { SkillConstellation } from "@/components/SkillConstellation";
 import { ResumeRollingMarquee } from "@/components/ResumeRollingMarquee";
@@ -67,15 +66,15 @@ const Index = () => {
                 Paste any job description and we'll tailor your resume to beat ATS parsers, highlight critical keywords, and impress recruiters — in under 30 seconds.
               </p>
 
-              {/* Social proof counter */}
+              {/* Product capability highlights (honest, verifiable capabilities) */}
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#11141b]/90 px-3.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 shadow-sm">
-                  <TrendingUp className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
-                  <AnimatedCounter to={12400} suffix="+" /> <span className="text-zinc-500 dark:text-zinc-400 font-normal">resumes tailored</span>
+                <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm">
+                  <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>35 structured templates</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#11141b]/90 px-3.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 shadow-sm">
-                  <span className="flex text-amber-500">★★★★★</span>
-                  <span className="text-zinc-500 dark:text-zinc-400 font-normal">4.9 / 5 Rating</span>
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm">
+                  <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>Evidence-first factual verification</span>
                 </div>
               </div>
 
@@ -102,7 +101,7 @@ const Index = () => {
                   <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400" /> 1 Free optimization
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400" /> 100% ATS-tested format
+                  <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" /> Searchable PDF &amp; editable DOCX
                 </span>
               </div>
             </div>
@@ -220,7 +219,7 @@ const Index = () => {
                   </Link>
                 </Button>
                 <div className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-500 dark:text-zinc-400">
-                  <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> ATS-Tested</span>
+                  <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Structured Parsing</span>
                   <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> 1-Click PDF</span>
                   <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> AI Suggestions</span>
                 </div>

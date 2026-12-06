@@ -76,7 +76,8 @@ import { BuilderIntroLoader } from "@/components/BuilderIntroLoader";
 import { TemplatePreferencesWizard, DEFAULT_PREFS, ResumePrefs } from "@/components/TemplatePreferencesWizard";
 import { PreferenceFilterBar, scoreTemplate } from "@/components/PreferenceFilterBar";
 import { ResumeDesignFormattingPanel } from "@/components/ResumeDesignFormattingPanel";
-import { RESUME_FONTS } from "@/lib/fonts";
+import { ensureAllResumeFontsLoaded } from "@/lib/fonts";
+import { LazyTemplateMiniPreview } from "@/components/builder/LazyTemplateMiniPreview";
 import { TemplateSwitcherModal } from "@/components/TemplateSwitcherModal";
 import { TargetJobKeywordDrawer } from "@/components/TargetJobKeywordDrawer";
 import { triggerConfetti } from "@/lib/confetti";
@@ -324,6 +325,10 @@ export default function ResumeBuilder() {
   const [dragActiveStarter, setDragActiveStarter] = useState(false);
   const [dragActiveWorkspace, setDragActiveWorkspace] = useState(false);
   const [templateFilter, setTemplateFilter] = useState<string>("all");
+  const [templateSearch, setTemplateSearch] = useState<string>("");
+  useEffect(() => {
+    ensureAllResumeFontsLoaded();
+  }, []);
   const [previewTemplateId, setPreviewTemplateId] = useState<TemplateId | null>(null);
   const [useSampleDataInModal, setUseSampleDataInModal] = useState(false);
   const dragCounterStarter = useRef(0);
@@ -1568,34 +1573,57 @@ export default function ResumeBuilder() {
                   Preview any template with live sample data or pick one to start tailoring immediately.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 bg-muted/60 p-1.5 rounded-xl border border-border">
-                {[
-                  { id: "all", label: `All (${TEMPLATES.length})` },
-                  { id: "popular", label: "Most Popular" },
-                  { id: "ats", label: "ATS Friendly" },
-                  { id: "executive", label: "Executive" },
-                  { id: "modern", label: "Modern" },
-                  { id: "creative", label: "Creative" },
-                  { id: "academic", label: "Academic" },
-                ].map(cat => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setTemplateFilter(cat.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                      templateFilter === cat.id
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-background/80"
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  type="search"
+                  aria-label="Search templates"
+                  placeholder="Search 35 templates..."
+                  value={templateSearch}
+                  onChange={(e) => setTemplateSearch(e.target.value)}
+                  className="h-8 w-44 text-xs bg-surface border-border"
+                />
+                <div className="flex flex-wrap items-center gap-1.5 bg-muted/60 p-1.5 rounded-xl border border-border">
+                  {[
+                    { id: "all", label: `All (${TEMPLATES.length})` },
+                    { id: "popular", label: "Most Popular" },
+                    { id: "ats", label: "ATS Friendly" },
+                    { id: "executive", label: "Executive" },
+                    { id: "modern", label: "Modern" },
+                    { id: "creative", label: "Creative" },
+                    { id: "academic", label: "Academic" },
+                  ].map(cat => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setTemplateFilter(cat.id)}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        templateFilter === cat.id
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-background/80"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
-              {TEMPLATES.filter(t => templateFilter === "all" || t.category === templateFilter || (templateFilter === "popular" && t.tag?.includes("Popular")) || (templateFilter === "ats" && t.tag?.includes("ATS"))).map(t => {
+              {TEMPLATES.filter((t) => {
+                const matchesCat =
+                  templateFilter === "all" ||
+                  t.category === templateFilter ||
+                  (templateFilter === "popular" && t.tag?.includes("Popular")) ||
+                  (templateFilter === "ats" && t.tag?.includes("ATS"));
+                const q = templateSearch.trim().toLowerCase();
+                const matchesSearch =
+                  !q ||
+                  t.name.toLowerCase().includes(q) ||
+                  t.desc.toLowerCase().includes(q) ||
+                  t.category.toLowerCase().includes(q);
+                return matchesCat && matchesSearch;
+              }).map((t, idx) => {
                 const isSelected = template === t.id;
                 return (
                   <div
@@ -1604,8 +1632,8 @@ export default function ResumeBuilder() {
                       isSelected ? "border-primary shadow-glow ring-2 ring-primary/30" : "border-border hover:border-primary/50"
                     }`}
                   >
-                    <div className="aspect-[1/1.38] w-full bg-slate-100 relative overflow-hidden flex items-start justify-center p-1.5">
-                      <TemplateMiniPreview template={t.id} scale={0.19} className="pointer-events-none" />
+                    <div className="aspect-[1/1.38] w-full bg-slate-100 relative overflow-hidden flex items-start justify-center p-1.5 resume-document-surface">
+                      <LazyTemplateMiniPreview template={t.id} scale={0.19} eager={idx < 8} className="pointer-events-none" />
                       
                       {t.tag && (
                         <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-slate-900/90 text-primary-foreground text-[9px] font-bold tracking-wider uppercase shadow-md border border-white/10">

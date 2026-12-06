@@ -1,103 +1,121 @@
-@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;0,6..96,700;1,6..96,400&family=Forum&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Karla:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Quicksand:wght@400;500;600;700&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 160 20% 10%;
+    --background: 150 14% 98%;
+    --foreground: 201 36% 12%;
+
+    --surface: 0 0% 100%;
+    --surface-elevated: 0 0% 100%;
+    --surface-inset: 155 16% 96%;
+    --surface-hover: 156 18% 94%;
+    --surface-selected: 160 45% 94%;
 
     --card: 0 0% 100%;
-    --card-foreground: 160 20% 10%;
+    --card-foreground: 201 36% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 160 20% 10%;
+    --popover-foreground: 201 36% 12%;
 
-    --primary: 158 75% 38%;
+    --primary: 168 88% 26%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 158 80% 55%;
+    --primary-glow: 164 76% 38%;
 
-    --secondary: 160 30% 96%;
-    --secondary-foreground: 160 25% 15%;
+    --secondary: 156 16% 94%;
+    --secondary-foreground: 201 36% 12%;
 
-    --muted: 160 20% 96%;
-    --muted-foreground: 160 10% 42%;
+    --muted: 155 16% 95%;
+    --muted-foreground: 215 16% 47%;
 
-    --accent: 158 70% 94%;
-    --accent-foreground: 158 75% 25%;
+    --accent: 160 45% 94%;
+    --accent-foreground: 168 88% 22%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 158 75% 38%;
-    --warning: 38 92% 50%;
+    --success: 160 84% 31%;
+    --warning: 38 92% 44%;
+    --information: 204 82% 42%;
+    --disabled: 215 14% 82%;
 
-    --border: 160 20% 90%;
-    --input: 160 20% 90%;
-    --ring: 158 75% 38%;
+    --border: 154 14% 89%;
+    --border-strong: 156 14% 78%;
+    --input: 154 14% 89%;
+    --ring: 168 88% 26%;
+    --overlay: 201 36% 12%;
 
-    --radius: 0.875rem;
+    --radius: 0.75rem;
 
-    --gradient-hero: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(158 80% 88% / 0.6), transparent),
-                    linear-gradient(180deg, hsl(160 30% 99%), hsl(0 0% 100%));
-    --gradient-primary: linear-gradient(135deg, hsl(158 75% 38%), hsl(170 75% 42%));
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(160 30% 99%));
-    --gradient-mesh: radial-gradient(at 20% 0%, hsl(158 80% 90% / 0.5) 0px, transparent 50%),
-                    radial-gradient(at 80% 50%, hsl(170 80% 92% / 0.4) 0px, transparent 50%);
+    --gradient-hero: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(160 55% 88% / 0.45), transparent),
+                    linear-gradient(180deg, hsl(150 14% 98%), hsl(0 0% 100%));
+    --gradient-primary: linear-gradient(135deg, hsl(168 88% 26%), hsl(164 76% 32%));
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(155 16% 98%));
+    --gradient-mesh: radial-gradient(at 20% 0%, hsl(160 55% 92% / 0.35) 0px, transparent 50%),
+                    radial-gradient(at 80% 50%, hsl(170 45% 93% / 0.3) 0px, transparent 50%);
 
-    --shadow-sm: 0 1px 2px hsl(160 30% 20% / 0.04);
-    --shadow-md: 0 4px 16px -4px hsl(160 30% 20% / 0.08);
-    --shadow-lg: 0 20px 50px -20px hsl(160 50% 25% / 0.18);
-    --shadow-glow: 0 20px 60px -15px hsl(158 75% 45% / 0.4);
-    --shadow-card: 0 1px 3px hsl(160 30% 20% / 0.04), 0 8px 24px -8px hsl(160 30% 20% / 0.06);
+    --shadow-sm: 0 1px 2px hsl(201 36% 12% / 0.04);
+    --shadow-md: 0 4px 16px -4px hsl(201 36% 12% / 0.08);
+    --shadow-lg: 0 20px 44px -20px hsl(201 36% 12% / 0.14);
+    --shadow-glow: 0 12px 32px -12px hsl(168 88% 26% / 0.25);
+    --shadow-card: 0 1px 2px hsl(201 36% 12% / 0.04), 0 6px 20px -8px hsl(201 36% 12% / 0.06);
 
     --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dark {
-    --background: 160 25% 6%;
-    --foreground: 160 15% 92%;
+    --background: 210 31% 6%;
+    --foreground: 210 40% 96%;
 
-    --card: 160 22% 9%;
-    --card-foreground: 160 15% 92%;
+    --surface: 208 26% 11%;
+    --surface-elevated: 207 26% 14%;
+    --surface-inset: 210 30% 8%;
+    --surface-hover: 207 24% 17%;
+    --surface-selected: 162 42% 16%;
 
-    --popover: 160 22% 9%;
-    --popover-foreground: 160 15% 92%;
+    --card: 208 26% 11%;
+    --card-foreground: 210 40% 96%;
 
-    --primary: 158 70% 48%;
-    --primary-foreground: 160 25% 6%;
-    --primary-glow: 158 80% 60%;
+    --popover: 207 26% 13%;
+    --popover-foreground: 210 40% 96%;
 
-    --secondary: 160 20% 14%;
-    --secondary-foreground: 160 15% 92%;
+    --primary: 160 64% 52%;
+    --primary-foreground: 210 31% 6%;
+    --primary-glow: 160 72% 60%;
 
-    --muted: 160 18% 14%;
-    --muted-foreground: 160 12% 62%;
+    --secondary: 207 22% 16%;
+    --secondary-foreground: 210 40% 96%;
 
-    --accent: 158 40% 18%;
-    --accent-foreground: 158 70% 80%;
+    --muted: 208 22% 15%;
+    --muted-foreground: 215 20% 65%;
 
-    --destructive: 0 70% 55%;
+    --accent: 162 35% 18%;
+    --accent-foreground: 160 64% 75%;
+
+    --destructive: 0 72% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 158 70% 48%;
+    --success: 160 64% 52%;
     --warning: 38 92% 58%;
+    --information: 199 89% 60%;
+    --disabled: 210 16% 28%;
 
-    --border: 160 15% 18%;
-    --input: 160 15% 18%;
-    --ring: 158 70% 48%;
+    --border: 206 22% 21%;
+    --border-strong: 206 22% 30%;
+    --input: 206 22% 21%;
+    --ring: 160 64% 52%;
+    --overlay: 210 40% 4%;
 
-    --gradient-hero: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(158 80% 25% / 0.5), transparent),
-                    linear-gradient(180deg, hsl(160 25% 7%), hsl(160 25% 6%));
-    --gradient-primary: linear-gradient(135deg, hsl(158 70% 42%), hsl(170 70% 46%));
-    --gradient-card: linear-gradient(180deg, hsl(160 22% 10%), hsl(160 22% 8%));
-    --gradient-mesh: radial-gradient(at 20% 0%, hsl(158 60% 20% / 0.4) 0px, transparent 50%),
-                    radial-gradient(at 80% 50%, hsl(170 60% 22% / 0.35) 0px, transparent 50%);
+    --gradient-hero: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(160 64% 22% / 0.35), transparent),
+                    linear-gradient(180deg, hsl(210 31% 7%), hsl(210 31% 6%));
+    --gradient-primary: linear-gradient(135deg, hsl(160 64% 46%), hsl(168 68% 44%));
+    --gradient-card: linear-gradient(180deg, hsl(208 26% 12%), hsl(208 26% 10%));
+    --gradient-mesh: radial-gradient(at 20% 0%, hsl(160 50% 18% / 0.25) 0px, transparent 50%),
+                    radial-gradient(at 80% 50%, hsl(199 50% 20% / 0.2) 0px, transparent 50%);
 
-    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
-    --shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 0.5);
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.45);
+    --shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 0.55);
     --shadow-lg: 0 20px 50px -20px hsl(0 0% 0% / 0.7);
     --shadow-glow: 0 20px 60px -15px hsl(158 75% 45% / 0.35);
     --shadow-card: 0 1px 3px hsl(0 0% 0% / 0.3), 0 8px 24px -8px hsl(0 0% 0% / 0.4);
@@ -368,6 +386,25 @@
   margin: 0;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+/* Isolate resume document previews from application UI theme tokens */
+.resume-document-surface,
+.resume-root-container,
+.resume-page-sheet {
+  color-scheme: light;
+}
+
+/* Restrained motion & accessibility support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Ensure section heading divider lines have proper breathing room below text */

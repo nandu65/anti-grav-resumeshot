@@ -30,4 +30,9 @@ ResumeShot_Private_Dataset/
 *.xlsx
 *.xls
 private_identity_mapping/
+*.zip
+P5B_DESIGN_SYSTEM_VISUAL_IDENTITY/
+P5C_*/
+P5D_*/
+P6*_*/
 

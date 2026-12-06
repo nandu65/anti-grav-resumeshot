@@ -1,11 +1,40 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ResumeShot — Beat ATS &amp; land more interviews</title>
-    <meta name="description" content="AI-powered resume tailoring. Paste any job description and get an ATS-optimized resume in seconds.">
+    <title>ResumeShot — Evidence-First Career Intelligence &amp; Resume Builder</title>
+    <meta name="description" content="Create structured resumes, analyze job compatibility, and refine bullets with evidence-verified AI.">
     <link rel="canonical" href="/" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var mode = saved === "light" || saved === "dark" || saved === "system" ? saved : "dark";
+          var resolved =
+            mode === "system"
+              ? window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : mode;
+          var root = document.documentElement;
+          if (resolved === "dark") {
+            root.classList.add("dark");
+            root.setAttribute("data-theme", "dark");
+          } else {
+            root.classList.remove("dark");
+            root.setAttribute("data-theme", "light");
+          }
+          root.setAttribute("data-theme-mode", mode);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+    />
 
     
     

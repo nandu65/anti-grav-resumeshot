@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from "react";
+import { TemplateMiniPreview, type TemplateId } from "@/lib/resumeTemplates";
+import { ensureAllResumeFontsLoaded } from "@/lib/fonts";
+
+/**
+ * Renders a lightweight placeholder until the template card nears the viewport
+ * (or is in the initial visible batch), avoiding mounting all 35 full DOM
+ * resume previews simultaneously on initial builder load.
+ */
+export function LazyTemplateMiniPreview({
+  template,
+  scale = 0.19,
+  className = "",
+  eager = false,
+}: {
+  template: TemplateId;
+  scale?: number;
+  className?: string;
+  eager?: boolean;
+}) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(eager);
+
+  useEffect(() => {
+    if (visible) {
+      ensureAllResumeFontsLoaded();
+      return;
+    }
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "220px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={hostRef} className="w-full h-full flex items-start justify-center">
+      {visible ? (
+        <TemplateMiniPreview template={template} scale={scale} className={className} />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="w-full h-full rounded-lg bg-surface-inset border border-border/60 p-3 flex flex-col gap-2"
+        >
+          <div className="h-3 w-2/3 rounded bg-muted" />
+          <div className="h-2 w-1/2 rounded bg-muted/70" />
+          <div className="mt-2 h-1.5 w-full rounded bg-muted/50" />
+          <div className="h-1.5 w-5/6 rounded bg-muted/50" />
+          <div className="h-1.5 w-4/6 rounded bg-muted/50" />
+        </div>
+      )}
+    </div>
+  );
+}

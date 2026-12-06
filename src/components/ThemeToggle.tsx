@@ -1,70 +1,77 @@
-import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  applyThemeMode,
+  getSavedThemeMode,
+  type ThemeMode,
+  useTheme,
+} from "@/components/ThemeProvider";
 
-const KEY = "theme";
+export { applyThemeMode, getSavedThemeMode, type ThemeMode };
 
-export function applyTheme(theme: "light" | "dark") {
-  if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  if (theme === "dark") {
-    root.classList.add("dark");
-    root.setAttribute("data-theme", "dark");
-  } else {
-    root.classList.remove("dark");
-    root.setAttribute("data-theme", "light");
-  }
-  localStorage.setItem(KEY, theme);
-  window.dispatchEvent(new CustomEvent("theme-change", { detail: theme }));
+export function applyTheme(theme: ThemeMode) {
+  return applyThemeMode(theme);
 }
 
 export function initTheme() {
   if (typeof window === "undefined") return;
-  const saved = localStorage.getItem(KEY) as "light" | "dark" | null;
-  // Default to Dark Mode only. Switch to Light Mode only if explicitly saved by user.
-  const initial = saved === "light" ? "light" : "dark";
-  applyTheme(initial);
+  applyThemeMode(getSavedThemeMode());
 }
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof document === "undefined") return "dark";
-    const saved = localStorage.getItem(KEY);
-    if (saved === "light") return "light";
-    return "dark";
-  });
+  const { theme, resolvedTheme, setTheme } = useTheme();
 
-  useEffect(() => {
-    const handleThemeChange = (e: Event) => {
-      const customEvent = e as CustomEvent<"light" | "dark">;
-      if (customEvent.detail && customEvent.detail !== theme) {
-        setTheme(customEvent.detail);
-      }
-    };
-    window.addEventListener("theme-change", handleThemeChange);
-    return () => window.removeEventListener("theme-change", handleThemeChange);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    applyTheme(next);
-  };
+  const Icon = theme === "system" ? Monitor : resolvedTheme === "dark" ? Moon : Sun;
+  const label =
+    theme === "system"
+      ? `Theme: System (${resolvedTheme})`
+      : theme === "dark"
+      ? "Theme: Dark"
+      : "Theme: Light";
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={toggleTheme}
-      title={theme === "dark" ? "Switch to Light mode" : "Switch to Dark mode"}
-      aria-label="Toggle theme"
-      className={`h-9 w-9 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white/80 dark:bg-[#11141b]/90 text-zinc-700 dark:text-zinc-300 hover:text-emerald-500 dark:hover:text-emerald-400 hover:bg-zinc-100 dark:hover:bg-[#161922] transition-colors ${className}`}
-    >
-      {theme === "dark" ? (
-        <Sun className="h-4 w-4 text-amber-400 animate-fade-in" />
-      ) : (
-        <Moon className="h-4 w-4 text-zinc-700 animate-fade-in" />
-      )}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          title={label}
+          aria-label={`Select theme (${label})`}
+          data-testid="theme-toggle-btn"
+          className={`h-9 w-9 p-0 rounded-lg border border-border bg-surface text-foreground hover:bg-surface-hover transition-colors ${className}`}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-36">
+        <DropdownMenuItem
+          onClick={() => setTheme("light")}
+          className={theme === "light" ? "bg-surface-selected font-medium" : ""}
+        >
+          <Sun className="h-4 w-4 mr-2" />
+          <span>Light</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => setTheme("dark")}
+          className={theme === "dark" ? "bg-surface-selected font-medium" : ""}
+        >
+          <Moon className="h-4 w-4 mr-2" />
+          <span>Dark</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => setTheme("system")}
+          className={theme === "system" ? "bg-surface-selected font-medium" : ""}
+        >
+          <Monitor className="h-4 w-4 mr-2" />
+          <span>System</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

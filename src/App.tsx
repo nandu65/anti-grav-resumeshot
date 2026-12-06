@@ -4,9 +4,9 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "./components/ThemeProvider";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { usePresence } from "./hooks/usePresence";
-import { GlobalCursorSpotlight } from "@/components/GlobalCursorSpotlight";
 
 // Critical landing and auth routes loaded immediately
 import Index from "./pages/Index.tsx";
@@ -50,6 +50,7 @@ const Applications = lazy(() => import("./pages/Applications.tsx"));
 const Notifications = lazy(() => import("./pages/Notifications.tsx"));
 const IS_DEV_MODE = import.meta.env.DEV || import.meta.env.MODE === "development";
 const AtsV2DevHarness = IS_DEV_MODE ? lazy(() => import("./pages/dev/AtsV2DevHarness.tsx")) : null;
+const DesignSystemShowcase = IS_DEV_MODE ? lazy(() => import("./pages/dev/DesignSystemShowcase.tsx")) : null;
 
 function PageFallback() {
   return (
@@ -131,6 +132,9 @@ function AppRoutes() {
         {IS_DEV_MODE && AtsV2DevHarness && (
           <Route path="/dev/ats-v2" element={<AtsV2DevHarness />} />
         )}
+        {IS_DEV_MODE && DesignSystemShowcase && (
+          <Route path="/dev/design-system" element={<DesignSystemShowcase />} />
+        )}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
@@ -160,16 +164,17 @@ const App = () => {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <GlobalCursorSpotlight />
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 };
 
