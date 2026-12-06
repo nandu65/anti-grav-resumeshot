@@ -1,0 +1,213 @@
+{
+  "timestamp": "2026-12-06T07:00:49.120Z",
+  "keyPresent": true,
+  "keyLength": 53,
+  "modelDiscovery": {
+    "status": 200,
+    "latencyMs": 763,
+    "totalModels": 50,
+    "flashModelsSample": [
+      "gemini-2.5-flash-preview-tts",
+      "gemini-flash-latest",
+      "gemini-flash-lite-latest",
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash-image",
+      "gemini-3-flash-preview",
+      "gemini-3.1-flash-lite-preview",
+      "gemini-3.1-flash-lite",
+      "gemini-3.1-flash-image-preview",
+      "gemini-3.1-flash-image",
+      "gemini-3.1-flash-lite-image",
+      "gemini-3.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-omni-flash-preview"
+    ],
+    "error": null
+  },
+  "modelProbes": [
+    {
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 6428,
+      "inputTokens": 36,
+      "outputTokens": 25,
+      "thinkingTokens": 222,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"ok\": true,\n  \"model\": \"gemini-3-flash-preview\"\n}"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "ok": false,
+      "status": 404,
+      "latencyMs": 198,
+      "errorMessage": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-started)."
+    },
+    {
+      "model": "gemini-flash-latest",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 56520,
+      "inputTokens": 34,
+      "outputTokens": 16,
+      "thinkingTokens": 0,
+      "jsonValid": true,
+      "samplePreview": "{\"ok\": true, \"model\": \"gemini-flash-latest\"}"
+    }
+  ],
+  "featureProbes": [
+    {
+      "feature": "ats_enrichment",
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 2042,
+      "inputTokens": 37,
+      "outputTokens": 37,
+      "thinkingTokens": 232,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"missingKeywords\": [\n    \"SQL\"\n  ],\n  \"rationale\": \"Candidate lists DCF/Excel; JD asks for SQL.\"\n}"
+    },
+    {
+      "feature": "contextual_skill_matching",
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1989,
+      "inputTokens": 31,
+      "outputTokens": 38,
+      "thinkingTokens": 214,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"matches\": [\n    {\n      \"skill\": \"DCF Valuation\",\n      \"status\": \"direct_match\"\n    }\n  ]\n}"
+    },
+    {
+      "feature": "resume_tailoring",
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1748,
+      "inputTokens": 38,
+      "outputTokens": 30,
+      "thinkingTokens": 230,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"proposed\": \"Built 3-statement DCF valuation model for mid-cap target.\",\n  \"supported\": true\n}"
+    },
+    {
+      "feature": "bullet_improvement",
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1830,
+      "inputTokens": 36,
+      "outputTokens": 26,
+      "thinkingTokens": 191,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"improved\": \"Constructed 3-statement DCF valuation model for mid-cap manufacturing target.\"\n}"
+    },
+    {
+      "feature": "summary_generation",
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1786,
+      "inputTokens": 33,
+      "outputTokens": 23,
+      "thinkingTokens": 184,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"summary\": \"MBA Finance candidate with DCF valuation and FP&A internship experience.\"\n}"
+    },
+    {
+      "feature": "grammar_clarity",
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1662,
+      "inputTokens": 33,
+      "outputTokens": 23,
+      "thinkingTokens": 188,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"corrected\": \"Organized national equity research challenge with 180+ teams.\"\n}"
+    },
+    {
+      "feature": "achievement_discovery",
+      "model": "gemini-3-flash-preview",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 230,
+      "errorMessage": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-3-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 54.396887969s."
+    },
+    {
+      "feature": "cover_letter",
+      "model": "gemini-3-flash-preview",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 276,
+      "errorMessage": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-3-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 53.807842434s."
+    },
+    {
+      "feature": "company_intelligence",
+      "model": "gemini-3-flash-preview",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 2077,
+      "inputTokens": 42,
+      "outputTokens": 41,
+      "thinkingTokens": 312,
+      "jsonValid": true,
+      "samplePreview": "{\n  \"company\": \"Acme Capital Advisors\",\n  \"research_mode\": \"unverified_model_knowledge\",\n  \"note\": \"No live web search attached\"\n}"
+    },
+    {
+      "feature": "interview_prep",
+      "model": "gemini-3-flash-preview",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 172,
+      "errorMessage": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-3-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 50.753711106s."
+    },
+    {
+      "feature": "career_intelligence",
+      "model": "gemini-3-flash-preview",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 220,
+      "errorMessage": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-3-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 50.214637157s."
+    },
+    {
+      "feature": "skill_gap",
+      "model": "gemini-3-flash-preview",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 182,
+      "errorMessage": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-3-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 49.643055858s."
+    },
+    {
+      "feature": "jd_extraction",
+      "model": "gemini-3-flash-preview",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 192,
+      "errorMessage": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-3-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 49.089755155s."
+    }
+  ],
+  "errorProbes": [
+    {
+      "test": "invalid_api_key",
+      "ok": false,
+      "status": 400,
+      "latencyMs": 142,
+      "errorMessage": "API key not valid. Please pass a valid API key."
+    },
+    {
+      "test": "model_404",
+      "ok": false,
+      "status": 404,
+      "latencyMs": 182,
+      "errorMessage": "models/gemini-nonexistent-model-999 is not found for API version v1beta, or is not supported for generateContent. Call ModelService.ListModels to see the list of available models and their supported methods."
+    },
+    {
+      "test": "request_cancellation",
+      "abortCaught": true
+    }
+  ]
+}
