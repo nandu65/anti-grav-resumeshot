@@ -1,0 +1,187 @@
+{
+  "schemaVersion": "2.0.0",
+  "migrationVersion": "mig-v1-to-v2.0",
+  "documentId": "doc_c3ebc1c4_k",
+  "resumeVersionId": "ver_899b21e3_l",
+  "ownerId": "user-a-final",
+  "title": "Aarav Mehta — Resume",
+  "createdAt": "2026-12-06T14:24:29.227Z",
+  "updatedAt": "2026-12-06T14:24:29.725Z",
+  "content": {
+    "personal": {
+      "name": "Aarav Mehta",
+      "title": "Senior Financial Analyst",
+      "email": "aarav.mehta@example.com",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/aarav-mehta-fpa",
+      "github": "",
+      "portfolio": ""
+    },
+    "summary": "FP&A specialist with 4+ years of experience in financial modeling, SQL variance reporting, and rolling forecasts.",
+    "experience": [
+      {
+        "id": "exp_jsowy0_nagv_1",
+        "role": "Senior Financial Analyst",
+        "company": "Deloitte",
+        "location": "Bengaluru",
+        "start": "2022",
+        "end": "Present",
+        "employmentType": "full-time",
+        "bullets": [
+          {
+            "id": "bul_1e73jl0_nagv_2",
+            "text": "Helped prepare monthly FP&A variance reports in MS Excel and SQL, reducing close cycle time by 18%."
+          },
+          {
+            "id": "bul_1ykmif1_nagv_3",
+            "text": "Built automated revenue cohort dashboards in Tableau for 12 enterprise business units."
+          }
+        ]
+      }
+    ],
+    "internships": [
+      {
+        "id": "exp_1pqw8m8_nagv_4",
+        "role": "Valuation Intern",
+        "company": "EY India",
+        "location": "Mumbai",
+        "start": "May 2021",
+        "end": "Jul 2021",
+        "employmentType": "internship",
+        "bullets": [
+          {
+            "id": "bul_9ialy_nagv_5",
+            "text": "Assisted in DCF valuation models for 3 mid-market manufacturing acquisitions."
+          }
+        ]
+      }
+    ],
+    "education": [
+      {
+        "id": "edu_1oteav0_nagv_6",
+        "degree": "MBA (Finance)",
+        "school": "IIM Bangalore",
+        "location": "Bengaluru",
+        "start": "2020",
+        "end": "2022",
+        "academicYear": "2022",
+        "gpa": "CGPA 8.6/10",
+        "cgpa": "8.6",
+        "details": "CGPA 8.6/10",
+        "status": "completed"
+      },
+      {
+        "id": "edu_i1vw8j_nagv_7",
+        "degree": "B.Com (Hons)",
+        "school": "SRCC, Delhi University",
+        "location": "New Delhi",
+        "start": "2017",
+        "end": "2020",
+        "academicYear": "2020",
+        "gpa": "94.5%",
+        "percentage": "94.5%",
+        "details": "94.5%",
+        "status": "completed"
+      }
+    ],
+    "skills": [
+      {
+        "id": "skg_4o0364_nagv_8",
+        "category": "Finance & Analytics",
+        "items": [
+          {
+            "id": "sk_oespfr_nagv_9",
+            "name": "Financial Modeling"
+          },
+          {
+            "id": "sk_j4yq00_nagv_a",
+            "name": "SQL"
+          },
+          {
+            "id": "sk_66jwou_nagv_b",
+            "name": "Microsoft Excel"
+          },
+          {
+            "id": "sk_1xe6mfk_nagv_c",
+            "name": "Tableau"
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "id": "prj_ieesqd_nagv_d",
+        "name": "Automated Working Capital Predictor",
+        "tech": "Python, SQL, Excel",
+        "isAcademic": false,
+        "bullets": [
+          {
+            "id": "pbul_u2h4wa_nagv_e",
+            "text": "Developed cash conversion cycle forecast model across 24 quarterly filings."
+          }
+        ]
+      }
+    ],
+    "certifications": [
+      {
+        "id": "cert_1xtjvmp_nagv_f",
+        "text": "CFA Level II Candidate"
+      },
+      {
+        "id": "cert_1m54mcs_nagv_g",
+        "text": "NISM Series VIII"
+      }
+    ],
+    "licenses": [],
+    "achievements": [],
+    "leadership": [
+      {
+        "id": "lead_q1j94_nagv_i",
+        "text": "Vice President, Finance Club — IIM Bangalore (2021 – 2022)"
+      },
+      {
+        "id": "lbul_1n6cg80_nagv_j",
+        "text": "Organized national equity research competition with 450+ student teams."
+      }
+    ],
+    "volunteering": [],
+    "languages": [],
+    "interests": [],
+    "customSections": [
+      {
+        "id": "cust_awards_01",
+        "title": "Academic Honors",
+        "visible": true,
+        "items": [
+          {
+            "id": "csit_1wy7950_nagv_h",
+            "text": "Dean's Merit List — IIM Bangalore (2022): Ranked top 5% in Corporate Finance cohort."
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "templateId": "harvard-classic",
+    "sectionOrder": [
+      "summary",
+      "experience",
+      "education",
+      "projects",
+      "skills",
+      "leadership",
+      "certifications"
+    ],
+    "hiddenSections": [],
+    "pageSize": "a4"
+  },
+  "unknownPreservedFields": {
+    "links": [
+      {
+        "label": "LinkedIn",
+        "url": "https://linkedin.com/in/aarav-mehta-fpa"
+      }
+    ]
+  }
+}

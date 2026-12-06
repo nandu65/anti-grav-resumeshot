@@ -53,13 +53,13 @@ export class AiClientError extends Error {
 export function parseRetryDelayMs(errText: string, retryAfterHeader: string | null): number | undefined {
   if (retryAfterHeader) {
     const sec = Number(retryAfterHeader);
-    if (!Number.isNaN(sec) && sec > 0) return Math.min(sec * 1000, 15000);
+    if (!Number.isNaN(sec) && sec >= 0) return Math.ceil(sec * 1000);
   }
   const retryMatch =
     errText.match(/retry in\s+(\d+(?:\.\d+)?)s/i) ||
     errText.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/i);
   if (retryMatch) {
-    return Math.min(Math.ceil(Number(retryMatch[1]) * 1000), 15000);
+    return Math.ceil(Number(retryMatch[1]) * 1000);
   }
   return undefined;
 }
@@ -180,22 +180,48 @@ export async function callAi(options: AiCallOptions): Promise<AiCallResult> {
               );
               break;
             }
-            // Rate limit or transient 5xx: bounded backoff within remaining budget
-            if (resp.status === 429 || resp.status >= 500) {
-              const cat: AiErrorCategory = resp.status === 429 ? "rate_limited" : "provider_error";
+            // Rate limit (429): respect provider retry delay strictly; never retry early
+            // and never circumvent shared provider quotas via model fallback.
+            if (resp.status === 429) {
+              const rateErr = new AiClientError(
+                `Gemini rate limit (429) on ${cleanModel}`,
+                "rate_limited",
+                429,
+                retryAfterMs
+              );
+              if (attempt < maxRetries) {
+                const requiredWaitMs =
+                  retryAfterMs !== undefined
+                    ? retryAfterMs
+                    : Math.min(600 * Math.pow(2, attempt), 4000) + Math.floor(Math.random() * 200);
+                if (requiredWaitMs > remainingBudget - 500) {
+                  throw rateErr;
+                }
+                totalRetries++;
+                if (requiredWaitMs > 0) {
+                  await sleepWithAbort(requiredWaitMs, signal);
+                }
+                continue;
+              }
+              throw rateErr;
+            }
+            // Transient 5xx: bounded exponential backoff with jitter within remaining budget
+            if (resp.status >= 500) {
               lastError = new AiClientError(
                 `Gemini transient error (${resp.status}) on ${cleanModel}`,
-                cat,
+                "provider_error",
                 resp.status,
                 retryAfterMs
               );
               if (attempt < maxRetries) {
                 const backoffBase = Math.min(600 * Math.pow(2, attempt), 4000);
                 const jitter = Math.floor(Math.random() * 200);
-                const waitMs = Math.min(retryAfterMs ? Math.min(retryAfterMs, 5000) : backoffBase + jitter, remainingBudget - 600);
-                if (waitMs > 100) {
+                const requiredWaitMs = retryAfterMs !== undefined ? retryAfterMs : backoffBase + jitter;
+                if (requiredWaitMs <= remainingBudget - 500) {
                   totalRetries++;
-                  await sleepWithAbort(waitMs, signal);
+                  if (requiredWaitMs > 0) {
+                    await sleepWithAbort(requiredWaitMs, signal);
+                  }
                   continue;
                 }
               }
@@ -252,7 +278,13 @@ export async function callAi(options: AiCallOptions): Promise<AiCallResult> {
           };
         } catch (err) {
           if (err instanceof AiClientError) {
-            if (err.category === "invalid_credentials" || err.category === "cancelled") throw err;
+            if (
+              err.category === "invalid_credentials" ||
+              err.category === "cancelled" ||
+              err.category === "rate_limited"
+            ) {
+              throw err;
+            }
             lastError = err;
           } else if ((err as { name?: string })?.name === "AbortError") {
             if (signal?.aborted) throw new AiClientError("Request cancelled", "cancelled");

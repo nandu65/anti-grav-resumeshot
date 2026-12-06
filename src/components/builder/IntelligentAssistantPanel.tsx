@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Sparkles,
   CheckCircle2,
@@ -102,10 +102,13 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
   const [activeTab, setActiveTab] = useState<"assistant" | "writer" | "ats" | "versions">(
     inlineTarget ? "writer" : "assistant"
   );
+  useEffect(() => {
+    if (inlineTarget) setActiveTab("writer");
+  }, [inlineTarget]);
   const [profileLevel, setProfileLevel] = useState<CareerProfileLevel>("mba");
 
   // Contextual AI Writing state
-  const [writerTask, setWriterTask] = useState<WritingTaskKind>("bullet_improve");
+  const [writerTask, setWriterTask] = useState<WritingTaskKind>("bullet_writer");
   const [writerStyle, setWriterStyle] = useState<WritingStyleOption>("concise");
   const [customInput, setCustomInput] = useState("");
   const [userConfirmedFacts, setUserConfirmedFacts] = useState<string[]>([]);
@@ -164,7 +167,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
         .join("\n");
 
       const res = await runUnifiedWritingAssistant({
-        task: inlineTarget?.section === "summary" ? "summary_generate" : writerTask,
+        task: inlineTarget?.section === "summary" ? "summary_generator" : writerTask,
         inputText: activeTextToImprove,
         fullResumeContext: fullContext,
         jobDescription: targetJd || undefined,
@@ -201,9 +204,22 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
     );
   };
 
-  const handleAcceptSuggestion = (proposed: string, supported: boolean) => {
-    if (!supported) {
-      setWriterNotice("Unsupported claim blocked: add user-confirmed evidence or edit before applying.");
+  const handleAcceptSuggestion = (proposed: string, initiallySupported: boolean) => {
+    const fullContext = [
+      canonicalDoc.content.summary,
+      ...canonicalDoc.content.experience.flatMap((e) => e.bullets.map((b) => b.text)),
+      ...canonicalDoc.content.internships.flatMap((e) => e.bullets.map((b) => b.text)),
+    ].join("\n");
+    const editCheck = verifyEditedTextAgainstResume({
+      editedText: proposed,
+      originalText: activeTextToImprove,
+      fullResumeContext: fullContext,
+      userConfirmedFacts,
+    });
+    if (!initiallySupported || !editCheck.supported) {
+      setWriterNotice(
+        `Unsupported claim blocked: ${editCheck.reason || "add user-confirmed evidence or edit before applying."}`
+      );
       return;
     }
     if (!inlineTarget) {
@@ -387,12 +403,11 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                 onChange={(e) => setWriterTask(e.target.value as WritingTaskKind)}
                 className="rounded-lg bg-[#0d1017] border border-white/10 px-2 py-1.5 text-[11px]"
               >
-                <option value="bullet_improve">Improve Wording</option>
-                <option value="bullet_stronger_verbs">Strengthen Verbs</option>
-                <option value="bullet_concise">Make Concise</option>
-                <option value="bullet_jd_relevance">Improve JD Relevance</option>
-                <option value="bullet_grammar">Correct Grammar</option>
-                <option value="achievement_discover">Discover Achievements</option>
+                <option value="bullet_writer">Improve Wording</option>
+                <option value="tone_style_editor">Tone &amp; Style Editor</option>
+                <option value="grammar_clarity">Correct Grammar &amp; Clarity</option>
+                <option value="achievement_discovery">Discover Achievements</option>
+                <option value="project_internship_writer">Project / Internship Writer</option>
               </select>
               <select
                 aria-label="Writing Tone"
@@ -475,7 +490,16 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                 )}
 
                 {writerResult.suggestions.map((sug, idx) => {
-                  const statusLabel = sug.verification.supported
+                  const isSupported =
+                    sug.verificationStatus === "verified_wording" ||
+                    sug.verificationStatus === "supported_factual_clarification";
+                  const editRequiresConfirmation =
+                    idx === 0 &&
+                    Boolean(revalidatedStatus && revalidatedStatus.startsWith("Requires confirmation"));
+                  const canAccept = isSupported && !editRequiresConfirmation;
+                  const statusLabel = editRequiresConfirmation
+                    ? "Requires confirmation (Edited claim unverified)"
+                    : isSupported
                     ? userConfirmedFacts.length > 0
                       ? "Supported by user-confirmed information"
                       : "Supported by resume evidence"
@@ -485,7 +509,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                       <div className="flex items-center justify-between gap-2">
                         <Badge
                           className={
-                            sug.verification.supported
+                            canAccept
                               ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                               : "bg-red-500/15 text-red-300 border-red-500/30"
                           }
@@ -493,9 +517,21 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                           {statusLabel}
                         </Badge>
                         <span className="text-[10px] text-zinc-400">
-                          {writerResult.aiFallbackUsed ? "Deterministic" : "AI"}
+                          {writerResult.telemetry.aiUsed
+                            ? `Live AI (${writerResult.telemetry.modelUsed || "gemini"})`
+                            : writerResult.telemetry.aiFallbackUsed
+                            ? "Deterministic Fallback"
+                            : "Deterministic"}
                         </span>
                       </div>
+                      <div className="text-[10px] text-zinc-400">
+                        Original: <span className="text-zinc-300">{sug.originalText}</span>
+                      </div>
+                      {sug.supportingEvidence.length > 0 && (
+                        <div className="text-[10px] text-zinc-400">
+                          Evidence: <span className="text-emerald-300/90">{sug.supportingEvidence.join(" · ")}</span>
+                        </div>
+                      )}
                       {idx === 0 ? (
                         <Textarea
                           aria-label="Editable proposed suggestion"
@@ -522,11 +558,11 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                         <Button
                           type="button"
                           size="sm"
-                          disabled={!sug.verification.supported}
+                          disabled={!canAccept}
                           onClick={() =>
                             handleAcceptSuggestion(
                               idx === 0 ? editedProposal : sug.proposedText,
-                              sug.verification.supported
+                              canAccept
                             )
                           }
                           className="h-6 text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white"

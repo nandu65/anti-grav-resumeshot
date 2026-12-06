@@ -24,6 +24,29 @@ export interface ModelSpec {
 }
 
 export const AI_MODEL_REGISTRY: Record<string, ModelSpec> = {
+  "gemini-3.5-flash-lite": {
+    id: "gemini-3.5-flash-lite",
+    provider: "gemini",
+    supportsStructuredJson: true,
+    supportsThinkingTokens: false,
+    capabilities: ["structured_json", "lightweight_extraction"],
+    inputUsdPer1M: 0.10,
+    outputUsdPer1M: 0.40,
+    thinkingUsdPer1M: 0.40,
+    maxContextTokens: 1_000_000,
+    fallbackModel: "gemini-flash-lite-latest",
+  },
+  "gemini-flash-lite-latest": {
+    id: "gemini-flash-lite-latest",
+    provider: "gemini",
+    supportsStructuredJson: true,
+    supportsThinkingTokens: false,
+    capabilities: ["structured_json", "lightweight_extraction"],
+    inputUsdPer1M: 0.10,
+    outputUsdPer1M: 0.40,
+    thinkingUsdPer1M: 0.40,
+    maxContextTokens: 1_000_000,
+  },
   "gemini-3-flash-preview": {
     id: "gemini-3-flash-preview",
     provider: "gemini",
@@ -62,14 +85,20 @@ export const AI_MODEL_REGISTRY: Record<string, ModelSpec> = {
 };
 
 export const DEFAULT_AI_MODEL_ID = "gemini-3-flash-preview";
+export const DEFAULT_LIGHTWEIGHT_AI_MODEL_ID = "gemini-3.5-flash-lite";
 
 export function resolveModelForCapability(
   capability: AiTaskCapability,
   requestedModel?: string
 ): ModelSpec {
-  const clean = (requestedModel || DEFAULT_AI_MODEL_ID).replace(/^google\//, "");
-  const spec = AI_MODEL_REGISTRY[clean];
-  if (spec && spec.capabilities.includes(capability)) return spec;
+  if (requestedModel) {
+    const clean = requestedModel.replace(/^google\//, "");
+    const spec = AI_MODEL_REGISTRY[clean];
+    if (spec && spec.capabilities.includes(capability)) return spec;
+  }
+  if (capability === "lightweight_extraction") {
+    return AI_MODEL_REGISTRY[DEFAULT_LIGHTWEIGHT_AI_MODEL_ID];
+  }
   return AI_MODEL_REGISTRY[DEFAULT_AI_MODEL_ID];
 }
 

@@ -88,7 +88,7 @@ import { computePreviewFitScale, PAPER_DIMENSIONS, type PaperSizeId } from "@/li
 const EMPTY_RESUME: ResumeData = SAMPLE_RESUME_DATA;
 
 export default function ResumeBuilder() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const requireAuth = (intent: string) => {
     toast.info(`Sign in to ${intent}`);
@@ -122,7 +122,13 @@ export default function ResumeBuilder() {
     initialCanonicalRef.current || migrateLegacyResumeToV2(EMPTY_RESUME as unknown as Record<string, unknown>)
   );
   const [canonicalRevision, setCanonicalRevision] = useState<number>(1);
-  const [targetJd, setTargetJd] = useState("");
+  const [targetJd, setTargetJd] = useState<string>(() => {
+    try {
+      return getScopedItem("rs-target-jd", getActiveUserId()) || "";
+    } catch {
+      return "";
+    }
+  });
   const [template, setTemplate] = useState<TemplateId>(() => {
     try {
       const saved = getScopedItem("rs-current-template");
@@ -168,17 +174,41 @@ export default function ResumeBuilder() {
       },
     ];
   });
-  const [activeVersionId, setActiveVersionId] = useState<string>("ver_master");
+  const [activeVersionId, setActiveVersionId] = useState<string>(() => {
+    try {
+      return getScopedItem("rs-active-version-id", getActiveUserId()) || "ver_master";
+    } catch {
+      return "ver_master";
+    }
+  });
 
   useEffect(() => {
+    if (authLoading) return;
+    const uid = user?.id ?? null;
+    if (loadedScopeUidRef.current !== uid) return;
     try {
-      setScopedItem("rs-resume-versions-v2", JSON.stringify(localVersions), user?.id ?? undefined);
+      setScopedItem("rs-resume-versions-v2", JSON.stringify(localVersions), uid);
     } catch {
       // ignore storage quota errors
     }
-  }, [localVersions]);
+  }, [localVersions, authLoading, user?.id]);
 
   useEffect(() => {
+    if (authLoading) return;
+    const uid = user?.id ?? null;
+    if (loadedScopeUidRef.current !== uid) return;
+    try {
+      setScopedItem("rs-active-version-id", activeVersionId, uid);
+      setScopedItem("rs-target-jd", targetJd, uid);
+    } catch {
+      // ignore
+    }
+  }, [activeVersionId, targetJd, authLoading, user?.id]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const uid = user?.id ?? null;
+    if (loadedScopeUidRef.current !== uid) return;
     try {
       const activeVer = localVersions.find((v) => v.id === activeVersionId);
       setCompactActiveVersionMeta(
@@ -188,12 +218,12 @@ export default function ResumeBuilder() {
           updatedAt: new Date().toISOString(),
           source: "builder",
         },
-        user?.id ?? undefined,
+        uid,
       );
     } catch {
       // ignore
     }
-  }, [canonicalRevision, localVersions, activeVersionId, targetJd]);
+  }, [canonicalRevision, localVersions, activeVersionId, targetJd, authLoading, user?.id]);
 
   const runBuilderV2Check = async (openModal = true) => {
     if (!resumeData) return;
@@ -542,9 +572,10 @@ export default function ResumeBuilder() {
 
 
 
-  // Reload scoped storage if authenticated user changes while mounted
+  // Reload scoped storage if authenticated user changes while mounted (only after auth settles)
   const loadedScopeUidRef = useRef<string | null>(getActiveUserId());
   useEffect(() => {
+    if (authLoading) return;
     const nextUid = user?.id ?? null;
     if (loadedScopeUidRef.current === nextUid) return;
     loadedScopeUidRef.current = nextUid;
@@ -564,20 +595,59 @@ export default function ResumeBuilder() {
         setResumeData(normalizeResumeSkills(data));
       }
       const savedTpl = getScopedItem("rs-current-template", nextUid);
-      setTemplate((savedTpl as TemplateId) || "modern");
+      const nextTpl = (savedTpl as TemplateId) || "modern";
+      setTemplate(nextTpl);
       const savedStarter = getScopedItem("rs-builder-starter", nextUid);
       setStarter(savedStarter === "scratch" || savedStarter === "uploaded" ? savedStarter : "choose");
+      const savedTargetJd = getScopedItem("rs-target-jd", nextUid) || "";
+      setTargetJd(savedTargetJd);
+      const savedVersions = getScopedItem("rs-resume-versions-v2", nextUid);
+      if (savedVersions) {
+        const parsedVersions = JSON.parse(savedVersions) as ResumeVersionRecord[];
+        if (Array.isArray(parsedVersions) && parsedVersions.length > 0) {
+          setLocalVersions(parsedVersions);
+        } else {
+          setLocalVersions([
+            {
+              id: "ver_master",
+              name: "Master Resume",
+              isMaster: true,
+              templateId: nextTpl,
+              targetJd: savedTargetJd,
+              document: canonicalDocRef.current,
+              updatedAt: new Date().toISOString(),
+              storageMode: "local",
+            },
+          ]);
+        }
+      } else {
+        setLocalVersions([
+          {
+            id: "ver_master",
+            name: "Master Resume",
+            isMaster: true,
+            templateId: nextTpl,
+            targetJd: savedTargetJd,
+            document: canonicalDocRef.current,
+            updatedAt: new Date().toISOString(),
+            storageMode: "local",
+          },
+        ]);
+      }
+      setActiveVersionId(getScopedItem("rs-active-version-id", nextUid) || "ver_master");
     } catch {
       canonicalDocRef.current = migrateLegacyResumeToV2(EMPTY_RESUME as unknown as Record<string, unknown>);
       setResumeData(normalizeResumeSkills(EMPTY_RESUME));
       setTemplate("modern");
       setStarter("choose");
+      setTargetJd("");
+      setActiveVersionId("ver_master");
     } finally {
       setTimeout(() => {
         restoring.current = false;
       }, 0);
     }
-  }, [user?.id]);
+  }, [user?.id, authLoading]);
 
   // Multi-tab conflict detection on canonical rs-current-resume-v2
   useEffect(() => {
@@ -600,7 +670,8 @@ export default function ResumeBuilder() {
 
   // Persistence & Autosave
   useEffect(() => {
-    if (restoring.current) return;
+    if (authLoading || restoring.current) return;
+    if (loadedScopeUidRef.current !== (user?.id ?? null)) return;
     if (starter !== "choose") {
       if (user?.id) setActiveUserId(user.id);
       const uid = user?.id ?? undefined;
@@ -651,19 +722,24 @@ export default function ResumeBuilder() {
 
   // Initial Load & Cloud Sync
   useEffect(() => {
-    if (!user) return;
+    if (authLoading || !user) return;
+    const reqUserId = user.id;
 
     const syncCloudDraft = async () => {
       try {
         const { data, error } = await supabase
           .from("resume_drafts")
           .select("*")
-          .single();
+          .eq("user_id", reqUserId)
+          .maybeSingle();
+
+        // Guard against stale async responses after user switched or signed out
+        if (loadedScopeUidRef.current !== reqUserId) return;
 
         if (error && error.code !== 'PGRST116') throw error; // PGRST116 is not found
 
         if (data && data.resume_data && typeof data.resume_data === "object") {
-          const localLastEdited = getScopedItem("rs-last-edited", user.id);
+          const localLastEdited = getScopedItem("rs-last-edited", reqUserId);
           const cloudLastEdited = data.updated_at;
 
           // If cloud is newer OR no local data, use cloud
@@ -754,11 +830,9 @@ export default function ResumeBuilder() {
   }), [resumeData, template, targetJd]);
 
   const applySnapshot = useCallback((s: typeof snapshot) => {
-    restoring.current = true;
     setResumeData(s.resumeData);
     setTemplate(s.template);
     setTargetJd(s.targetJd);
-    setTimeout(() => { restoring.current = false; }, 0);
   }, []);
 
   const describeChange = useCallback((prev: typeof snapshot, next: typeof snapshot) => {
@@ -2750,6 +2824,26 @@ export default function ResumeBuilder() {
                                       spellCheck={spellCheckEnabled} 
                                     />
                                     <div className="flex flex-wrap items-center gap-1.5 pt-1" data-testid={`exp-bullet-tools-${i}`}>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 px-2 text-[10.5px] text-emerald-400 hover:text-emerald-300"
+                                        disabled={!exp.bullets[0]?.trim()}
+                                        onClick={() => {
+                                          setInlineWritingTarget({
+                                            section: "experience",
+                                            expIndex: i,
+                                            bulletIndex: 0,
+                                            label: `${exp.role || "Experience"} @ ${exp.company || "Company"} · Bullet 1`,
+                                            originalText: exp.bullets[0] || "",
+                                          });
+                                          setShowAssistantDrawer(true);
+                                        }}
+                                        title="Improve bullet with Evidence-Verified AI Assistant"
+                                      >
+                                        <Wand2 className="h-3 w-3 mr-1" /> Improve Bullet with AI
+                                      </Button>
                                       <Button
                                         type="button"
                                         variant="ghost"

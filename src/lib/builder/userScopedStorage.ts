@@ -9,8 +9,10 @@ export const SCOPED_STORAGE_KEYS = [
   "rs-current-resume-v2",
   "rs-resume-versions-v2",
   "rs-active-version-meta",
+  "rs-active-version-id",
   "rs-current-template",
   "rs-builder-starter",
+  "rs-target-jd",
   "rs-last-edited",
 ] as const;
 
@@ -131,26 +133,37 @@ export function setCompactActiveVersionMeta(
 }
 
 /**
- * Clears session-scoped browser storage on sign-out.
- * - Clears guest keys always
- * - If userId is supplied (or active user is known), clears that user's scoped keys
- * - Also clears any legacy unscoped keys so nothing leaks to the next user
- * - Clears active user marker
+ * Clears active session markers, guest keys, and any legacy unscoped keys on sign-out
+ * so nothing leaks to the next user or guest session, while preserving `rs:u:<userId>:*`
+ * so legitimate locally saved resumes survive logout when cloud persistence is unavailable.
  */
-export function clearSessionScopedStorage(userId?: string | null, storage?: Storage): void {
+export function clearSessionScopedStorage(_userId?: string | null, storage?: Storage): void {
   const store = getSafeStorage(storage);
   if (!store) return;
-  const targetUser = userId !== undefined ? userId : getActiveUserId(store);
 
   try {
     for (const key of SCOPED_STORAGE_KEYS) {
       store.removeItem(`rs:guest:${key}`);
-      if (targetUser) {
-        store.removeItem(`rs:u:${targetUser}:${key}`);
-      }
       store.removeItem(key);
     }
     store.removeItem(ACTIVE_USER_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+/**
+ * Explicitly purges a specific user's locally cached scoped storage (e.g. user-initiated
+ * "forget this device" action). Not called automatically on normal sign-out.
+ */
+export function purgeUserScopedStorage(userId: string, storage?: Storage): void {
+  const store = getSafeStorage(storage);
+  if (!store || !userId || !userId.trim()) return;
+  const uid = userId.trim();
+  try {
+    for (const key of SCOPED_STORAGE_KEYS) {
+      store.removeItem(`rs:u:${uid}:${key}`);
+    }
   } catch {
     // Ignore
   }

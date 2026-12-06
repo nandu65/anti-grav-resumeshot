@@ -1,14 +1,54 @@
 import { assertEquals, assertRejects } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import { AiClientError, callAi, parseRetryDelayMs } from "./aiClient.ts";
 
-Deno.test("parseRetryDelayMs parses Retry-After seconds and Gemini retryDelay JSON", () => {
+Deno.test("parseRetryDelayMs parses Retry-After seconds and Gemini retryDelay JSON without clamping", () => {
   assertEquals(parseRetryDelayMs("", "12"), 12000);
   assertEquals(
     parseRetryDelayMs(JSON.stringify({ error: { details: [{ retryDelay: "43s" }] } }), null),
-    15000,
+    43000,
   );
   assertEquals(parseRetryDelayMs('{"retryDelay":"2.5s"}', null), 2500);
   assertEquals(parseRetryDelayMs("{}", null), undefined);
+});
+
+Deno.test("callAi terminates gracefully when Retry-After exceeds remaining budget and does not fall back on 429", async () => {
+  const originalFetch = globalThis.fetch;
+  const prevKey = Deno.env.get("GEMINI_API_KEY");
+  Deno.env.set("GEMINI_API_KEY", "test-key");
+  const urls: string[] = [];
+
+  globalThis.fetch = ((input: string | URL | Request) => {
+    urls.push(String(input));
+    return Promise.resolve(
+      new Response('{"error":{"message":"quota"}}', {
+        status: 429,
+        headers: { "Retry-After": "43" },
+      }),
+    );
+  }) as typeof fetch;
+
+  try {
+    await assertRejects(
+      () =>
+        callAi({
+          systemPrompt: "sys",
+          userPrompt: "usr",
+          model: "gemini-3-flash-preview",
+          fallbackModels: ["gemini-3.5-flash-lite"],
+          maxRetries: 2,
+          timeoutMs: 3000,
+          totalBudgetMs: 5000,
+        }),
+      AiClientError,
+      "429",
+    );
+    // Must NOT retry early and must NOT fall back to another model on shared 429 quota
+    assertEquals(urls.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (prevKey === undefined) Deno.env.delete("GEMINI_API_KEY");
+    else Deno.env.set("GEMINI_API_KEY", prevKey);
+  }
 });
 
 Deno.test("callAi does not retry 401/403 auth errors and surfaces AiClientError", async () => {

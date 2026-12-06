@@ -7,6 +7,7 @@ import {
   getScopedItem,
   getScopedKey,
   migrateLegacyUnscopedStorage,
+  purgeUserScopedStorage,
   recoverLegacyQuarantineToUser,
   SCOPED_STORAGE_KEYS,
   setActiveUserId,
@@ -16,10 +17,63 @@ import {
 import { verifyCoverLetterParagraph } from "@/lib/ats-engine-v2/coverLetter/coverLetterEngine";
 import { classifyContextualClaims } from "@/lib/ats-engine-v2/tailoring/claimClassifier";
 import { buildJobApplicationContext } from "@/lib/ats-engine-v2/context/jobApplicationContext";
+import {
+  DEFAULT_AI_MODEL_ID,
+  DEFAULT_LIGHTWEIGHT_AI_MODEL_ID,
+  resolveModelForCapability,
+} from "@/lib/ats-engine-v2/ai/modelConfig";
+import { runUnifiedWritingAssistant } from "@/lib/ats-engine-v2/writing/writingIntelligenceService";
+import { verifyEditedTextAgainstResume } from "@/lib/builder/intelligentBuilderService";
 
 describe("P5B User-Scoped Storage Isolation", () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  it("preserves User A local resume, versions, target JD, and stable IDs across logout -> User B -> User A recovery", () => {
+    setActiveUserId("user-a");
+    const docA = {
+      schemaVersion: "2.0.0",
+      docId: "doc_a_master",
+      ownerId: "user-a",
+      content: {
+        personal: { name: "Aarav Mehta" },
+        education: [{ id: "edu_1", school: "IIM Bangalore" }],
+        experience: [{ id: "exp_1", company: "Deloitte", bullets: [{ id: "bul_1", text: "Built SQL models" }] }],
+      },
+    };
+    const versionsA = [
+      { id: "ver_master", name: "Master Resume", isMaster: true, document: docA },
+      { id: "ver_fpa", name: "Infosys FP&A", isMaster: false, document: docA },
+    ];
+    setScopedItem("rs-current-resume-v2", JSON.stringify(docA));
+    setScopedItem("rs-resume-versions-v2", JSON.stringify(versionsA));
+    setScopedItem("rs-target-jd", "FP&A Manager JD");
+    setScopedItem("rs-current-template", "harvard-classic");
+
+    // Sign out User A: active session + guest/legacy cleared, User A scoped storage preserved
+    clearSessionScopedStorage("user-a");
+    expect(getActiveUserId()).toBeNull();
+    expect(getScopedItem("rs-current-resume-v2")).toBeNull(); // guest sees nothing
+    expect(getScopedItem("rs-resume-versions-v2")).toBeNull();
+
+    // User B signs in and saves their own resume
+    setActiveUserId("user-b");
+    expect(getScopedItem("rs-current-resume-v2")).toBeNull();
+    expect(getScopedItem("rs-target-jd")).toBeNull();
+    setScopedItem("rs-current-resume-v2", JSON.stringify({ docId: "doc_b", ownerId: "user-b" }));
+    clearSessionScopedStorage("user-b");
+
+    // User A signs back in and recovers exact document, versions, stable IDs, and JD
+    setActiveUserId("user-a");
+    expect(JSON.parse(getScopedItem("rs-current-resume-v2")!)).toEqual(docA);
+    expect(JSON.parse(getScopedItem("rs-resume-versions-v2")!)).toEqual(versionsA);
+    expect(getScopedItem("rs-target-jd")).toBe("FP&A Manager JD");
+    expect(getScopedItem("rs-current-template")).toBe("harvard-classic");
+
+    // Explicit purge removes user-a local cache when requested
+    purgeUserScopedStorage("user-a");
+    expect(getScopedItem("rs-current-resume-v2", "user-a")).toBeNull();
   });
 
   it("isolates User A, User B, and guest keys cleanly", () => {
@@ -30,8 +84,7 @@ describe("P5B User-Scoped Storage Isolation", () => {
     // Sign out User A
     clearSessionScopedStorage("user-a");
     expect(getActiveUserId()).toBeNull();
-    expect(getScopedItem("rs-current-resume-v2", "user-a")).toBeNull();
-    expect(getScopedItem("rs-current-template", "user-a")).toBeNull();
+    expect(getScopedItem("rs-current-resume-v2")).toBeNull();
 
     // User B logs in on the same browser
     setActiveUserId("user-b");
@@ -40,7 +93,7 @@ describe("P5B User-Scoped Storage Isolation", () => {
 
     setScopedItem("rs-current-resume-v2", JSON.stringify({ ownerId: "user-b", name: "User B Resume" }));
     expect(getScopedKey("rs-current-resume-v2")).toBe("rs:u:user-b:rs-current-resume-v2");
-    expect(getScopedItem("rs-current-resume-v2", "user-a")).toBeNull();
+    expect(getScopedItem("rs-current-resume-v2", "user-b")).toContain("User B Resume");
   });
 
   it("quarantines ambiguous legacy unscoped storage instead of leaking it to next user", () => {
@@ -158,5 +211,43 @@ describe("P5B Cover Letter Intent vs Factual Claim Classification", () => {
     expect(["unsupported", "requires_confirmation", "contradicted"]).toContain(
       unverified.verificationStatus,
     );
+  });
+});
+
+describe("P5B Runtime Model Routing & AI Writing Factuality", () => {
+  it("routes lightweight extraction to Flash Lite and complex reasoning to Flash Preview with fallbacks", () => {
+    const lite = resolveModelForCapability("lightweight_extraction");
+    expect(lite.id).toBe(DEFAULT_LIGHTWEIGHT_AI_MODEL_ID);
+    expect(lite.id).toBe("gemini-3.5-flash-lite");
+    expect(lite.fallbackModel).toBe("gemini-flash-lite-latest");
+
+    const reasoning = resolveModelForCapability("resume_tailoring");
+    expect(reasoning.id).toBe(DEFAULT_AI_MODEL_ID);
+    expect(reasoning.id).toBe("gemini-3-flash-preview");
+    expect(reasoning.fallbackModel).toBe("gemini-flash-latest");
+  });
+
+  it("generates evidence-verified deterministic writing suggestions and blocks unverified edited claims", async () => {
+    const res = await runUnifiedWritingAssistant({
+      task: "bullet_writer",
+      style: "concise",
+      inputText: "Helped prepare monthly FP&A variance reports in MS Excel and SQL, reducing close cycle time by 18%.",
+      fullResumeContext:
+        "Aarav Mehta\nSenior Financial Analyst at Deloitte\nHelped prepare monthly FP&A variance reports in MS Excel and SQL, reducing close cycle time by 18%.",
+    });
+
+    expect(res.telemetry.aiUsed).toBe(false);
+    expect(res.suggestions.length).toBeGreaterThan(0);
+    expect(res.suggestions[0].source).toBe("deterministic");
+    expect(res.suggestions[0].verificationStatus).toBe("verified_wording");
+
+    const unsupportedEdit = verifyEditedTextAgainstResume({
+      editedText: "Managed a 12-person global treasury team and saved $99M across 14 countries.",
+      originalText: "Helped prepare monthly FP&A variance reports in MS Excel and SQL, reducing close cycle time by 18%.",
+      fullResumeContext:
+        "Helped prepare monthly FP&A variance reports in MS Excel and SQL, reducing close cycle time by 18%.",
+      userConfirmedFacts: [],
+    });
+    expect(unsupportedEdit.supported).toBe(false);
   });
 });

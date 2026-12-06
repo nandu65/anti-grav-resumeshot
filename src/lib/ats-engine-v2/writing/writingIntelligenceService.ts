@@ -168,11 +168,19 @@ RULES:
             }),
           });
           if (!res.ok) {
-            if ((res.status === 429 || res.status === 503) && attempt < maxRetries) {
+            if (res.status === 429) {
               const retryAfter = parseInt(res.headers?.get?.("Retry-After") || "0", 10);
               const delay = retryAfter > 0 ? retryAfter * 1000 : 1200 * Math.pow(2, attempt) + Math.floor(Math.random() * 400);
-              await new Promise((r) => setTimeout(r, Math.min(8000, delay)));
-              if (res.status === 503 && spec.fallbackModel) currentModel = spec.fallbackModel;
+              if (attempt >= maxRetries || delay > Math.max(timeoutMs - 500, 8000)) {
+                throw new Error(`Gemini rate limit (429): retry-after ${Math.ceil(delay / 1000)}s exceeds budget`);
+              }
+              await new Promise((r) => setTimeout(r, delay));
+              continue;
+            }
+            if (res.status === 503 && attempt < maxRetries) {
+              const delay = 1200 * Math.pow(2, attempt) + Math.floor(Math.random() * 400);
+              await new Promise((r) => setTimeout(r, delay));
+              if (spec.fallbackModel) currentModel = spec.fallbackModel;
               continue;
             }
             if (res.status === 404 && spec.fallbackModel && currentModel !== spec.fallbackModel) {
