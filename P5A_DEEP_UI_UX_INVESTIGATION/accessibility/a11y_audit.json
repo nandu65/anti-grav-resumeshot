@@ -1,0 +1,100 @@
+[
+  {
+    "id": "landing",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 1
+  },
+  {
+    "id": "pricing",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "auth",
+    "h1Count": 0,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "builder",
+    "h1Count": 18,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 1
+  },
+  {
+    "id": "cover-letter",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 2
+  },
+  {
+    "id": "company-brief",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "career-intelligence",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "skill-gap",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "keyword-density",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "diff",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "ats-compare",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 2
+  },
+  {
+    "id": "recruiter-view",
+    "h1Count": 1,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "dashboard_unauth",
+    "h1Count": 0,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  },
+  {
+    "id": "applications_unauth",
+    "h1Count": 0,
+    "unlabeledButtons": 0,
+    "missingAlt": 0,
+    "unlabeledInputs": 0
+  }
+]

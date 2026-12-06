@@ -1,0 +1,137 @@
+[
+  {
+    "viewport": "320",
+    "screen": "landing",
+    "scrollWidth": 320,
+    "innerWidth": 320,
+    "overflow": false,
+    "smallTargets": 7,
+    "clippedRight": 1
+  },
+  {
+    "viewport": "320",
+    "screen": "pricing",
+    "scrollWidth": 320,
+    "innerWidth": 320,
+    "overflow": false,
+    "smallTargets": 3,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "320",
+    "screen": "builder",
+    "scrollWidth": 320,
+    "innerWidth": 320,
+    "overflow": false,
+    "smallTargets": 29,
+    "clippedRight": 8
+  },
+  {
+    "viewport": "360",
+    "screen": "landing",
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "overflow": false,
+    "smallTargets": 7,
+    "clippedRight": 1
+  },
+  {
+    "viewport": "360",
+    "screen": "pricing",
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "overflow": false,
+    "smallTargets": 3,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "360",
+    "screen": "builder",
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "overflow": false,
+    "smallTargets": 29,
+    "clippedRight": 8
+  },
+  {
+    "viewport": "390",
+    "screen": "landing",
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflow": false,
+    "smallTargets": 7,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "390",
+    "screen": "pricing",
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflow": false,
+    "smallTargets": 3,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "390",
+    "screen": "builder",
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflow": false,
+    "smallTargets": 29,
+    "clippedRight": 7
+  },
+  {
+    "viewport": "430",
+    "screen": "landing",
+    "scrollWidth": 430,
+    "innerWidth": 430,
+    "overflow": false,
+    "smallTargets": 7,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "430",
+    "screen": "pricing",
+    "scrollWidth": 430,
+    "innerWidth": 430,
+    "overflow": false,
+    "smallTargets": 3,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "430",
+    "screen": "builder",
+    "scrollWidth": 430,
+    "innerWidth": 430,
+    "overflow": false,
+    "smallTargets": 29,
+    "clippedRight": 6
+  },
+  {
+    "viewport": "768",
+    "screen": "landing",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "smallTargets": 9,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "768",
+    "screen": "pricing",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "smallTargets": 3,
+    "clippedRight": 0
+  },
+  {
+    "viewport": "768",
+    "screen": "builder",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "smallTargets": 30,
+    "clippedRight": 4
+  }
+]

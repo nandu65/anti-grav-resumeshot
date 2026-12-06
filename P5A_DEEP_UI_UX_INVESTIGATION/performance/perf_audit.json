@@ -1,0 +1,86 @@
+[
+  {
+    "id": "landing",
+    "loadMs": 6618,
+    "fcpMs": 6512,
+    "domInteractiveMs": 4627
+  },
+  {
+    "id": "pricing",
+    "loadMs": 1339,
+    "fcpMs": 276,
+    "domInteractiveMs": 43
+  },
+  {
+    "id": "auth",
+    "loadMs": 1366,
+    "fcpMs": 200,
+    "domInteractiveMs": 72
+  },
+  {
+    "id": "builder",
+    "loadMs": 1291,
+    "fcpMs": 100,
+    "domInteractiveMs": 22
+  },
+  {
+    "id": "cover-letter",
+    "loadMs": 1354,
+    "fcpMs": 160,
+    "domInteractiveMs": 28
+  },
+  {
+    "id": "company-brief",
+    "loadMs": 1282,
+    "fcpMs": 180,
+    "domInteractiveMs": 28
+  },
+  {
+    "id": "career-intelligence",
+    "loadMs": 1323,
+    "fcpMs": 132,
+    "domInteractiveMs": 51
+  },
+  {
+    "id": "skill-gap",
+    "loadMs": 1304,
+    "fcpMs": 112,
+    "domInteractiveMs": 26
+  },
+  {
+    "id": "keyword-density",
+    "loadMs": 1280,
+    "fcpMs": 92,
+    "domInteractiveMs": 28
+  },
+  {
+    "id": "diff",
+    "loadMs": 1309,
+    "fcpMs": 112,
+    "domInteractiveMs": 39
+  },
+  {
+    "id": "ats-compare",
+    "loadMs": 1324,
+    "fcpMs": 120,
+    "domInteractiveMs": 48
+  },
+  {
+    "id": "recruiter-view",
+    "loadMs": 1307,
+    "fcpMs": 108,
+    "domInteractiveMs": 37
+  },
+  {
+    "id": "dashboard_unauth",
+    "loadMs": 1305,
+    "fcpMs": 100,
+    "domInteractiveMs": 37
+  },
+  {
+    "id": "applications_unauth",
+    "loadMs": 1327,
+    "fcpMs": 132,
+    "domInteractiveMs": 47
+  }
+]

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calm, high-contrast resume engineering. — ResumeShot P5A Concept</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #FAF9F6; color: #0F172A; line-height: 1.5; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #E2E8F0; flex-wrap: wrap; gap: 12px; }
+  .brand { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 999px; background: #0D9488; display: inline-block; }
+  nav { display: flex; gap: 16px; font-size: 13px; color: #475569; flex-wrap: wrap; }
+  .btn { background: #0D9488; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .btn-out { background: transparent; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 13px; }
+  .hero { padding: 36px 0 28px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: center; }
+  h1 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 40px; line-height: 1.12; letter-spacing: -0.025em; margin-bottom: 12px; }
+  .lead { color: #475569; font-size: 15px; margin-bottom: 18px; max-width: 52ch; }
+  .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 18px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  .badge { display: inline-block; background: #CCFBF1; color: #0D9488; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .score { font-size: 26px; font-weight: 700; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  .muted { color: #475569; font-size: 12px; }
+  .sheet { background: #ffffff; color: #0f172a; border: 1px solid #E2E8F0; border-radius: 6px; padding: 16px; font-size: 11px; }
+  .sheet h3 { font-size: 15px; margin-bottom: 2px; }
+  .sheet-sec { margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+  @media (max-width: 768px) {
+    .hero, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span> ResumeShot <span class="muted" style="font-weight:500;">· Direction A: Precision Minimal SaaS</span></div>
+    <nav><span>Workspace</span><span>Builder</span><span>ATS 2.0</span><span>Tailoring</span><span>Versions</span></nav>
+    <div style="display:flex;gap:8px;"><button class="btn-out">Sign in</button><button class="btn">Open Studio</button></div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="badge">Concept A · Alabaster & Deep Teal</span>
+      <h1>Calm, high-contrast resume engineering.</h1>
+      <p class="lead">Evidence-first resume building, deterministic ATS diagnostics, and lossless PDF/DOCX exports—without fabricated metrics or hidden paywalls.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn">Start from Master Resume</button><button class="btn-out">Run Local ATS Check</button></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:13px;">ATS 2.0 Breakdown (Deterministic)</strong>
+        <span class="badge" style="margin:0;">Rev #4 · Verified</span>
+      </div>
+      <div class="grid-3">
+        <div class="card" style="padding:12px;"><div class="muted">Job Match</div><div class="score">84</div></div>
+        <div class="card" style="padding:12px;"><div class="muted">ATS Ready</div><div class="score">92</div></div>
+        <div class="card" style="padding:12px;"><div class="muted">Recruiter</div><div class="score">88</div></div>
+      </div>
+      <p class="muted" style="margin-top:10px;">1 mandatory requirement missing evidence: SQL window functions. Add only if backed by real experience.</p>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:14px;">Unified Workspace · Dashboard &amp; AI Writer</strong>
+        <span class="muted">Master: Aarav Mehta</span>
+      </div>
+      <p class="muted" style="margin-bottom:10px;">Original bullet: "Assisted with internal audits."</p>
+      <div style="padding:10px;border:1px solid #E2E8F0;border-radius:8px;font-size:12px;">
+        <strong>Proposed (User-Confirmed):</strong> Executed quarterly internal audit checks across 4 regional branches using SAP.<br/>
+        <span class="muted">Status: Supported by user-confirmed fact · Undo / Redo ready</span>
+      </div>
+    </div>
+    <div class="sheet">
+      <h3>Aarav Mehta</h3>
+      <div style="color:#475569;font-size:10px;">MBA Candidate — Finance &amp; Strategy · aarav.synth@example.com · linkedin.com/in/aarav-synth</div>
+      <div class="sheet-sec"><strong>ACADEMIC QUALIFICATIONS</strong><br/>MBA (Finance) — IIM Example (2024–2026) · 8.9 CGPA · Pursuing</div>
+      <div class="sheet-sec"><strong>SUMMER INTERNSHIPS</strong><br/>Summer Finance Intern — Acme Capital Advisors, Mumbai (Apr 2025 – Jun 2025)</div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
