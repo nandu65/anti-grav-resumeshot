@@ -18,6 +18,7 @@ import { invokeAtsScoreV2 } from "@/components/ats-v2/apiClient";
 import type { AnalysisStatus } from "@/components/ats-v2/types";
 import { AtsEngineV2ResultSchema, type AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { toast } from "sonner";
+import { setScopedItem } from "@/lib/builder/userScopedStorage";
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
@@ -340,10 +341,10 @@ export default function Results() {
               onClick={() => {
                 const data = buildResumeDataFromOptimization(opt);
                 try {
-                  localStorage.setItem("rs-current-resume", JSON.stringify(data));
-                  localStorage.setItem("rs-builder-starter", "uploaded");
+                  setScopedItem("rs-current-resume", JSON.stringify(data));
+                  setScopedItem("rs-builder-starter", "uploaded");
                   if (opt.rewrite_level) {
-                    localStorage.setItem("rs-current-template", opt.rewrite_level);
+                    setScopedItem("rs-current-template", opt.rewrite_level);
                   }
                 } catch {}
                 navigate("/tools/builder");
@@ -732,10 +733,10 @@ export default function Results() {
                 onClick={() => {
                   const data = buildResumeDataFromOptimization(opt);
                   try {
-                    localStorage.setItem("rs-current-resume", JSON.stringify(data));
-                    localStorage.setItem("rs-builder-starter", "uploaded");
+                    setScopedItem("rs-current-resume", JSON.stringify(data));
+                    setScopedItem("rs-builder-starter", "uploaded");
                     if (opt.rewrite_level) {
-                      localStorage.setItem("rs-current-template", opt.rewrite_level);
+                      setScopedItem("rs-current-template", opt.rewrite_level);
                     }
                   } catch {}
                   navigate("/tools/builder");

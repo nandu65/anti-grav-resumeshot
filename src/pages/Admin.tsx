@@ -19,6 +19,7 @@ import { AdminOpsPanels } from "@/components/admin/AdminOpsPanels";
 import { FinancialPanel } from "@/components/admin/FinancialPanel";
 import { GrowthPanel } from "@/components/admin/GrowthPanel";
 import { UserMessagesPanel } from "@/components/admin/UserMessagesPanel";
+import { clearSessionScopedStorage } from "@/lib/builder/userScopedStorage";
 
 export default function Admin() {
   const { user, loading } = useAuth();
@@ -140,14 +141,17 @@ export default function Admin() {
       return;
     }
     setSigningIn(true);
-    if (user && !isAdmin) await supabase.auth.signOut();
+    if (user && !isAdmin) {
+      clearSessionScopedStorage(user.id);
+      await supabase.auth.signOut();
+    }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) toast({ title: "Login failed", description: error.message, variant: "destructive" });
     else toast({ title: "Welcome, admin" });
     setSigningIn(false);
   };
 
-  const handleSignOut = async () => { await supabase.auth.signOut(); setData(null); };
+  const handleSignOut = async () => { clearSessionScopedStorage(user?.id); await supabase.auth.signOut(); setData(null); };
 
   const updatePlan = async (user_id: string, plan: string) => {
     setUpdating(user_id);

@@ -1,0 +1,10 @@
+{
+  "model": "gemini-3-flash-preview",
+  "status": 429,
+  "ok": false,
+  "latencyMs": 450,
+  "hasGroundingMetadata": false,
+  "sourceCount": 0,
+  "sourcesSample": [],
+  "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. "
+}

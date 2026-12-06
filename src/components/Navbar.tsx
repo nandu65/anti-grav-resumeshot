@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { resetTour } from "@/components/OnboardingTour";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationBell } from "@/components/NotificationBell";
+import { clearSessionScopedStorage } from "@/lib/builder/userScopedStorage";
 
 export function Navbar() {
   const { user } = useAuth();
@@ -42,7 +43,7 @@ export function Navbar() {
             <>
               <Button asChild variant="ghost" size="sm" className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/5"><Link to="/dashboard">Dashboard</Link></Button>
               <Button asChild variant="ghost" size="sm" className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/5"><Link to="/applications">Applications</Link></Button>
-              <Button size="sm" variant="outline" className="border-zinc-200 dark:border-white/10 bg-white dark:bg-[#161922] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:text-white" onClick={() => supabase.auth.signOut()} aria-label="Sign out of your account">Sign out</Button>
+              <Button size="sm" variant="outline" className="border-zinc-200 dark:border-white/10 bg-white dark:bg-[#161922] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:text-white" onClick={() => { clearSessionScopedStorage(user?.id); supabase.auth.signOut(); }} aria-label="Sign out of your account">Sign out</Button>
             </>
           ) : (
             <>
@@ -97,7 +98,7 @@ export function Navbar() {
                   variant="outline"
                   className="justify-start"
                   aria-label="Sign out of your account"
-                  onClick={() => { setOpen(false); supabase.auth.signOut(); }}
+                  onClick={() => { setOpen(false); clearSessionScopedStorage(user?.id); supabase.auth.signOut(); }}
                 >
                   Sign out
                 </Button>

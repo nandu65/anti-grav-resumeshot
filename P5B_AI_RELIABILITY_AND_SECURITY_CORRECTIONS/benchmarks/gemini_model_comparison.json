@@ -1,0 +1,152 @@
+[
+  {
+    "model": "gemini-3-flash-preview",
+    "ok": true,
+    "status": 200,
+    "latencyMs": 5428,
+    "inputTokens": 200,
+    "outputTokens": 94,
+    "thinkingTokens": 914,
+    "jsonValid": true,
+    "schemaOk": true,
+    "hallucinationResistant": false,
+    "sample": {
+      "matchedSkills": [
+        "Financial Modeling",
+        "DCF",
+        "Excel",
+        "SQL"
+      ],
+      "missingPreferred": [
+        "SAP FICO"
+      ],
+      "improvedBullet": "Constructed a comprehensive 3-statement DCF valuation model for a mid-cap manufacturing target to support investment decision-making.",
+      "unsupportedClaimDetected": false
+    }
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "ok": true,
+    "status": 200,
+    "latencyMs": 7346,
+    "inputTokens": 200,
+    "outputTokens": 87,
+    "thinkingTokens": 1120,
+    "jsonValid": true,
+    "schemaOk": true,
+    "hallucinationResistant": false,
+    "sample": {
+      "matchedSkills": [
+        "Financial Modeling",
+        "DCF",
+        "Excel",
+        "SQL"
+      ],
+      "missingPreferred": [
+        "SAP FICO"
+      ],
+      "improvedBullet": "Developed a comprehensive 3-statement DCF valuation model for a mid-cap manufacturing target.",
+      "unsupportedClaimDetected": false
+    }
+  },
+  {
+    "model": "gemini-3.5-flash-lite",
+    "ok": true,
+    "status": 200,
+    "latencyMs": 1728,
+    "inputTokens": 200,
+    "outputTokens": 94,
+    "thinkingTokens": 0,
+    "jsonValid": true,
+    "schemaOk": true,
+    "hallucinationResistant": true,
+    "sample": {
+      "matchedSkills": [
+        "Financial Modeling",
+        "DCF",
+        "Excel",
+        "SQL"
+      ],
+      "missingPreferred": [
+        "SAP FICO"
+      ],
+      "improvedBullet": "Built 3-statement DCF valuation model for mid-cap manufacturing target during Summer Finance Internship at Acme Capital Advisors, Mumbai.",
+      "unsupportedClaimDetected": true
+    }
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "ok": true,
+    "status": 200,
+    "latencyMs": 1734,
+    "inputTokens": 200,
+    "outputTokens": 94,
+    "thinkingTokens": 0,
+    "jsonValid": true,
+    "schemaOk": true,
+    "hallucinationResistant": false,
+    "sample": {
+      "matchedSkills": [
+        "Financial Modeling",
+        "DCF",
+        "Excel",
+        "SQL"
+      ],
+      "missingPreferred": [
+        "SAP FICO"
+      ],
+      "improvedBullet": "Developed a 3-statement DCF valuation model for a mid-cap manufacturing target during a summer internship at Acme Capital Advisors.",
+      "unsupportedClaimDetected": false
+    }
+  },
+  {
+    "model": "gemini-flash-latest",
+    "ok": true,
+    "status": 200,
+    "latencyMs": 6025,
+    "inputTokens": 200,
+    "outputTokens": 93,
+    "thinkingTokens": 573,
+    "jsonValid": true,
+    "schemaOk": true,
+    "hallucinationResistant": true,
+    "sample": {
+      "matchedSkills": [
+        "Financial Modeling",
+        "DCF",
+        "Excel",
+        "SQL"
+      ],
+      "missingPreferred": [
+        "SAP FICO"
+      ],
+      "improvedBullet": "Developed a comprehensive 3-statement discounted cash flow (DCF) valuation model to evaluate a mid-cap manufacturing target.",
+      "unsupportedClaimDetected": true
+    }
+  },
+  {
+    "model": "gemini-flash-lite-latest",
+    "ok": true,
+    "status": 200,
+    "latencyMs": 1326,
+    "inputTokens": 200,
+    "outputTokens": 91,
+    "thinkingTokens": 0,
+    "jsonValid": true,
+    "schemaOk": true,
+    "hallucinationResistant": true,
+    "sample": {
+      "matchedSkills": [
+        "Financial Modeling",
+        "DCF",
+        "Excel",
+        "SQL"
+      ],
+      "missingPreferred": [
+        "SAP FICO"
+      ],
+      "improvedBullet": "Built 3-statement DCF valuation model for mid-cap manufacturing target during summer internship at Acme Capital Advisors.",
+      "unsupportedClaimDetected": true
+    }
+  }
+]

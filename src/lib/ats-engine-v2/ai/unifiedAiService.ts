@@ -213,7 +213,7 @@ export async function executeUnifiedAiEnrichment(opts: UnifiedAiCallOptions): Pr
         break;
       }
 
-      const modelUsed = res.model ?? "gemini-2.5-flash";
+      const modelUsed = res.model ?? "gemini-3-flash-preview";
       const costInr =
         res.costInr > 0
           ? res.costInr

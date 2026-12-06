@@ -104,7 +104,7 @@ Return ONLY valid JSON matching this exact structure:
       systemPrompt: sysMsg,
       userPrompt: userMsg,
       jsonMode: true,
-      model: "gemini-2.5-flash",
+      model: "gemini-3-flash-preview",
     });
 
     let resume: any;

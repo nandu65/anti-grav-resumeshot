@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import { clearSessionScopedStorage } from "@/lib/builder/userScopedStorage";
 
 interface Props {
   children: ReactNode;
@@ -27,9 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private handleReset = () => {
     try {
-      localStorage.removeItem("rs-current-resume");
-      localStorage.removeItem("rs-current-template");
-      localStorage.removeItem("rs-builder-starter");
+      clearSessionScopedStorage();
     } catch {}
     window.location.reload();
   };

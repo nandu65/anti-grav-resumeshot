@@ -75,7 +75,7 @@ Rules:
       systemPrompt: sysMsg,
       userPrompt: userMsg,
       jsonMode: true,
-      model: "gemini-2.5-flash",
+      model: "gemini-3-flash-preview",
     });
 
     let parsed: any;

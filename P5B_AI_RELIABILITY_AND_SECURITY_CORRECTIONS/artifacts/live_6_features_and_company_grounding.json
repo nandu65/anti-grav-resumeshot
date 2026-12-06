@@ -1,0 +1,169 @@
+{
+  "executedAt": "2026-12-06T07:54:37.440Z",
+  "pacingMs": 13500,
+  "totalProbes": 8,
+  "succeededCount": 6,
+  "results": [
+    {
+      "feature": "achievement_discovery",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1054,
+      "model": "gemini-3.5-flash-lite",
+      "jsonValid": true,
+      "inputTokens": 50,
+      "outputTokens": 66,
+      "groundingSourceCount": 0,
+      "groundingSources": [],
+      "sampleOutput": {
+        "questions": [
+          "What was the exact reduction in report generation time achieved by combining Excel and SQL?",
+          "How many distinct retail banking departments or stakeholders utilized these monthly variance reports?",
+          "What specific financial impact or decision-making outcome resulted from identifying these variances?"
+        ]
+      }
+    },
+    {
+      "feature": "cover_letter",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3366,
+      "model": "gemini-3-flash-preview",
+      "jsonValid": true,
+      "inputTokens": 73,
+      "outputTokens": 102,
+      "groundingSourceCount": 0,
+      "groundingSources": [],
+      "sampleOutput": {
+        "opening": "I am writing to express my strong interest in the FP&A Manager position at Infosys, drawing upon my experience as a Senior Financial Analyst at Deloitte from 2021 to 2025.",
+        "body": "During my tenure at Deloitte, I specialized in enhancing financial reporting efficiency through technical innovation. I successfully built variance models using SQL and Excel that streamlined operations, resulting in a documented 18% reduction in the close cycle."
+      }
+    },
+    {
+      "feature": "interview_prep",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1240,
+      "model": "gemini-3.5-flash-lite",
+      "jsonValid": true,
+      "inputTokens": 52,
+      "outputTokens": 278,
+      "groundingSourceCount": 0,
+      "groundingSources": [],
+      "sampleOutput": {
+        "questions": [
+          {
+            "question": "Can you describe a time when you developed a budgeting or forecasting model from scratch using Excel and SQL, and how you ensured its accuracy?",
+            "focusArea": "Budgeting & Forecasting"
+          },
+          {
+            "question": "How do you approach aligning disparate stakeholders, such as department heads and executive leadership, when there are conflicting priorities during the annual budget planning cycle?",
+            "focusArea": "Stakeholder Alignment"
+          },
+          {
+            "question": "Walk us through how you leverage Tableau to present financial insights and variance analysis to non-financial stakeholders to drive decision-making.",
+            "focusArea": "Data Visualization & Communication"
+          },
+          {
+            "question": "As an FP&A Manager, you will need to bridge the gap between technical data extraction (SQL) and strategic financial planning. How do you manage your time and prioritize these dual responsibilities?",
+            "focusArea": "Management & Prioritization"
+          },
+          {
+            "question": "Tell me about a complex financial variance analysis you performed where SQL was critical in pulling the underlying data. What was the business impact of your findings?",
+            "focusArea": "Technical Financial Analysis"
+          }
+        ]
+      }
+    },
+    {
+      "feature": "career_intelligence",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 872,
+      "model": "gemini-3.5-flash-lite",
+      "jsonValid": true,
+      "inputTokens": 45,
+      "outputTokens": 111,
+      "groundingSourceCount": 0,
+      "groundingSources": [],
+      "sampleOutput": {
+        "recommendedRoles": [
+          "Senior Financial Analyst",
+          "FP&A Manager",
+          "Business Intelligence Analyst",
+          "Strategic Finance Associate"
+        ],
+        "nextStepActions": [
+          "Highlight SQL and Tableau proficiency in data-driven finance projects on your resume.",
+          "Tailor your Deloitte experience to emphasize cross-functional business partnering and strategic variance analysis.",
+          "Prepare behavioral interview examples focusing on how your financial models directly influenced executive decision-making."
+        ]
+      }
+    },
+    {
+      "feature": "skill_gap",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 822,
+      "model": "gemini-3.5-flash-lite",
+      "jsonValid": true,
+      "inputTokens": 47,
+      "outputTokens": 83,
+      "groundingSourceCount": 0,
+      "groundingSources": [],
+      "sampleOutput": {
+        "matchedSkills": [
+          "Excel",
+          "SQL"
+        ],
+        "missingSkills": [
+          "SAP BPC",
+          "Rolling Forecasts",
+          "Board Reporting"
+        ],
+        "prioritization": [
+          "SAP BPC",
+          "Rolling Forecasts",
+          "Board Reporting"
+        ]
+      }
+    },
+    {
+      "feature": "jd_extraction",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 665,
+      "model": "gemini-3.5-flash-lite",
+      "jsonValid": true,
+      "inputTokens": 53,
+      "outputTokens": 61,
+      "groundingSourceCount": 0,
+      "groundingSources": [],
+      "sampleOutput": {
+        "roleTitle": "FP&A Manager",
+        "mandatorySkills": [
+          "SQL",
+          "Excel modeling"
+        ],
+        "preferredSkills": [
+          "SAP Analytics Cloud"
+        ],
+        "minYears": 5
+      }
+    },
+    {
+      "feature": "company_grounding_infosys",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 266,
+      "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. "
+    },
+    {
+      "feature": "company_grounding_hdfc",
+      "ok": false,
+      "status": 429,
+      "latencyMs": 226,
+      "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. "
+    }
+  ]
+}

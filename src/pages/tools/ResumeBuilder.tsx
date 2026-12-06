@@ -14,12 +14,17 @@ import {
   canonicalV2ToLegacyResumeData,
   type CanonicalResumeDocumentV2,
 } from "@/lib/builder/builderSchemaV2";
-import {
-  buildCrossToolResumeSnapshot,
-  type ResumeVersionRecord,
-} from "@/lib/builder/intelligentBuilderService";
+import type { ResumeVersionRecord } from "@/lib/builder/intelligentBuilderService";
 import type { InlineWritingTarget } from "@/components/builder/IntelligentAssistantPanel";
 import { detectMultiTabConflict } from "@/lib/builder/editorStateV2";
+import {
+  getActiveUserId,
+  getScopedItem,
+  getScopedKey,
+  setActiveUserId,
+  setCompactActiveVersionMeta,
+  setScopedItem,
+} from "@/lib/builder/userScopedStorage";
 
 const IntelligentAssistantPanel = lazy(() =>
   import("@/components/builder/IntelligentAssistantPanel").then((m) => ({ default: m.IntelligentAssistantPanel }))
@@ -93,7 +98,8 @@ export default function ResumeBuilder() {
   const initialCanonicalRef = useRef<CanonicalResumeDocumentV2 | null>(null);
   const [resumeData, setResumeData] = useState<ResumeData>(() => {
     try {
-      const savedV2 = localStorage.getItem("rs-current-resume-v2");
+      const activeUid = getActiveUserId();
+      const savedV2 = getScopedItem("rs-current-resume-v2", activeUid);
       if (savedV2) {
         const parsedV2 = JSON.parse(savedV2) as CanonicalResumeDocumentV2;
         if (parsedV2?.schemaVersion === "2.0.0" && parsedV2?.content) {
@@ -101,7 +107,7 @@ export default function ResumeBuilder() {
           return normalizeResumeSkills(canonicalV2ToLegacyResumeData(parsedV2));
         }
       }
-      const saved = localStorage.getItem("rs-current-resume");
+      const saved = getScopedItem("rs-current-resume", activeUid);
       const data = saved ? JSON.parse(saved) : EMPTY_RESUME;
       const migrated = migrateLegacyResumeToV2(data as unknown as Record<string, unknown>);
       initialCanonicalRef.current = migrated;
@@ -119,7 +125,7 @@ export default function ResumeBuilder() {
   const [targetJd, setTargetJd] = useState("");
   const [template, setTemplate] = useState<TemplateId>(() => {
     try {
-      const saved = localStorage.getItem("rs-current-template");
+      const saved = getScopedItem("rs-current-template");
       return (saved as TemplateId) || "modern";
     } catch {
       return "modern";
@@ -141,7 +147,7 @@ export default function ResumeBuilder() {
 
   const [localVersions, setLocalVersions] = useState<ResumeVersionRecord[]>(() => {
     try {
-      const saved = localStorage.getItem("rs-resume-versions-v2");
+      const saved = getScopedItem("rs-resume-versions-v2");
       if (saved) {
         const parsed = JSON.parse(saved) as ResumeVersionRecord[];
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -166,7 +172,7 @@ export default function ResumeBuilder() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("rs-resume-versions-v2", JSON.stringify(localVersions));
+      setScopedItem("rs-resume-versions-v2", JSON.stringify(localVersions), user?.id ?? undefined);
     } catch {
       // ignore storage quota errors
     }
@@ -175,12 +181,15 @@ export default function ResumeBuilder() {
   useEffect(() => {
     try {
       const activeVer = localVersions.find((v) => v.id === activeVersionId);
-      const snap = buildCrossToolResumeSnapshot(
-        canonicalDocRef.current,
-        activeVer?.name || "Current Working Resume",
-        targetJd
+      setCompactActiveVersionMeta(
+        {
+          versionId: activeVer?.id || activeVersionId || "ver_master",
+          title: activeVer?.name || canonicalDocRef.current?.content?.personal?.name || "Current Working Resume",
+          updatedAt: new Date().toISOString(),
+          source: "builder",
+        },
+        user?.id ?? undefined,
       );
-      localStorage.setItem("rs-active-version-meta", JSON.stringify(snap));
     } catch {
       // ignore
     }
@@ -209,7 +218,7 @@ export default function ResumeBuilder() {
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<"ai" | "verbatim">("ai");
   const [starter, setStarter] = useState<"choose" | "scratch" | "uploaded">(() => {
-    const saved = localStorage.getItem("rs-builder-starter");
+    const saved = getScopedItem("rs-builder-starter");
     if (saved === "scratch" || saved === "uploaded") return saved;
     return "choose";
   });
@@ -533,10 +542,48 @@ export default function ResumeBuilder() {
 
 
 
+  // Reload scoped storage if authenticated user changes while mounted
+  const loadedScopeUidRef = useRef<string | null>(getActiveUserId());
+  useEffect(() => {
+    const nextUid = user?.id ?? null;
+    if (loadedScopeUidRef.current === nextUid) return;
+    loadedScopeUidRef.current = nextUid;
+    restoring.current = true;
+    try {
+      const savedV2 = getScopedItem("rs-current-resume-v2", nextUid);
+      if (savedV2) {
+        const parsedV2 = JSON.parse(savedV2) as CanonicalResumeDocumentV2;
+        if (parsedV2?.schemaVersion === "2.0.0" && parsedV2?.content) {
+          canonicalDocRef.current = parsedV2;
+          setResumeData(normalizeResumeSkills(canonicalV2ToLegacyResumeData(parsedV2)));
+        }
+      } else {
+        const saved = getScopedItem("rs-current-resume", nextUid);
+        const data = saved ? JSON.parse(saved) : EMPTY_RESUME;
+        canonicalDocRef.current = migrateLegacyResumeToV2(data as unknown as Record<string, unknown>);
+        setResumeData(normalizeResumeSkills(data));
+      }
+      const savedTpl = getScopedItem("rs-current-template", nextUid);
+      setTemplate((savedTpl as TemplateId) || "modern");
+      const savedStarter = getScopedItem("rs-builder-starter", nextUid);
+      setStarter(savedStarter === "scratch" || savedStarter === "uploaded" ? savedStarter : "choose");
+    } catch {
+      canonicalDocRef.current = migrateLegacyResumeToV2(EMPTY_RESUME as unknown as Record<string, unknown>);
+      setResumeData(normalizeResumeSkills(EMPTY_RESUME));
+      setTemplate("modern");
+      setStarter("choose");
+    } finally {
+      setTimeout(() => {
+        restoring.current = false;
+      }, 0);
+    }
+  }, [user?.id]);
+
   // Multi-tab conflict detection on canonical rs-current-resume-v2
   useEffect(() => {
+    const scopedCanonicalKey = getScopedKey("rs-current-resume-v2", user?.id ?? undefined);
     const onStorage = (ev: StorageEvent) => {
-      if (ev.key !== "rs-current-resume-v2" || !ev.newValue) return;
+      if (ev.key !== scopedCanonicalKey || !ev.newValue) return;
       const currentV2 = reconcileLegacyResumeIntoCanonicalV2(
         canonicalDocRef.current,
         resumeData as unknown as Record<string, unknown>,
@@ -555,8 +602,10 @@ export default function ResumeBuilder() {
   useEffect(() => {
     if (restoring.current) return;
     if (starter !== "choose") {
-      localStorage.setItem("rs-builder-starter", starter);
-      localStorage.setItem("rs-current-resume", JSON.stringify(resumeData));
+      if (user?.id) setActiveUserId(user.id);
+      const uid = user?.id ?? undefined;
+      setScopedItem("rs-builder-starter", starter, uid);
+      setScopedItem("rs-current-resume", JSON.stringify(resumeData), uid);
       const nextCanonical = reconcileLegacyResumeIntoCanonicalV2(
         canonicalDocRef.current,
         resumeData as unknown as Record<string, unknown>,
@@ -564,9 +613,9 @@ export default function ResumeBuilder() {
       );
       canonicalDocRef.current = nextCanonical;
       setCanonicalRevision((r) => r + 1);
-      localStorage.setItem("rs-current-resume-v2", JSON.stringify(nextCanonical));
-      localStorage.setItem("rs-current-template", template);
-      localStorage.setItem("rs-last-edited", new Date().toISOString());
+      setScopedItem("rs-current-resume-v2", JSON.stringify(nextCanonical), uid);
+      setScopedItem("rs-current-template", template, uid);
+      setScopedItem("rs-last-edited", new Date().toISOString(), uid);
     }
 
     // Debounced Cloud Sync
@@ -613,15 +662,15 @@ export default function ResumeBuilder() {
 
         if (error && error.code !== 'PGRST116') throw error; // PGRST116 is not found
 
-        if (data) {
-          const localLastEdited = localStorage.getItem("rs-last-edited");
+        if (data && data.resume_data && typeof data.resume_data === "object") {
+          const localLastEdited = getScopedItem("rs-last-edited", user.id);
           const cloudLastEdited = data.updated_at;
 
           // If cloud is newer OR no local data, use cloud
           if (!localLastEdited || new Date(cloudLastEdited) > new Date(localLastEdited)) {
             restoring.current = true;
-            setResumeData(data.resume_data as unknown as ResumeData);
-            setTemplate(data.template_id as TemplateId);
+            setResumeData(normalizeResumeSkills(data.resume_data as unknown as ResumeData));
+            setTemplate((data.template_id as TemplateId) || "modern");
             setStarter("uploaded"); // Assuming if there's a draft, they've started
             setTimeout(() => { restoring.current = false; }, 0);
             toast.success("Draft loaded from cloud");
@@ -692,7 +741,7 @@ export default function ResumeBuilder() {
     canonicalDocRef.current = updatedV2;
     setCanonicalRevision((r) => r + 1);
     setResumeData(normalizeResumeSkills({ ...legacyProjected, _isPolished: false }));
-    localStorage.setItem("rs-current-resume-v2", JSON.stringify(updatedV2));
+    setScopedItem("rs-current-resume-v2", JSON.stringify(updatedV2), user?.id ?? undefined);
     setStarter("uploaded");
     setShowImportReview(false);
     setStagedImport(null);
@@ -4029,7 +4078,7 @@ export default function ResumeBuilder() {
               setResumeData(prev => {
                 const next = { ...prev, photoUrl: croppedUrl };
                 try {
-                  localStorage.setItem("rs-current-resume", JSON.stringify(next));
+                  setScopedItem("rs-current-resume", JSON.stringify(next), user?.id ?? undefined);
                 } catch (_) {}
                 return next;
               });
@@ -4038,7 +4087,7 @@ export default function ResumeBuilder() {
               setResumeData(prev => {
                 const next = { ...prev, logoUrl: croppedUrl };
                 try {
-                  localStorage.setItem("rs-current-resume", JSON.stringify(next));
+                  setScopedItem("rs-current-resume", JSON.stringify(next), user?.id ?? undefined);
                 } catch (_) {}
                 return next;
               });

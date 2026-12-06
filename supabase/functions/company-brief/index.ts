@@ -157,6 +157,7 @@ Shape:
       userPrompt: userMsg,
       jsonMode: true,
       model: "gemini-3-flash-preview",
+      useSearchGrounding: !validatedUrl,
     });
 
     let brief: Record<string, unknown>;
@@ -165,6 +166,15 @@ Shape:
     } catch {
       throw new Error("AI returned invalid JSON brief");
     }
+
+    const groundingSources = aiResult.groundingSources || [];
+    const effectiveMode = validatedUrl
+      ? "fetched_url_grounded"
+      : groundingSources.length > 0
+        ? "search_grounded"
+        : "unverified_model_knowledge";
+    brief.research_mode = effectiveMode;
+    brief.grounding_sources = groundingSources;
 
     logAiUsage({
       userId: userData.user.id,

@@ -47,6 +47,8 @@ export interface AiEnrichmentProvider {
 
 const MODEL_PRICES_USD_PER_1M: Record<string, { in: number; out: number }> = {
   "gemini-3-flash-preview": { in: 0.30, out: 2.50 },
+  "gemini-3.5-flash-lite": { in: 0.10, out: 0.40 },
+  "gemini-3.5-flash": { in: 0.30, out: 2.50 },
   "gemini-3.8-flash": { in: 0.30, out: 2.50 },
   "gemini-2.5-flash": { in: 0.30, out: 2.50 },
   "gemini-2.5-flash-lite": { in: 0.10, out: 0.40 },
