@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { ScoreCard } from "@/components/design-system/ScoreCard";
 import { AiModeBadge, SaveStatusIndicator } from "@/components/design-system/StatusComponents";
 import { WorkspaceSidebarNav } from "@/components/design-system/WorkspaceNavigation";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import ResumeBuilder from "@/pages/tools/ResumeBuilder";
 import { TEMPLATES } from "@/lib/resumeTemplates";
 import { RESUME_FONTS, ensureResumeFontLoaded } from "@/lib/fonts";
 
@@ -92,8 +94,55 @@ describe("P5B Design System, Theme & Foundations", () => {
     expect(TEMPLATES.length).toBe(35);
     expect(RESUME_FONTS.length).toBeGreaterThanOrEqual(20);
     ensureResumeFontLoaded("Playfair Display");
-    const injected = document.head.querySelector('link[data-resume-font="Playfair Display"]');
-    expect(injected).not.toBeNull();
+    ensureResumeFontLoaded("Playfair Display");
+    const injected = document.head.querySelectorAll('link[data-resume-font="Playfair Display"]');
+    expect(injected.length).toBe(1);
+  });
+
+  it("renders ResumeBuilder starter template picker without RESUME_FONTS ReferenceError", async () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/tools/resume-builder?starter=choose"]}>
+          <ErrorBoundary>
+            <ResumeBuilder />
+          </ErrorBoundary>
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText(/RESUME_FONTS is not defined/i)).toBeNull();
+    expect(screen.queryByText(/Something went wrong/i)).toBeNull();
+    expect(await screen.findByPlaceholderText(/Search 35 templates/i)).toBeTruthy();
+  });
+
+  it("requires explicit confirmation in ErrorBoundary and preserves user-scoped resumes", () => {
+    localStorage.setItem("rs:u:user-123:rs-current-resume", JSON.stringify({ name: "Priya" }));
+    localStorage.setItem("rs:guest:rs-current-resume", JSON.stringify({ name: "Guest" }));
+
+    const Bomb = () => {
+      throw new Error("Simulated render crash");
+    };
+    const origError = console.error;
+    console.error = vi.fn();
+
+    render(
+      <ErrorBoundary>
+        <Bomb />
+      </ErrorBoundary>,
+    );
+
+    console.error = origError;
+
+    expect(screen.getByText("Something went wrong")).toBeTruthy();
+    expect(localStorage.getItem("rs:u:user-123:rs-current-resume")).not.toBeNull();
+    expect(localStorage.getItem("rs:guest:rs-current-resume")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Clear temporary guest\/session draft & reload/i }));
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(localStorage.getItem("rs:guest:rs-current-resume")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Confirm Clear & Reload/i }));
+    expect(localStorage.getItem("rs:guest:rs-current-resume")).toBeNull();
+    expect(localStorage.getItem("rs:u:user-123:rs-current-resume")).not.toBeNull();
   });
 
   it("renders WorkspaceSidebarNav with accessible links", () => {

@@ -51,6 +51,10 @@ export function ensureResumeFontLoaded(fontLabelOrValue?: string): void {
     (f) => f.label === fontLabelOrValue || f.value === fontLabelOrValue || fontLabelOrValue.includes(f.label)
   );
   if (!match?.googleFamily || loadedFonts.has(match.googleFamily)) return;
+  if (document.querySelector(`link[data-resume-font="${match.label}"]`)) {
+    loadedFonts.add(match.googleFamily);
+    return;
+  }
   loadedFonts.add(match.googleFamily);
 
   const link = document.createElement("link");

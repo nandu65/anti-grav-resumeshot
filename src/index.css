@@ -27,17 +27,17 @@
     --secondary-foreground: 201 36% 12%;
 
     --muted: 155 16% 95%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 18% 42%;
 
     --accent: 160 45% 94%;
-    --accent-foreground: 168 88% 22%;
+    --accent-foreground: 168 88% 20%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 74% 46%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 84% 31%;
-    --warning: 38 92% 44%;
-    --information: 204 82% 42%;
+    --success: 160 86% 25%;
+    --warning: 30 92% 32%;
+    --information: 204 86% 37%;
     --disabled: 215 14% 82%;
 
     --border: 154 14% 89%;
@@ -93,7 +93,7 @@
     --accent: 162 35% 18%;
     --accent-foreground: 160 64% 75%;
 
-    --destructive: 0 72% 56%;
+    --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
 
     --success: 160 64% 52%;

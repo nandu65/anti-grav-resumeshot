@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { TemplateMiniPreview, type TemplateId } from "@/lib/resumeTemplates";
-import { ensureAllResumeFontsLoaded } from "@/lib/fonts";
+import { ensureResumeFontLoaded } from "@/lib/fonts";
 
 /**
  * Renders a lightweight placeholder until the template card nears the viewport
@@ -12,18 +12,20 @@ export function LazyTemplateMiniPreview({
   scale = 0.19,
   className = "",
   eager = false,
+  fontFamily,
 }: {
   template: TemplateId;
   scale?: number;
   className?: string;
   eager?: boolean;
+  fontFamily?: string;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(eager);
 
   useEffect(() => {
     if (visible) {
-      ensureAllResumeFontsLoaded();
+      if (fontFamily) ensureResumeFontLoaded(fontFamily);
       return;
     }
     const el = hostRef.current;
@@ -42,7 +44,7 @@ export function LazyTemplateMiniPreview({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [visible, fontFamily]);
 
   return (
     <div ref={hostRef} className="w-full h-full flex items-start justify-center">

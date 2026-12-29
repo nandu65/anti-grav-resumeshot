@@ -76,7 +76,7 @@ import { BuilderIntroLoader } from "@/components/BuilderIntroLoader";
 import { TemplatePreferencesWizard, DEFAULT_PREFS, ResumePrefs } from "@/components/TemplatePreferencesWizard";
 import { PreferenceFilterBar, scoreTemplate } from "@/components/PreferenceFilterBar";
 import { ResumeDesignFormattingPanel } from "@/components/ResumeDesignFormattingPanel";
-import { ensureAllResumeFontsLoaded } from "@/lib/fonts";
+import { RESUME_FONTS, ensureResumeFontLoaded } from "@/lib/fonts";
 import { LazyTemplateMiniPreview } from "@/components/builder/LazyTemplateMiniPreview";
 import { TemplateSwitcherModal } from "@/components/TemplateSwitcherModal";
 import { TargetJobKeywordDrawer } from "@/components/TargetJobKeywordDrawer";
@@ -326,9 +326,6 @@ export default function ResumeBuilder() {
   const [dragActiveWorkspace, setDragActiveWorkspace] = useState(false);
   const [templateFilter, setTemplateFilter] = useState<string>("all");
   const [templateSearch, setTemplateSearch] = useState<string>("");
-  useEffect(() => {
-    ensureAllResumeFontsLoaded();
-  }, []);
   const [previewTemplateId, setPreviewTemplateId] = useState<TemplateId | null>(null);
   const [useSampleDataInModal, setUseSampleDataInModal] = useState(false);
   const dragCounterStarter = useRef(0);
@@ -375,6 +372,10 @@ export default function ResumeBuilder() {
 
   const activePaperSize: PaperSizeId = ((resumeData?.settings as any)?.paperSize === "LETTER" ? "LETTER" : "A4");
   const activePaperDims = PAPER_DIMENSIONS[activePaperSize];
+
+  useEffect(() => {
+    ensureResumeFontLoaded(resumeData?.settings?.fontFamily);
+  }, [resumeData?.settings?.fontFamily]);
 
   useEffect(() => {
     const el = sheetWrapRef.current;
@@ -1636,7 +1637,7 @@ export default function ResumeBuilder() {
                       <LazyTemplateMiniPreview template={t.id} scale={0.19} eager={idx < 8} className="pointer-events-none" />
                       
                       {t.tag && (
-                        <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-slate-900/90 text-primary-foreground text-[9px] font-bold tracking-wider uppercase shadow-md border border-white/10">
+                        <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-slate-900/90 text-white text-[9px] font-bold tracking-wider uppercase shadow-md border border-white/10">
                           {t.tag}
                         </div>
                       )}

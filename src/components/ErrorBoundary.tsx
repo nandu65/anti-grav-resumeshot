@@ -10,15 +10,17 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  confirmResetOpen: boolean;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     error: null,
+    confirmResetOpen: false,
   };
 
-  public static getDerivedStateFromError(error: Error): State {
+  public static getDerivedStateFromError(error: Error): Partial<State> {
     return { hasError: true, error };
   }
 
@@ -29,7 +31,9 @@ export class ErrorBoundary extends Component<Props, State> {
   private handleReset = () => {
     try {
       clearSessionScopedStorage();
-    } catch {}
+    } catch {
+      /* ignore storage errors */
+    }
     window.location.reload();
   };
 
@@ -44,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="space-y-2">
               <h2 className="text-2xl font-bold font-display">Something went wrong</h2>
               <p className="text-sm text-muted-foreground">
-                We encountered an unexpected error while loading this page.
+                We encountered an unexpected error while loading this page. Your saved resumes are preserved on reload.
               </p>
               {this.state.error?.message && (
                 <div className="p-3 mt-2 rounded-xl bg-muted/60 text-xs text-muted-foreground font-mono text-left break-words max-h-32 overflow-y-auto">
@@ -68,12 +72,46 @@ export class ErrorBoundary extends Component<Props, State> {
                 <Home className="h-4 w-4" /> Go Home
               </Button>
             </div>
-            <button
-              onClick={this.handleReset}
-              className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted pt-2 block mx-auto"
-            >
-              Reset stored resume data & reload
-            </button>
+            {!this.state.confirmResetOpen ? (
+              <button
+                type="button"
+                onClick={() => this.setState({ confirmResetOpen: true })}
+                className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted pt-2 block mx-auto"
+              >
+                Clear temporary guest/session draft &amp; reload
+              </button>
+            ) : (
+              <div
+                role="alertdialog"
+                aria-label="Confirm temporary draft reset"
+                className="rounded-xl border border-border bg-surface-inset p-3 text-left space-y-2.5"
+              >
+                <p className="text-xs text-foreground font-medium">
+                  Clear temporary guest/session draft?
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  This only removes the active guest draft and session cache in this browser. Signed-in account resumes and other users&apos; stored versions are preserved.
+                </p>
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => this.setState({ confirmResetOpen: false })}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={this.handleReset}
+                  >
+                    Confirm Clear &amp; Reload
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       );
