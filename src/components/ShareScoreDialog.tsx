@@ -18,7 +18,7 @@ interface Props {
 }
 
 const SITE = "ResumeShot.in";
-const SHARE_URL = "https://resumetailor1.lovable.app";
+const SHARE_URL = "https://resumeshot.in";
 
 function scoreLabel(s: number) {
   if (s >= 90) return "Excellent";
@@ -154,8 +154,7 @@ export function ShareScoreDialog({ score, previousScore, recruiterScore, jobMatc
   };
 
   const copyLink = async () => {
-    if (!publicUrl) return;
-    try { await navigator.clipboard.writeText(publicUrl); toast.success("Score card link copied!"); }
+    try { await navigator.clipboard.writeText(publicUrl || SHARE_URL); toast.success(publicUrl ? "Score card link copied!" : "Link copied!"); }
     catch { toast.error("Couldn't copy"); }
   };
 
