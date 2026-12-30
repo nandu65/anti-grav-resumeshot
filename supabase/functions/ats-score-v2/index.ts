@@ -10,6 +10,7 @@ import {
 import { UserIsolatedAnalysisCache } from "../../../src/lib/ats-engine-v2/caching/analysisCache.ts";
 import { SCORING_CONFIG_VERSION } from "../../../src/lib/ats-engine-v2/scoring/scoringConfig.ts";
 import { ATS_ENGINE_V2_VERSION } from "../../../src/lib/ats-engine-v2/types/canonical.ts";
+import { failedScanMessage, refundScan, toUsedScan } from "../_shared/scanRefund.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +26,15 @@ function bucket(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return Math.abs(h) % 100;
+}
+
+/** Runs a query that is allowed to fail. Supabase queries have then() but no catch(). */
+async function settle<T, F>(query: PromiseLike<T>, fallback: F): Promise<T | F> {
+  try {
+    return await query;
+  } catch {
+    return fallback;
+  }
 }
 
 export interface EdgeDbClient {
@@ -164,13 +174,13 @@ export async function handleAtsScoreV2Request(
     let reservationAcquired = false;
     if (body.forceReanalysis !== true) {
       // Atomic DB-level reservation prevents duplicate credit consumption on simultaneous identical requests
-      const reserveRes = await adminClient.rpc("reserve_ats_idempotency", {
+      const reserveRes = await settle(adminClient.rpc("reserve_ats_idempotency", {
         _user_id: userId,
         _idempotency_key: cacheKey,
         _engine_version: ATS_ENGINE_V2_VERSION,
         _scoring_config_version: SCORING_CONFIG_VERSION,
         _ai_enrichment_version: aiConfigVersion,
-      }).catch(() => ({ data: null, error: { message: "rpc_unavailable" } }));
+      }), { data: null, error: { message: "rpc_unavailable" } });
 
       const reserveData = reserveRes?.data as { outcome?: string; v2_result?: Record<string, unknown> } | null;
       if (reserveData?.outcome === "hit" && reserveData.v2_result) {
@@ -184,13 +194,13 @@ export async function handleAtsScoreV2Request(
         // Wait briefly for in-flight peer instance to complete, then read durable result
         for (let attempt = 0; attempt < 15; attempt++) {
           await new Promise((r) => setTimeout(r, 30));
-          const retryCheck = await adminClient.rpc("reserve_ats_idempotency", {
+          const retryCheck = await settle(adminClient.rpc("reserve_ats_idempotency", {
             _user_id: userId,
             _idempotency_key: cacheKey,
             _engine_version: ATS_ENGINE_V2_VERSION,
             _scoring_config_version: SCORING_CONFIG_VERSION,
             _ai_enrichment_version: aiConfigVersion,
-          }).catch(() => ({ data: null }));
+          }), { data: null });
           const retryData = retryCheck?.data as { outcome?: string; v2_result?: Record<string, unknown> } | null;
           if (retryData?.outcome === "hit" && retryData.v2_result) {
             const stored = retryData.v2_result;
@@ -219,18 +229,20 @@ export async function handleAtsScoreV2Request(
       }
     }
 
+    let usedScan: ReturnType<typeof toUsedScan> | null = null;
     try {
       // 4. Atomic monthly scan quota check & consumption
+      const usedAt = new Date().toISOString();
       const { data: gate, error: gateErr } = await adminClient.rpc("consume_scan", { _user_id: userId });
       if (gateErr) {
         if (reservationAcquired) {
-          await adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }).catch(() => null);
+          await settle(adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }), null);
         }
         return jsonResponse({ error: "Could not verify scan quota" }, 500);
       }
       if (gate && gate.allowed === false) {
         if (reservationAcquired) {
-          await adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }).catch(() => null);
+          await settle(adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }), null);
         }
         return jsonResponse(
           {
@@ -243,6 +255,8 @@ export async function handleAtsScoreV2Request(
           402
         );
       }
+
+      usedScan = toUsedScan(gate, usedAt);
 
       // 5. Authoritative server-side ATS Engine 2.0 execution (ignores any client-sent scores)
       const result = await runAtsEngineV2Core({
@@ -259,7 +273,7 @@ export async function handleAtsScoreV2Request(
 
       // 6. Persist full immutable V2 result + summary to optimizations & complete durable idempotency
       if (body.persist !== false) {
-        await adminClient
+        await settle(adminClient
           .from("optimizations")
           .insert({
             user_id: userId,
@@ -279,23 +293,22 @@ export async function handleAtsScoreV2Request(
             },
             v2_result: result,
             job_description: jobDescription || null,
-          })
-          .catch(() => null);
+          }), null);
       }
 
       if (reservationAcquired) {
-        await adminClient.rpc("complete_ats_idempotency", {
+        await settle(adminClient.rpc("complete_ats_idempotency", {
           _user_id: userId,
           _idempotency_key: cacheKey,
           _engine_version: result.engineVersion,
           _scoring_config_version: SCORING_CONFIG_VERSION,
           _ai_enrichment_version: aiConfigVersion,
           _v2_result: result,
-        }).catch(() => null);
+        }), null);
       } else {
         const idempTable = adminClient.from("ats_idempotency_cache");
         if (typeof idempTable.upsert === "function") {
-          await idempTable
+          await settle(idempTable
             .upsert(
               {
                 user_id: userId,
@@ -307,17 +320,19 @@ export async function handleAtsScoreV2Request(
                 v2_result: result,
               },
               { onConflict: "user_id,idempotency_key" }
-            )
-            .catch(() => null);
+            ), null);
         }
       }
 
       return jsonResponse(result, 200);
     } catch (innerErr) {
       if (reservationAcquired) {
-        await adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }).catch(() => null);
+        await settle(adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }), null);
       }
-      throw innerErr;
+      if (!usedScan) throw innerErr;
+      console.error("ats-score-v2 failed after using a scan", innerErr);
+      const refunded = await refundScan(adminClient, userId, usedScan);
+      return jsonResponse({ error: failedScanMessage(refunded), code: "analysis_failed" }, 500);
     }
   } catch (err) {
     return jsonResponse(

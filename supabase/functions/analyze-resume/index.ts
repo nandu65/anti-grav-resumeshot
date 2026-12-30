@@ -2,6 +2,12 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { computeAtsScore } from "../_shared/atsScore.ts";
 import { callAi } from "../_shared/aiClient.ts";
+import { failedScanMessage, refundScan, toUsedScan } from "../_shared/scanRefund.ts";
+
+const MAX_INPUT_CHARS = 50_000;
+const REWRITE_LEVELS = ["light", "balanced", "aggressive"];
+// Postgres can't store NUL characters, which some PDFs contain.
+const cleanText = (value: unknown) => typeof value === "string" ? value.replace(/\u0000/g, "").trim() : "";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,6 +16,8 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  let giveBackScan: (() => Promise<boolean>) | null = null;
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -38,7 +46,12 @@ serve(async (req) => {
     }
     const userId = userData.user.id;
 
-    const { resume, jobDescription, rewriteLevel = "balanced", title } = await req.json();
+    // Check everything before using a scan, so bad input can't fail after the AI has run.
+    const body = await req.json().catch(() => null);
+    const resume = cleanText(body?.resume);
+    const jobDescription = cleanText(body?.jobDescription);
+    const title = cleanText(body?.title);
+    const rewriteLevel: string = REWRITE_LEVELS.includes(body?.rewriteLevel) ? body.rewriteLevel : "balanced";
     if (!resume || !jobDescription) {
       return new Response(JSON.stringify({ error: "Resume and job description are required" }), {
         status: 400,
@@ -46,7 +59,15 @@ serve(async (req) => {
       });
     }
 
+    if (resume.length > MAX_INPUT_CHARS || jobDescription.length > MAX_INPUT_CHARS) {
+      return new Response(JSON.stringify({ error: "The resume or job description is too long (50,000 characters at most)." }), {
+        status: 413,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Enforce monthly scan quota atomically
+    const usedAt = new Date().toISOString();
     const { data: gate, error: gateErr } = await admin.rpc("consume_scan", { _user_id: userId });
     if (gateErr) {
       console.error("consume_scan error", gateErr);
@@ -66,6 +87,8 @@ serve(async (req) => {
         { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    giveBackScan = () => refundScan(admin, userId, toUsedScan(gate, usedAt));
 
     const levelGuidance: Record<string, string> = {
       light: "LIGHT POLISH: Make minimal edits — fix grammar, add 1-2 missing keywords, slight rephrasing only. Preserve original voice.",
@@ -108,6 +131,9 @@ Return JSON with this schema:
     } catch {
       throw new Error("AI returned invalid JSON analysis");
     }
+    const hasAdvice = Boolean(analysis?.professional_summary) ||
+      [analysis?.improved_bullets, analysis?.missing_keywords, analysis?.skills_to_add].some((list) => Array.isArray(list) && list.length > 0);
+    if (!hasAdvice) throw new Error("AI returned an empty analysis");
 
     // Deterministic scoring engine — recomputes every time, so improved resumes raise the score.
     const scoring = computeAtsScore(resume, jobDescription);
@@ -123,7 +149,7 @@ Return JSON with this schema:
       .maybeSingle();
 
     const finalTitle =
-      title?.trim() ||
+      title ||
       [analysis.company, analysis.role].filter(Boolean).join(" – ") ||
       `Tailored ${new Date().toLocaleDateString()}`;
 
@@ -161,7 +187,10 @@ Return JSON with this schema:
     });
   } catch (e) {
     console.error("analyze-resume error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+    const message = giveBackScan
+      ? failedScanMessage(await giveBackScan())
+      : "Something went wrong. Please try again.";
+    return new Response(JSON.stringify({ error: message, code: "analysis_failed" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
