@@ -86,6 +86,20 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
     const auth = btoa(`${KEY_ID}:${KEY_SECRET}`);
 
+    // Don't sell someone the plan they already pay for.
+    const { data: profile, error: profileErr } = await admin
+      .from("profiles")
+      .select("plan, subscription_status, razorpay_subscription_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (profileErr) throw new Error("Could not check your current plan. Please try again.");
+    if (profile?.razorpay_subscription_id && profile.plan === tier && profile.subscription_status !== "cancelled") {
+      return new Response(JSON.stringify({ error: `You're already on the ${tier === "pro" ? "Pro" : "Basic"} plan. Refresh the page to see it.` }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Ensure plan exists (cached in razorpay_plans)
     let { data: planRow } = await admin
       .from("razorpay_plans")
@@ -131,14 +145,8 @@ Deno.serve(async (req) => {
       }),
     });
 
-    // Save pending subscription id on profile so webhook can correlate quickly
-    await admin
-      .from("profiles")
-      .update({
-        razorpay_subscription_id: subscription.id,
-        subscription_status: "created",
-      })
-      .eq("user_id", userId);
+    // Nothing is saved on the profile until it's paid: the webhook finds the user
+    // through notes.user_id. Saving it here would replace a subscription being paid for.
 
     return new Response(
       JSON.stringify({

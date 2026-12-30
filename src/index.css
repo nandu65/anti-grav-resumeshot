@@ -414,6 +414,19 @@
   line-height: 1.35;
 }
 
+/* Payment thank-you confetti */
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fall 2.5s ease-in forwards;
+}
 
-
-
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(480px) rotate(620deg); }
+}

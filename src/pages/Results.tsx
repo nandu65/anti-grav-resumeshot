@@ -114,14 +114,10 @@ export default function Results() {
       });
     supabase.auth.getUser().then(({ data }) => {
       if (!data.user) return;
-      supabase.from("profiles").select("plan, subscription_status")
+      supabase.from("profiles").select("plan")
         .eq("user_id", data.user.id).maybeSingle()
         .then(({ data: p }) => {
-          if (p && (p as any).subscription_status === "active") {
-            setPlan(((p as any).plan as any) || "free");
-          } else {
-            setPlan("free");
-          }
+          setPlan(((p as any)?.plan as any) || "free");
         });
     });
   };

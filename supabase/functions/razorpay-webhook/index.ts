@@ -35,6 +35,20 @@ function tierFromNotes(notes: any, planAmount?: number): "basic" | "pro" | null 
   return null;
 }
 
+async function cancelSubscription(id: string) {
+  try {
+    const auth = btoa(`${Deno.env.get("RAZORPAY_KEY_ID")}:${Deno.env.get("RAZORPAY_KEY_SECRET")}`);
+    const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${id}/cancel`, {
+      method: "POST",
+      headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ cancel_at_cycle_end: 0 }),
+    });
+    if (!res.ok) console.error("Could not cancel the replaced subscription; cancel it in Razorpay", id, await res.text());
+  } catch (err) {
+    console.error("Could not cancel the replaced subscription; cancel it in Razorpay", id, err);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -112,6 +126,28 @@ Deno.serve(async (req) => {
       });
     }
 
+    // An event can be about a different subscription than the one the user is on:
+    // an abandoned checkout, or the old plan after an upgrade.
+    const { data: current, error: currentErr } = await admin
+      .from("profiles")
+      .select("plan, subscription_status, razorpay_subscription_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (currentErr) throw new Error(currentErr.message);
+    const currentId: string | null = current?.razorpay_subscription_id ?? null;
+    const isOther = Boolean(currentId) && currentId !== subscriptionId;
+    const hasLivePlan = Boolean(current) && current!.plan !== "free" &&
+      ["active", "pending", "halted"].includes(current!.subscription_status);
+    const startsPlan = hasLivePlan
+      ? eventType === "subscription.activated"
+      : ["subscription.activated", "subscription.charged", "subscription.resumed"].includes(eventType);
+    if (isOther && !startsPlan) {
+      return new Response(JSON.stringify({ ok: true, other_subscription: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const tier = tierFromNotes(sub?.notes, sub?.plan?.item?.amount);
 
     const updates: Record<string, unknown> = {
@@ -166,10 +202,10 @@ Deno.serve(async (req) => {
         });
     }
 
-    const { error: updErr } = await admin
-      .from("profiles")
-      .update(updates)
-      .eq("user_id", userId);
+    let update = admin.from("profiles").update(updates).eq("user_id", userId);
+    // Events can arrive out of order: "authenticated" must not undo "activated".
+    if (eventType === "subscription.authenticated") update = update.neq("subscription_status", "active");
+    const { error: updErr } = await update;
     if (updErr) {
       console.error("Profile update failed", updErr);
       return new Response(JSON.stringify({ error: updErr.message }), {
@@ -177,6 +213,9 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // After an upgrade, stop the old subscription so the user isn't charged for both.
+    if (isOther && hasLivePlan) await cancelSubscription(currentId!);
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,

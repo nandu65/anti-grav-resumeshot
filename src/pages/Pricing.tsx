@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getPricingVariant, PRO_PRICES, trackPricingEvent } from "@/lib/abTest";
 import { getFunctionErrorMessage } from "@/lib/functionError";
+import { PaymentThanksDialog } from "@/components/PaymentThanksDialog";
 
 type Tier = "free" | "basic" | "pro";
 
@@ -84,6 +85,8 @@ export default function Pricing() {
   } | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [downgrading, setDowngrading] = useState(false);
+  const [paidTier, setPaidTier] = useState<"basic" | "pro" | null>(null);
+  const [activationDelayed, setActivationDelayed] = useState(false);
 
   const loadProfile = () => {
     if (!user) return;
@@ -101,10 +104,32 @@ export default function Pricing() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
+  // The plan can change while this page is open in the background.
+  useEffect(() => {
+    window.addEventListener("focus", loadProfile);
+    return () => window.removeEventListener("focus", loadProfile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  // Razorpay confirms the payment to our server, which switches the plan on a few seconds later.
+  const waitingForPlan = paidTier !== null && profile?.plan !== paidTier;
+  useEffect(() => {
+    if (!waitingForPlan) return;
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      loadProfile();
+      if (Date.now() - startedAt > 60_000) setActivationDelayed(true);
+      if (Date.now() - startedAt > 300_000) clearInterval(timer);
+    }, 2000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingForPlan]);
+
   const proPrice = PRO_PRICES[getPricingVariant()].display;
 
   const currentPlan: Tier = (profile?.plan as Tier) ?? "free";
-  const isActive = profile?.subscription_status === "active";
+  const planLoading = Boolean(user) && !profile;
+  const isActive = currentPlan !== "free" && profile?.subscription_status !== "cancelled";
 
   const handleSubscribe = async (tier: "basic" | "pro") => {
     if (!user) {
@@ -118,17 +143,16 @@ export default function Pricing() {
       const result = await subscribeWithRazorpay({ tier, prefill: { email: user.email ?? undefined } });
       if (result.success) {
         trackPricingEvent("success", tier);
-        toast({
-          title: "Subscription started 🎉",
-          description: "Your plan will activate within a few seconds once payment confirms.",
-        });
-        setTimeout(() => navigate("/dashboard"), 1500);
+        setActivationDelayed(false);
+        setPaidTier(tier);
+        loadProfile();
       } else {
         toast({
           title: "Checkout not completed",
           description: result.error ?? "Please try again.",
           variant: "destructive",
         });
+        loadProfile();
       }
     } finally {
       setLoadingTier(null);
@@ -177,6 +201,12 @@ export default function Pricing() {
   return (
     <div className="min-h-screen bg-[#090b0e] text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-200">
       <Navbar />
+      <PaymentThanksDialog
+        tier={paidTier}
+        status={!waitingForPlan ? "active" : activationDelayed ? "delayed" : "waiting"}
+        onClose={() => setPaidTier(null)}
+        onStart={() => navigate("/dashboard")}
+      />
       <div className="container py-12 max-w-6xl">
         <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-6 -ml-2 text-zinc-400 hover:text-white hover:bg-white/5">
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
@@ -196,7 +226,7 @@ export default function Pricing() {
         </div>
 
         {/* Current subscription banner */}
-        {user && isActive && currentPlan !== "free" && (
+        {user && isActive && (
           <div className="mb-8 rounded-2xl border border-emerald-500/30 bg-[#11141b] p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 flex items-center justify-center shadow-md">
@@ -238,7 +268,7 @@ export default function Pricing() {
         <div className="grid md:grid-cols-3 gap-6">
           {PLANS.map((plan) => {
             const isLoading = loadingTier === plan.tier;
-            const isCurrent = user && plan.tier === currentPlan && (plan.tier === "free" || isActive);
+            const isCurrent = user && !planLoading && plan.tier === currentPlan;
             const isBlurred = false;
 
             return (
@@ -323,7 +353,7 @@ export default function Pricing() {
                     ) : (
                       <Button
                         onClick={() => handleSubscribe(plan.tier as "basic" | "pro")}
-                        disabled={isLoading || authLoading || isBlurred}
+                        disabled={isLoading || authLoading || planLoading || waitingForPlan || isBlurred}
                         className={
                           plan.highlight
                             ? "w-full bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow h-12 text-base font-semibold"

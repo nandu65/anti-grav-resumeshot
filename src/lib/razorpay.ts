@@ -94,6 +94,8 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
 
   // 2) Open Razorpay modal & verify on success
   return new Promise<PayResult>((resolve) => {
+    let lastFailure: string | null = null;
+    let paid = false;
     const rzp = new window.Razorpay({
       key: orderData.key_id,
       amount: orderData.amount,
@@ -105,14 +107,16 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
       notes: opts.notes ?? {},
       theme: opts.theme ?? { color: "#6366f1" },
       modal: {
-        ondismiss: () =>
-          resolve({ success: false, error: "Payment cancelled" }),
+        ondismiss: () => {
+          if (!paid) resolve({ success: false, error: lastFailure ?? "Payment cancelled" });
+        },
       },
       handler: async (response: {
         razorpay_payment_id: string;
         razorpay_order_id: string;
         razorpay_signature: string;
       }) => {
+        paid = true;
         const { data: verifyData, error: verifyErr } =
           await supabase.functions.invoke("razorpay-verify-payment", {
             body: response,
@@ -134,11 +138,9 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
       },
     });
 
+    // The customer can try again in the same window, so this doesn't end the checkout.
     rzp.on("payment.failed", (resp: any) => {
-      resolve({
-        success: false,
-        error: resp?.error?.description || "Payment failed",
-      });
+      lastFailure = resp?.error?.description || "Payment failed";
     });
 
     rzp.open();
@@ -181,6 +183,7 @@ export async function subscribeWithRazorpay(
   }
 
   return new Promise<SubscribeResult>((resolve) => {
+    let lastFailure: string | null = null;
     const rzp = new window.Razorpay({
       key: data.key_id,
       subscription_id: data.subscription_id,
@@ -194,7 +197,7 @@ export async function subscribeWithRazorpay(
       theme: opts.theme ?? { color: "#6366f1" },
       modal: {
         ondismiss: () =>
-          resolve({ success: false, error: "Checkout cancelled" }),
+          resolve({ success: false, error: lastFailure ?? "Checkout cancelled" }),
       },
       handler: (response: {
         razorpay_payment_id: string;
@@ -212,11 +215,9 @@ export async function subscribeWithRazorpay(
       },
     });
 
+    // The customer can try again in the same window, so this doesn't end the checkout.
     rzp.on("payment.failed", (resp: any) => {
-      resolve({
-        success: false,
-        error: resp?.error?.description || "Payment failed",
-      });
+      lastFailure = resp?.error?.description || "Payment failed";
     });
 
     rzp.open();
