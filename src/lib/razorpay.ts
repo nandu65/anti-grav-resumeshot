@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getFunctionErrorBody } from "@/lib/functionError";
 
 declare global {
   interface Window {
@@ -45,6 +46,8 @@ export interface PayResult {
   success: boolean;
   razorpay_payment_id?: string;
   razorpay_order_id?: string;
+  /** False when the payment went through but is still waiting to be recorded. */
+  recorded?: boolean;
   error?: string;
 }
 
@@ -105,21 +108,18 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
             body: response,
           });
 
-        if (verifyErr || !verifyData?.success) {
-          resolve({
-            success: false,
-            error:
-              verifyErr?.message ||
-              verifyData?.error ||
-              "Signature verification failed",
-          });
+        const rejected = verifyErr ? (await getFunctionErrorBody(verifyErr)).error : verifyData?.error;
+        if (rejected === "Signature mismatch") {
+          resolve({ success: false, error: "We couldn't verify this payment. Please contact support before paying again." });
           return;
         }
 
+        // Razorpay took the payment. If we couldn't confirm it here, the webhook records it.
         resolve({
           success: true,
           razorpay_payment_id: response.razorpay_payment_id,
           razorpay_order_id: response.razorpay_order_id,
+          recorded: verifyData?.recorded === true,
         });
       },
     });

@@ -1,8 +1,10 @@
-// Razorpay webhook - handles subscription lifecycle events.
+// Razorpay webhook - handles subscription lifecycle events and one-off payments
+// (needs the payment.captured or order.paid event enabled in Razorpay).
 // Verifies the webhook signature using RAZORPAY_WEBHOOK_SECRET and updates
 // the user's plan in profiles.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { completeOrderPayment } from "../_shared/orderPayment.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -74,8 +76,15 @@ Deno.serve(async (req) => {
     console.log("Webhook event:", eventType, "subscription:", subscriptionId);
 
     if (!subscriptionId) {
-      // Event without a subscription context (e.g., one-off payment) - acknowledge.
-      return new Response(JSON.stringify({ ok: true, ignored: true }), {
+      // One-off payment, such as a custom offer. The checkout page normally
+      // completes it; this covers a closed browser or a failed save. An error
+      // here returns 500, which makes Razorpay send the event again.
+      const orderId: string | undefined = payment?.order_id;
+      const captured = eventType === "payment.captured" || eventType === "order.paid";
+      const known = captured && orderId && payment?.id
+        ? (await completeOrderPayment(createClient(SUPABASE_URL, SERVICE_ROLE), orderId, payment.id)).known
+        : false;
+      return new Response(JSON.stringify(known ? { ok: true } : { ok: true, ignored: true }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

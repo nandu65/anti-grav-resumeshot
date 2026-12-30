@@ -59,6 +59,11 @@ export function CustomOffers({ onPaid }: Props) {
         if (res.error !== "Payment cancelled") toast.error(res.error || "Payment failed");
         return;
       }
+      if (!res.recorded) {
+        toast.info("Payment received. Your scans will be added in a few minutes, so please don't pay again.", { duration: 15000 });
+        setOffers((current) => current.filter((o) => o.id !== offer.id));
+        return;
+      }
       toast.success(
         offer.scans > 0
           ? `Payment successful — ${offer.scans} extra scan${offer.scans === 1 ? "" : "s"} added`

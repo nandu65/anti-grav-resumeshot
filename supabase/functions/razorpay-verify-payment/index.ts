@@ -1,8 +1,9 @@
 // Razorpay - Verify Payment Signature
 // HMAC-SHA256(order_id + "|" + payment_id, KEY_SECRET) and compare to razorpay_signature.
-// On success updates payments row and records coupon redemption.
+// On success completes the payment (also done by razorpay-webhook if the browser closes).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { completeOrderPayment } from "../_shared/orderPayment.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,60 +41,19 @@ Deno.serve(async (req) => {
       // mark payment failed
       try {
         const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-        await admin.from("payments").update({ status: "signature_failed", payment_id: razorpay_payment_id, error_desc: "signature mismatch" }).eq("order_id", razorpay_order_id);
+        await admin.from("payments").update({ status: "signature_failed", payment_id: razorpay_payment_id, error_desc: "signature mismatch" }).eq("order_id", razorpay_order_id).eq("status", "created");
       } catch { /* noop */ }
       return new Response(JSON.stringify({ success: false, error: "Signature mismatch" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Mark paid + redeem coupon
+    // If saving fails, the payment is still real: the webhook will complete it.
+    let recorded = false;
     try {
       const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-      const { data: pay } = await admin.from("payments").select("*").eq("order_id", razorpay_order_id).maybeSingle();
-      if (pay) {
-        await admin.from("payments").update({ status: "paid", payment_id: razorpay_payment_id, updated_at: new Date().toISOString() }).eq("order_id", razorpay_order_id);
-        if (pay.coupon_code) {
-          const { data: c } = await admin.from("coupons").select("id,used_count").eq("code", pay.coupon_code).maybeSingle();
-          if (c) {
-            await admin.from("coupons").update({ used_count: (c.used_count ?? 0) + 1 }).eq("id", c.id);
-            await admin.from("coupon_redemptions").insert({
-              coupon_id: c.id, code: pay.coupon_code, user_id: pay.user_id,
-              order_id: razorpay_order_id, payment_id: razorpay_payment_id,
-              discount_paise: pay.discount_paise ?? 0,
-            });
-          }
-        }
-
-        // ---- Custom offer fulfilment: grant the extra scans it was sold for ----
-        const offerId = (pay.notes as any)?.offer_id;
-        if (offerId) {
-          const { data: offer } = await admin.from("custom_offers").select("*").eq("id", offerId).maybeSingle();
-          const { data: result, error: fulfilErr } = offer
-            ? await admin.rpc("fulfil_custom_offer", { _offer_id: offer.id, _order_id: razorpay_order_id, _payment_id: razorpay_payment_id })
-            : { data: null, error: null };
-          if (fulfilErr) throw fulfilErr;
-          if (offer && result?.fulfilled) {
-            const grant = Number(offer.scans ?? 0);
-            const bonusAfter: number | null = result.bonus_scans ?? null;
-
-            // In-app notification for the customer
-            const rupees = (Number(offer.amount_paise) || 0) / 100;
-            await admin.from("user_notifications").insert({
-              user_id: offer.user_id,
-              type: "custom_offer_paid",
-              severity: "success",
-              title: "Payment received — extra scans added",
-              body: `Your payment of ₹${rupees.toLocaleString("en-IN")} for "${offer.title}" was successful. ${grant} extra scan${grant === 1 ? "" : "s"} ${grant > 0 ? "credited" : "applied"}.${bonusAfter !== null ? ` You now have ${bonusAfter} bonus scan${bonusAfter === 1 ? "" : "s"}.` : ""}`,
-              cta_label: "Go to dashboard",
-              cta_url: "/dashboard",
-              metadata: { offer_id: offer.id, payment_id: razorpay_payment_id, scans: grant, bonus_scans: bonusAfter },
-            });
-          }
-        }
-      }
-
+      recorded = (await completeOrderPayment(admin, razorpay_order_id, razorpay_payment_id)).known;
     } catch (e) { console.error("verify update failed", e); }
 
-    return new Response(JSON.stringify({ success: true, razorpay_order_id, razorpay_payment_id }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ success: true, recorded, razorpay_order_id, razorpay_payment_id }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("verify-payment error:", err);
     return new Response(JSON.stringify({ error: (err as Error).message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
