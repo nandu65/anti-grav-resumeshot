@@ -43,7 +43,7 @@ export function Navbar() {
             <>
               <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground"><Link to="/dashboard">Dashboard</Link></Button>
               <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground"><Link to="/applications">Applications</Link></Button>
-              <Button size="sm" variant="outline" onClick={() => { clearSessionScopedStorage(user?.id); supabase.auth.signOut(); }} aria-label="Sign out of your account">Sign out</Button>
+              <Button size="sm" variant="outline" onClick={() => { clearSessionScopedStorage(user?.id); supabase.auth.signOut({ scope: "local" }); }} aria-label="Sign out of your account">Sign out</Button>
             </>
           ) : (
             <>
@@ -98,7 +98,7 @@ export function Navbar() {
                   variant="outline"
                   className="justify-start"
                   aria-label="Sign out of your account"
-                  onClick={() => { setOpen(false); clearSessionScopedStorage(user?.id); supabase.auth.signOut(); }}
+                  onClick={() => { setOpen(false); clearSessionScopedStorage(user?.id); supabase.auth.signOut({ scope: "local" }); }}
                 >
                   Sign out
                 </Button>

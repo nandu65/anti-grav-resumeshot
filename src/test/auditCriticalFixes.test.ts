@@ -121,6 +121,8 @@ describe("function errors", () => {
   it("falls back when the body is not JSON", async () => {
     expect(await getFunctionErrorMessage({ message: "Bad gateway", context: new Response("<html>") })).toBe("Bad gateway");
     expect(await getFunctionErrorMessage(null, "Fallback")).toBe("Fallback");
+    const ended = { context: new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 }) };
+    expect(await getFunctionErrorMessage(ended)).toBe("Your sign-in has ended. Please sign in again to continue.");
   });
 });
 

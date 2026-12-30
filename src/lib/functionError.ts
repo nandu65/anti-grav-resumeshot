@@ -24,5 +24,22 @@ export async function getFunctionErrorBody(error: unknown): Promise<{ error?: st
 
 export async function getFunctionErrorMessage(error: unknown, fallback = "Something went wrong. Please try again."): Promise<string> {
   const body = await getFunctionErrorBody(error);
+  if (body.error === "Unauthorized" || body.error === "Invalid JWT") {
+    await leaveEndedSession();
+    return "Your sign-in has ended. Please sign in again to continue.";
+  }
   return body.error || (error as { message?: string } | null)?.message || fallback;
+}
+
+/** The page can still look signed in after the sign-in was ended elsewhere. Sign out here so the person can sign in again. */
+async function leaveEndedSession(): Promise<void> {
+  try {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { error } = await supabase.auth.getUser();
+    if (error && (error.status === 401 || error.status === 403 || error.name === "AuthSessionMissingError")) {
+      await supabase.auth.signOut({ scope: "local" });
+    }
+  } catch {
+    // Offline: keep the sign-in, the next request decides.
+  }
 }

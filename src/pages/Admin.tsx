@@ -188,7 +188,7 @@ export default function Admin() {
     setSigningIn(true);
     if (user && !isAdmin) {
       clearSessionScopedStorage(user.id);
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     }
     const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
@@ -201,7 +201,7 @@ export default function Admin() {
     setSigningIn(false);
   };
 
-  const handleSignOut = async () => { clearSessionScopedStorage(user?.id); await supabase.auth.signOut(); setData(null); };
+  const handleSignOut = async () => { clearSessionScopedStorage(user?.id); await supabase.auth.signOut({ scope: "local" }); setData(null); };
 
   const updatePlan = async (user_id: string, plan: string) => {
     setUpdating(user_id);
