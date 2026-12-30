@@ -38,12 +38,12 @@ type CompanyTab =
   | "sources";
 
 const STATUS_BADGE: Record<CompanyClaimStatus, { label: string; className: string }> = {
-  verified_authoritative: { label: "Verified Official", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
-  supported_secondary: { label: "Supported Source", className: "bg-sky-500/15 text-sky-400 border-sky-500/30" },
-  user_provided: { label: "User-Provided", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
+  verified_authoritative: { label: "Verified Official", className: "bg-primary/15 text-primary border-primary/30" },
+  supported_secondary: { label: "Supported Source", className: "bg-information/15 text-information border-information/30" },
+  user_provided: { label: "User-Provided", className: "bg-warning/15 text-warning border-warning/30" },
   inferred: { label: "Inferred", className: "bg-muted text-muted-foreground border-border" },
   unverified: { label: "Unverified", className: "bg-destructive/15 text-destructive border-destructive/30" },
-  outdated: { label: "Outdated", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
+  outdated: { label: "Outdated", className: "bg-warning/15 text-warning border-warning/30" },
   unknown: { label: "Unknown", className: "bg-muted text-muted-foreground border-border" },
 };
 
@@ -75,7 +75,7 @@ export function CompanyIntelligenceDashboardV2({
             <h2 className="text-base sm:text-lg font-semibold text-foreground">
               {report.overview.companyName}
             </h2>
-            <Badge variant="outline" className="text-[11px]">
+            <Badge variant="outline" className="text-xs">
               {report.researchMode === "live_web_grounded"
                 ? "From web sources"
                 : report.researchMode === "fetched_url_grounded"
@@ -108,9 +108,9 @@ export function CompanyIntelligenceDashboardV2({
 
       {/* Ambiguous Company Disambiguation */}
       {report.identity.status === "ambiguous" && report.identity.clarificationOptions.length > 0 && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2.5" data-testid="company-disambiguation-box">
-          <div className="flex items-start gap-2 text-xs text-amber-200">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
+        <div className="rounded-lg border border-warning/40 bg-warning/10 p-3.5 space-y-2.5" data-testid="company-disambiguation-box">
+          <div className="flex items-start gap-2 text-xs text-warning">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-warning" />
             <span>{report.identity.clarificationPrompt}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -122,7 +122,7 @@ export function CompanyIntelligenceDashboardV2({
                 className="text-left rounded-md border border-border bg-background/80 p-2.5 hover:border-primary transition-colors text-xs"
               >
                 <div className="font-medium text-foreground">{opt.companyName}</div>
-                <div className="text-muted-foreground text-[11px]">{opt.domain} • {opt.location}</div>
+                <div className="text-muted-foreground text-xs">{opt.domain} • {opt.location}</div>
               </button>
             ))}
           </div>
@@ -132,7 +132,7 @@ export function CompanyIntelligenceDashboardV2({
       {/* Limitation / Offline Notice */}
       {report.researchLimitationBanner && (
         <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
           <span>{report.researchLimitationBanner}</span>
         </div>
       )}
@@ -171,7 +171,7 @@ export function CompanyIntelligenceDashboardV2({
           </div>
           <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-1.5">
             <div className="font-medium text-foreground">Employer Intelligence</div>
-            <p className="text-[11px] text-muted-foreground">{report.employerIntelligence.employeeOpinionNotice}</p>
+            <p className="text-xs text-muted-foreground">{report.employerIntelligence.employeeOpinionNotice}</p>
             {report.employerIntelligence.officialValues.length > 0 ? (
               <ul className="list-disc pl-4 space-y-1 text-muted-foreground">
                 {report.employerIntelligence.officialValues.map((v, i) => <li key={i}>{v}</li>)}
@@ -209,7 +209,7 @@ export function CompanyIntelligenceDashboardV2({
                 <div key={i} className="rounded-lg border border-border p-3 space-y-1">
                   <div className="text-muted-foreground">{m.label}</div>
                   <div className="text-base font-semibold text-foreground">{m.value} {m.currency}</div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Period: {m.reportingPeriod} •{" "}
                     <a href={m.sourceUrl} target="_blank" rel="noreferrer" className="text-primary underline">
                       {m.sourceTitle}
@@ -231,13 +231,13 @@ export function CompanyIntelligenceDashboardV2({
               <div key={i} className="rounded-lg border border-border p-3 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-foreground">{d.headline}</span>
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="text-xs">
                     {d.freshness} {d.eventDate || d.publicationDate ? `• ${d.eventDate || d.publicationDate}` : "• date unverified"}
                   </Badge>
                 </div>
                 {d.relevanceToRole && <p className="text-muted-foreground">Relevance: {d.relevanceToRole}</p>}
                 {d.sourceUrl && (
-                  <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline text-[11px]">
+                  <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline text-xs">
                     Source <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
@@ -253,7 +253,7 @@ export function CompanyIntelligenceDashboardV2({
             <p className="text-muted-foreground">Provide a job description and resume to generate Role Intelligence.</p>
           ) : (
             <>
-              <div className="rounded-lg border border-border bg-muted/20 p-2.5 text-[11px] text-muted-foreground">
+              <div className="rounded-lg border border-border bg-muted/20 p-2.5 text-xs text-muted-foreground">
                 {report.roleIntelligence.disclaimer}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -274,10 +274,10 @@ export function CompanyIntelligenceDashboardV2({
           ) : (
             <div className="space-y-3">
               {report.candidateAlignment.strongAlignment.map((a, i) => (
-                <div key={i} className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-1">
+                <div key={i} className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-1">
                   <div className="font-medium text-foreground">Requirement: {a.requirement}</div>
                   <div className="text-muted-foreground">Evidence: {a.candidateEvidence}</div>
-                  <div className="text-emerald-400 text-[11px]">{a.interpretation}</div>
+                  <div className="text-primary text-xs">{a.interpretation}</div>
                 </div>
               ))}
               <InfoListCard title="Missing Evidence" items={report.candidateAlignment.missingEvidence} emptyText="None." />
@@ -292,20 +292,20 @@ export function CompanyIntelligenceDashboardV2({
             <p className="text-muted-foreground">Provide resume and job context to generate evidence-backed practice questions.</p>
           ) : (
             <>
-              <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-[11px] text-muted-foreground">
+              <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-xs text-muted-foreground">
                 {report.interviewPreparation.practiceNotice}
               </div>
               <div className="space-y-2.5">
                 {report.interviewPreparation.questions.map((q) => (
                   <div key={q.id} className="rounded-lg border border-border p-3 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="outline" className="text-[10px] uppercase">{q.category.replace("_", " ")}</Badge>
-                      <span className="text-[10px] text-muted-foreground">Practice Question</span>
+                      <Badge variant="outline" className="text-xs">{q.category.replace("_", " ")}</Badge>
+                      <span className="text-xs text-muted-foreground">Practice Question</span>
                     </div>
                     <div className="font-medium text-foreground">{q.question}</div>
                     <div className="text-muted-foreground">{q.rationale}</div>
                     {q.starTalkingPoints && (
-                      <div className="mt-2 rounded-md bg-muted/40 p-2.5 space-y-1 text-[11px]">
+                      <div className="mt-2 rounded-md bg-muted/40 p-2.5 space-y-1 text-xs">
                         <div><strong>S:</strong> {q.starTalkingPoints.situation}</div>
                         <div><strong>T:</strong> {q.starTalkingPoints.task}</div>
                         <div><strong>A:</strong> {q.starTalkingPoints.action}</div>
@@ -340,7 +340,7 @@ export function CompanyIntelligenceDashboardV2({
                 <div key={s.sourceId} className="rounded-lg border border-border p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <div className="font-medium text-foreground">{s.title}</div>
-                    <div className="text-[11px] text-muted-foreground">{s.domain} • {s.sourceType}</div>
+                    <div className="text-xs text-muted-foreground">{s.domain} • {s.sourceType}</div>
                   </div>
                   <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline shrink-0">
                     Open Source <ExternalLink className="h-3 w-3" />
@@ -357,8 +357,8 @@ export function CompanyIntelligenceDashboardV2({
                 return (
                   <div key={c.claimId} className="rounded-md border border-border p-2 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <Badge variant="outline" className={`text-[10px] ${badge.className}`}>{badge.label}</Badge>
-                      <span className="text-[10px] text-muted-foreground">Freshness: {c.freshness}</span>
+                      <Badge variant="outline" className={`text-xs ${badge.className}`}>{badge.label}</Badge>
+                      <span className="text-xs text-muted-foreground">Freshness: {c.freshness}</span>
                     </div>
                     <div className="text-foreground">{c.claimText}</div>
                   </div>

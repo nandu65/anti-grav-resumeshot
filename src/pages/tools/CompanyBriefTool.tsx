@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Building2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -79,11 +79,8 @@ export default function CompanyBriefTool() {
       <Navbar />
       <div className="container py-8 sm:py-10 max-w-6xl space-y-6">
         <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-xl bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
-            <Building2 className="h-6 w-6" />
-          </div>
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">
               Company Intelligence Brief
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
@@ -92,35 +89,35 @@ export default function CompanyBriefTool() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-gradient-card p-5 shadow-card space-y-4">
+        <div className="rounded-xl border border-border bg-gradient-card p-5 shadow-card space-y-4">
           <div className="grid sm:grid-cols-3 gap-4">
             <div>
-              <Label htmlFor="co" className="text-xs">Company name *</Label>
+              <Label htmlFor="co" className="text-sm">Company name *</Label>
               <Input id="co" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Stripe, Apollo, TCS" className="mt-1" />
             </div>
             <div>
-              <Label htmlFor="rl" className="text-xs">Target Role (optional)</Label>
+              <Label htmlFor="rl" className="text-sm">Target Role (optional)</Label>
               <Input id="rl" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Senior Engineer" className="mt-1" />
             </div>
             <div>
-              <Label htmlFor="url" className="text-xs">Official Website URL (optional)</Label>
+              <Label htmlFor="url" className="text-sm">Official Website URL (optional)</Label>
               <Input id="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." className="mt-1" />
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <Label className="text-xs">Job Description (optional — enables Role Intelligence)</Label>
+              <Label className="text-sm font-semibold">Job Description (optional — enables Role Intelligence)</Label>
               <Textarea value={jd} onChange={(e) => setJd(e.target.value)} placeholder="Paste target JD..." className="mt-1 min-h-[100px] text-xs" />
             </div>
             <div>
-              <Label className="text-xs">Your Resume (optional)</Label>
-              <Textarea value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste resume for Candidate Alignment & STAR prep..." className="mt-1 min-h-[100px] text-xs font-mono" />
+              <Label className="text-sm font-semibold">Your Resume (optional)</Label>
+              <Textarea value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste resume for Candidate Alignment & STAR prep..." className="mt-1 min-h-[100px] text-xs tabular-nums" />
             </div>
           </div>
 
           <div>
-            <Label className="text-xs">User-Provided Company Notes (optional — labelled as user-provided)</Label>
+            <Label className="text-sm font-semibold">User-Provided Company Notes (optional — labelled as user-provided)</Label>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Any verified details you already have..." className="mt-1" />
           </div>
 

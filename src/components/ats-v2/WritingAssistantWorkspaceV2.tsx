@@ -244,7 +244,7 @@ export function WritingAssistantWorkspaceV2({
 
       {/* Discovery / Confirmation Questions */}
       {result && result.discoveryQuestions.length > 0 && (
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 space-y-2 text-xs">
+        <div className="rounded-lg border border-warning/20 bg-warning/5 p-3 space-y-2 text-xs">
           <div className="font-medium text-foreground">Achievement Discovery (Optional — never invent metrics):</div>
           <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
             {result.discoveryQuestions.map((q, idx) => (
@@ -278,7 +278,7 @@ export function WritingAssistantWorkspaceV2({
             </Button>
           </div>
           {confirmedFacts.length > 0 && (
-            <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
+            <div className="text-xs text-primary">
               User-provided confirmed facts: {confirmedFacts.join(" · ")}
             </div>
           )}
@@ -304,21 +304,21 @@ export function WritingAssistantWorkspaceV2({
               <div key={sug.suggestionId} className="rounded-lg border border-border bg-background p-4 space-y-3 text-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded bg-muted font-mono uppercase text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-muted tabular-nums text-xs">
                       {sug.source === "ai" ? "AI-Assisted" : "Deterministic"}
                     </span>
                     {sug.verificationStatus === "verified_wording" && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                         <CheckCircle2 className="h-3 w-3" /> Verified Wording
                       </span>
                     )}
                     {sug.verificationStatus === "requires_confirmation" && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-warning/10 text-warning border border-warning/20">
                         <HelpCircle className="h-3 w-3" /> Confirmation Required
                       </span>
                     )}
                     {isBlocked && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-destructive/10 text-destructive border border-destructive/20">
                         <AlertOctagon className="h-3 w-3" /> Blocked (Unsupported)
                       </span>
                     )}
@@ -364,11 +364,11 @@ export function WritingAssistantWorkspaceV2({
                 {/* Original vs Proposed */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded border border-border bg-muted/30 p-2.5">
-                    <div className="text-[10px] font-semibold uppercase text-muted-foreground mb-1">Original</div>
+                    <div className="text-xs font-semibold text-muted-foreground mb-1">Original</div>
                     <p className="text-foreground/90">{sug.originalText}</p>
                   </div>
                   <div className="rounded border border-border bg-card p-2.5">
-                    <div className="text-[10px] font-semibold uppercase text-muted-foreground mb-1">Revised</div>
+                    <div className="text-xs font-semibold text-muted-foreground mb-1">Revised</div>
                     {editingId === sug.suggestionId ? (
                       <div className="space-y-2">
                         <textarea
@@ -403,14 +403,14 @@ export function WritingAssistantWorkspaceV2({
 
                 {/* Claim-Level Verification */}
                 {Array.isArray(sug.claims) && sug.claims.length > 0 && (
-                  <details className="text-[11px] text-muted-foreground">
+                  <details className="text-xs text-muted-foreground">
                     <summary className="cursor-pointer hover:text-foreground inline-flex items-center gap-1">
                       <ShieldCheck className="h-3 w-3 text-primary" /> Claim-Level Verification ({sug.claims.length} claim(s))
                     </summary>
                     <ul className="mt-1.5 space-y-1 pl-4 list-disc">
                       {sug.claims.map((c: { claimId: string; claimText: string; verificationStatus: string; explanation: string }) => (
                         <li key={c.claimId}>
-                          <span className="font-mono text-[10px]">[{c.verificationStatus}]</span> "{c.claimText}" — {c.explanation}
+                          <span className="tabular-nums text-xs">[{c.verificationStatus}]</span> "{c.claimText}" — {c.explanation}
                         </li>
                       ))}
                     </ul>

@@ -37,7 +37,7 @@ export function PaymentThanksDialog({ tier, status, onClose, onStart }: Props) {
         </div>
 
         <DialogHeader className="items-center sm:text-center">
-          <div className="h-16 w-16 rounded-2xl bg-primary/15 text-primary flex items-center justify-center mb-2">
+          <div className="h-16 w-16 rounded-xl bg-primary/15 text-primary flex items-center justify-center mb-2">
             <PartyPopper className="h-8 w-8" />
           </div>
           <DialogTitle className="font-display text-2xl">Thanks for your payment! 🎉</DialogTitle>

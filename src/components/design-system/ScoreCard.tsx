@@ -68,7 +68,7 @@ export function ScoreCard({
     >
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-semibold text-muted-foreground">
             {label}
           </span>
           {delta !== null && (

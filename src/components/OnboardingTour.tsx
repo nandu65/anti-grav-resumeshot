@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowLeft, X, Sparkles, PartyPopper, FileSearch, Wand2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, X } from "lucide-react";
 
 export type TourStep = {
   target?: string; // CSS selector (data-tour="..."). Omit for a centered welcome/finale card.
@@ -17,40 +17,34 @@ const DEFAULT_STEPS: TourStep[] = [
   {
     title: "Welcome to ResumeShot!",
     body: "In 45 seconds we'll show you how to score, tailor, and export an ATS-ready resume.",
-    emoji: "👋",
   },
   {
     target: '[data-tour="hero"]',
     title: "Your career workspace",
     body: "Everything starts here. Upload your resume or jump straight into the builder.",
-    emoji: "🚀",
     placement: "bottom",
   },
   {
     target: '[data-tour="try-now"]',
-    title: "Analyze against any JD",
-    body: "Paste a job description and your resume to get an instant ATS score and keyword gaps.",
-    emoji: "⚡",
+    title: "Check a resume against a job",
+    body: "Add your resume and the job to see your score and the words you are missing.",
     placement: "top",
   },
   {
     target: '[data-tour="resume-builder"]',
     title: "Build from scratch",
-    body: "Create or edit your resume with 35 structured templates, factual verification, and PDF/DOCX export.",
-    emoji: "🪄",
+    body: "Write your resume with 35 templates and download it as PDF or Word.",
     placement: "top",
   },
   {
     target: '[data-tour="pricing"]',
     title: "Simple, transparent pricing",
-    body: "Start free for core tools. Upgrade anytime for unlimited scans and career intelligence.",
-    emoji: "💎",
+    body: "Start free for core tools. Upgrade for more scans and AI writing.",
     placement: "top",
   },
   {
     title: "You're all set!",
-    body: "Click the Tour button in the navbar anytime to replay this guide.",
-    emoji: "🎉",
+    body: "You can replay this from the account menu, top right.",
   },
 ];
 
@@ -167,10 +161,9 @@ export function OnboardingTour({
     return createPortal(
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in" onClick={closeAll}>
         <div
-          className="relative w-full max-w-lg rounded-2xl bg-background border border-primary/30 shadow-2xl overflow-hidden animate-scale-in"
+          className="relative w-full max-w-lg rounded-xl border border-border bg-card shadow-elegant overflow-hidden animate-scale-in"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="h-1 bg-gradient-to-r from-primary via-primary/60 to-primary" />
           <button
             onClick={closeAll}
             aria-label="Close"
@@ -178,31 +171,24 @@ export function OnboardingTour({
           >
             <X className="h-4 w-4" />
           </button>
-          <div className="px-6 pt-6 pb-6 text-center">
-            <div className="text-4xl mb-2">🎯</div>
+          <div className="px-6 pt-6 pb-6 ">
             <h3 className="font-display font-bold text-2xl leading-tight">What would you like to do first?</h3>
-            <p className="text-sm text-muted-foreground mt-2">Pick a path — you can always come back for the other.</p>
+            <p className="text-sm text-muted-foreground mt-2">You can always come back for the other.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 px-6 pb-6">
             <button
               onClick={() => { closeAll(); scrollToTourSection("try-now"); }}
-              className="group text-left rounded-xl border-2 border-border hover:border-primary bg-card hover:bg-primary/5 p-5 transition-all hover:shadow-glow"
+              className="group text-left rounded-lg border border-input bg-card p-5 transition-colors hover:border-primary"
             >
-              <div className="flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                <FileSearch className="h-5 w-5" />
-              </div>
-              <div className="mt-3 font-display font-bold">Check ATS score</div>
-              <div className="text-xs text-muted-foreground mt-1">Scan an existing resume against a job description.</div>
+              <div className="font-display text-lg font-bold">Check my resume</div>
+              <div className="mt-1 text-sm text-muted-foreground">See how well it matches a job.</div>
             </button>
             <button
               onClick={() => { closeAll(); scrollToTourSection("resume-builder"); }}
-              className="group text-left rounded-xl border-2 border-primary bg-gradient-primary/5 hover:bg-primary/10 p-5 transition-all hover:shadow-glow"
+              className="group text-left rounded-lg border border-input bg-card p-5 transition-colors hover:border-primary"
             >
-              <div className="flex items-center justify-center w-11 h-11 rounded-lg bg-gradient-primary text-primary-foreground">
-                <Wand2 className="h-5 w-5" />
-              </div>
-              <div className="mt-3 font-display font-bold">Build my resume</div>
-              <div className="text-xs text-muted-foreground mt-1">AI-generated resume in 3 recruiter-ready templates.</div>
+              <div className="font-display text-lg font-bold">Build my resume</div>
+              <div className="mt-1 text-sm text-muted-foreground">Fill in one section at a time, with 35 templates.</div>
             </button>
           </div>
         </div>
@@ -246,14 +232,7 @@ export function OnboardingTour({
               x={spotlight.x} y={spotlight.y} width={spotlight.w} height={spotlight.h}
               rx={16} ry={16}
               fill="none" stroke="url(#tour-ring)" strokeWidth={2}
-              style={{ transition: "all 400ms cubic-bezier(0.4,0,0.2,1)", filter: "drop-shadow(0 0 12px hsl(var(--primary)/0.6))" }}
-            />
-            <rect
-              x={spotlight.x - 4} y={spotlight.y - 4} width={spotlight.w + 8} height={spotlight.h + 8}
-              rx={20} ry={20}
-              fill="none" stroke="hsl(var(--primary))" strokeWidth={2} strokeOpacity={0.35}
-              className="tour-pulse"
-              style={{ transition: "all 400ms cubic-bezier(0.4,0,0.2,1)", transformOrigin: "center" }}
+              style={{ transition: "all 400ms cubic-bezier(0.4,0,0.2,1)" }}
             />
           </>
         )}
@@ -266,9 +245,7 @@ export function OnboardingTour({
         className="pointer-events-auto absolute animate-scale-in"
         style={cardPos.style as any}
       >
-        <div className="relative rounded-2xl bg-background border border-primary/30 shadow-2xl overflow-hidden">
-          {/* Gradient top bar */}
-          <div className="h-1 bg-gradient-to-r from-primary via-primary/60 to-primary" />
+        <div className="relative rounded-xl border border-border bg-card shadow-elegant overflow-hidden">
           {/* Progress dots */}
           <div className="flex items-center justify-between px-5 pt-4">
             <div className="flex items-center gap-1.5">
@@ -285,12 +262,8 @@ export function OnboardingTour({
           </div>
           <div className="px-5 pb-5 pt-3">
             <div className="flex items-start gap-3">
-              <div className="text-3xl leading-none animate-bounce-slow" aria-hidden>
-                {step.emoji ?? "✨"}
-              </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
-                  <Sparkles className="h-3 w-3" /> Step {i + 1} of {steps.length}
+                <div className="text-sm text-muted-foreground">Step {i + 1} of {steps.length}
                 </div>
                 <h3 className="font-display font-bold text-lg leading-tight mt-1">{step.title}</h3>
                 <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{step.body}</p>
@@ -308,7 +281,7 @@ export function OnboardingTour({
                 {i > 0 && (
                   <button
                     onClick={() => setI(v => Math.max(v - 1, 0))}
-                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-background hover:bg-muted px-3 py-1.5 text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-background hover:bg-muted min-h-9 px-3 text-sm font-semibold transition-colors"
                   >
                     <ArrowLeft className="h-3 w-3" /> Back
                   </button>
@@ -316,16 +289,16 @@ export function OnboardingTour({
                 {i < steps.length - 1 ? (
                   <button
                     onClick={() => setI(v => Math.min(v + 1, steps.length - 1))}
-                    className="inline-flex items-center gap-1 rounded-lg bg-gradient-primary text-primary-foreground shadow-glow px-4 py-1.5 text-xs font-bold hover:opacity-90 transition-opacity"
+                    className="inline-flex items-center gap-1 rounded-lg bg-gradient-primary text-primary-foreground shadow-glow min-h-9 px-4 text-sm font-semibold hover:opacity-90 transition-opacity"
                   >
                     Next <ArrowRight className="h-3 w-3" />
                   </button>
                 ) : (
                   <button
                     onClick={finish}
-                    className="inline-flex items-center gap-1 rounded-lg bg-gradient-primary text-primary-foreground shadow-glow px-4 py-1.5 text-xs font-bold hover:opacity-90 transition-opacity"
+                    className="inline-flex items-center gap-1 rounded-lg bg-gradient-primary text-primary-foreground shadow-glow min-h-9 px-4 text-sm font-semibold hover:opacity-90 transition-opacity"
                   >
-                    <PartyPopper className="h-3.5 w-3.5" /> Let's go!
+                    Done
                   </button>
                 )}
               </div>

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Sparkles, Plus, Minus, Copy, Paintbrush, Trash2, Download, FileText, Wand2, FileEdit, Upload, FilePlus2, MousePointer2, ArrowUp, ArrowDown, Link2, Wand, CheckCircle2, ArrowLeft, Type, TypeIcon, SpellCheck, Undo2, Redo2, Settings2, Palette, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Share2, Printer, Eye, Target, Bold, Italic, List, ListOrdered, Link as LinkIcon, Underline, Cloud, CloudOff, Award, GripVertical, Camera, Image as ImageIcon, Crop, ShieldCheck } from "lucide-react";
+import { Loader2, Sparkles, Plus, Minus, Copy, Paintbrush, Trash2, Download, FileText, Wand2, FileEdit, Upload, FilePlus2, ArrowUp, ArrowDown, CheckCircle2, ArrowLeft, Type, Undo2, Redo2, Settings2, PanelLeftClose, PanelLeftOpen, Printer, Eye, Target, Bold, Italic, List, ListOrdered, Link as LinkIcon, Underline, Cloud, GripVertical, Camera, Image as ImageIcon, Crop, ShieldCheck, Check, ChevronDown } from "lucide-react";
 import { runLocalAtsV2Preview } from "@/lib/atsService";
 import {
   runUnifiedDocumentImport,
@@ -48,7 +48,7 @@ import { ImageCropperModal } from "@/components/ImageCropperModal";
 import { SectionStyleControls, SectionStyles } from "@/components/SectionStyleControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 
@@ -76,10 +76,14 @@ import {
 import { BuilderIntroLoader } from "@/components/BuilderIntroLoader";
 import { TemplatePreferencesWizard, DEFAULT_PREFS, ResumePrefs } from "@/components/TemplatePreferencesWizard";
 import { PreferenceFilterBar, scoreTemplate } from "@/components/PreferenceFilterBar";
-import { ResumeDesignFormattingPanel } from "@/components/ResumeDesignFormattingPanel";
+import { ResumeDesignFormattingPanel, type FormatTab } from "@/components/ResumeDesignFormattingPanel";
 import { RESUME_FONTS, ensureResumeFontLoaded } from "@/lib/fonts";
 import { LazyTemplateMiniPreview } from "@/components/builder/LazyTemplateMiniPreview";
 import { TemplateSwitcherModal } from "@/components/TemplateSwitcherModal";
+import { BulletLines } from "@/components/builder/BulletLines";
+import { Logo } from "@/components/Logo";
+import { NotificationBell } from "@/components/NotificationBell";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TargetJobKeywordDrawer } from "@/components/TargetJobKeywordDrawer";
 import { triggerConfetti } from "@/lib/confetti";
 import { tidyBullet, tidyParagraph } from "@/lib/tidyText";
@@ -94,6 +98,21 @@ const EMPTY_RESUME: ResumeData = {
 };
 
 type ProfileLink = "LinkedIn" | "GitHub" | "Portfolio";
+/** The builder's steps, in the order they are filled in. */
+const STEPS = [
+  { id: "basics", label: "Basics" },
+  { id: "summary", label: "Summary" },
+  { id: "experience", label: "Experience" },
+  { id: "projects", label: "Projects" },
+  { id: "skills", label: "Skills" },
+  { id: "education", label: "Education" },
+  { id: "certs", label: "Certifications" },
+  { id: "leadership", label: "Leadership" },
+  { id: "custom", label: "Your own section" },
+  { id: "polish", label: "Polish with AI" },
+] as const;
+type StepId = (typeof STEPS)[number]["id"];
+
 const profileLinkOf = (link: { label: string; url: string }): ProfileLink => {
   const named = ["", "link", "url"].includes(link.label.trim().toLowerCase()) ? link.url : link.label;
   return /linkedin/i.test(named) ? "LinkedIn" : /github/i.test(named) ? "GitHub" : "Portfolio";
@@ -343,7 +362,41 @@ export default function ResumeBuilder() {
   const dragCounterWorkspace = useRef(0);
 
   const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
-  const [showFormattingPanel, setShowFormattingPanel] = useState(true);
+  const [showFormattingPanel, setShowFormattingPanel] = useState(false);
+  const [formatTab, setFormatTab] = useState<FormatTab>("formatting");
+  const [step, setStep] = useState<StepId>("basics");
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const formScrollRef = useRef<HTMLDivElement>(null);
+  const goToStep = (id: StepId) => {
+    setShowFormattingPanel(false);
+    setStep(id);
+    formScrollRef.current?.scrollTo({ top: 0 });
+  };
+  const only = (...ids: StepId[]) => (ids.includes(step) ? "" : "hidden");
+  const openFormat = (tab: FormatTab, heading?: string) => {
+    setIsEditorCollapsed(false);
+    setFormatTab(tab);
+    setShowFormattingPanel(true);
+    if (heading) setTimeout(() => document.getElementById(heading)?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+  };
+  const openMobileSheet = (tab: "preview" | "format") => {
+    setMobilePreviewTab(tab);
+    setMobileZoom(Math.max(30, Math.min(100, Math.round(((window.innerWidth - 36) / activePaperDims.widthPx) * 100))));
+    setMobileSheetOpen(true);
+  };
+  const stepDone: Record<StepId, boolean> = {
+    basics: Boolean(resumeData.name && resumeData.email),
+    summary: Boolean(resumeData.summary?.trim()),
+    experience: resumeData.experience.length > 0,
+    projects: resumeData.projects.length > 0,
+    skills: resumeData.skills.some((g) => g.items.length > 0),
+    education: resumeData.education.length > 0,
+    certs: resumeData.certifications.length > 0,
+    leadership: Boolean(resumeData.leadership?.length),
+    custom: Boolean(resumeData.customSections?.length),
+    polish: Boolean(resumeData._isPolished),
+  };
+  const nextStep = STEPS[STEPS.findIndex((x) => x.id === step) + 1];
   const [mobilePreviewTab, setMobilePreviewTab] = useState<"preview" | "format">("preview");
   const [mobileZoom, setMobileZoom] = useState<number>(() =>
     typeof window !== "undefined" ? Math.max(30, Math.min(100, Math.round(((window.innerWidth - 48) / A4_WIDTH_PX) * 100))) : 44
@@ -794,7 +847,7 @@ export default function ResumeBuilder() {
       );
       setStagedImport(staged);
       setShowImportReview(true);
-      toast.info("Review extracted sections before applying to your resume.");
+      
     } catch (e) {
       console.error("Resume import error:", e);
       toast.error(e instanceof Error ? e.message : "Failed to import resume");
@@ -831,7 +884,7 @@ export default function ResumeBuilder() {
     setStarter("uploaded");
     setShowImportReview(false);
     setStagedImport(null);
-    toast.success("Imported resume applied cleanly!");
+    toast.success("Your resume is in. Check each section.");
   };
 
   /* ---- Undo / Redo over the whole editing state ---- */
@@ -1136,6 +1189,42 @@ export default function ResumeBuilder() {
 
 
 
+  const exportMenu = (
+    <PopoverContent className="w-60 p-2 bg-surface border-border text-foreground " align="end">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11 font-semibold"
+                      onClick={downloadPdf}
+                      disabled={!resumeData || !resumeData.name}
+                      title="Download as PDF"
+                    >
+                      <Download className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <div className="flex flex-col items-start text-left leading-tight">
+                        <span>PDF</span>
+                        <span className="text-xs font-normal text-muted-foreground">Looks the same as on screen</span>
+                      </div>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11"
+                      onClick={printPdf}
+                      disabled={!resumeData || !resumeData.name}
+                      title="Print directly or save via browser print dialog"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <span>Print</span>
+                    </Button>
+                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11" onClick={downloadDocx} disabled={!resumeData || !resumeData.name}><FileEdit className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Word (.docx)</Button>
+                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11" onClick={() => { downloadResumeTxtFromData(resumeData); triggerConfetti(); }} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Plain Text (.txt)</Button>
+                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11" onClick={() => downloadResumeMarkdownFromData(resumeData)} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Markdown (.md)</Button>
+                    <div className="mt-1.5 pt-1.5 border-t border-border space-y-1.5">
+                      <div className="px-2 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{activePaperDims.label} · {Math.max(1, Math.ceil(sheetHeight / activePaperDims.heightPx))}p</span>
+                      </div>
+                    </div>
+                  </PopoverContent>
+  );
+
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="min-h-screen bg-background">
@@ -1152,7 +1241,7 @@ export default function ResumeBuilder() {
           setStarter("scratch");
         }}
       />
-      <Navbar />
+      {starter === "choose" && <Navbar />}
       <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); }} />
 
       {starter === "choose" ? (
@@ -1163,74 +1252,28 @@ export default function ResumeBuilder() {
           onDragLeave={handleStarterDragLeave}
           onDrop={handleStarterDrop}
         >
-          <div className="flex items-center gap-3 mb-8">
-            <div className="h-12 w-12 rounded-xl bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
-              <Wand2 className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight">AI Resume Builder</h1>
-              <p className="text-muted-foreground text-sm mt-1">Fill in your details, choose a template and download. AI can tidy the wording without changing the facts.</p>
-            </div>
-          </div>
+          <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Start your resume</h1>
+          <p className="mb-8 mt-2 max-w-[40em] text-[1.05rem] text-muted-foreground">Start blank, bring in a resume you already have, or pick a template first. It's free to download.</p>
 
-          <div className={`mb-6 rounded-2xl border-2 transition-all duration-300 p-6 shadow-card animate-in fade-in slide-in-from-bottom-4 duration-500 ${
-            dragActiveStarter 
-              ? "border-primary bg-primary/5 shadow-glow ring-4 ring-primary/20 scale-[1.01]" 
-              : "border-border bg-gradient-card"
-          }`}>
-            <div className="text-center mb-8">
-              <h2 className="font-display text-2xl font-bold">
-                {dragActiveStarter ? "✨ Drop your resume file here!" : "How would you like to start?"}
-              </h2>
-              <p className="text-muted-foreground mt-2 max-w-lg mx-auto">
-                {dragActiveStarter 
-                  ? "Release your file to immediately extract and parse your resume with AI." 
-                  : "Choose to build a fresh resume from scratch or import your existing one."}
-              </p>
-            </div>
-            <div className="grid sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
-              <button 
-                type="button" 
-                onClick={() => setShowWizard(true)} 
-                className="group relative text-left rounded-2xl border-2 border-border bg-background p-6 transition-all duration-300 hover:border-primary/60 hover:-translate-y-1 hover:shadow-glow"
-              >
-                <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4 transition-transform group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
-                  <FilePlus2 className="h-6 w-6" />
-                </div>
-                <h3 className="font-display text-lg font-bold">Build from scratch</h3>
-                <p className="text-sm text-muted-foreground mt-2 text-pretty">Step-by-step guidance for a perfect professional resume.</p>
+          <div className="mb-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <button type="button" onClick={() => setShowWizard(true)} className="flex min-h-[132px] items-center gap-5 rounded-lg bg-primary p-6 text-left text-primary-foreground transition-colors hover:bg-primary/90">
+                <FilePlus2 className="h-8 w-8 shrink-0" aria-hidden="true" />
+                <span><span className="block font-display text-xl font-bold">Build from scratch</span><span className="mt-1 block opacity-80">Fill in one section at a time</span></span>
               </button>
-
-              <div 
+              <div
                 role="button"
                 tabIndex={0}
-                onClick={() => fileRef.current?.click()} 
+                onClick={() => fileRef.current?.click()}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileRef.current?.click(); } }}
-                className={`group relative text-left rounded-2xl border-2 p-6 transition-all duration-300 cursor-pointer ${
-                  dragActiveStarter 
-                    ? "border-primary bg-primary/15 shadow-glow ring-2 ring-primary scale-[1.03]" 
-                    : "border-border bg-background hover:border-primary/60 hover:-translate-y-1 hover:shadow-glow"
-                }`}
+                className={`flex min-h-[132px] cursor-pointer items-center gap-5 rounded-lg border border-dashed p-6 transition-colors ${dragActiveStarter ? "border-primary bg-mark-soft" : "border-input bg-card hover:border-primary"}`}
               >
-                <div className={`h-12 w-12 rounded-xl flex items-center justify-center mb-4 transition-transform ${
-                  dragActiveStarter 
-                    ? "bg-primary text-primary-foreground scale-110 animate-bounce" 
-                    : "bg-primary/10 text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground"
-                }`}>
-                  <Upload className="h-6 w-6" />
-                </div>
-                <h3 className="font-display text-lg font-bold">
-                  {dragActiveStarter ? "Drop resume file here" : "Upload my resume"}
-                </h3>
-                <p className="text-sm text-muted-foreground mt-2">
-                  {dragActiveStarter 
-                    ? "PDF, DOCX, or TXT — will auto-populate all fields." 
-                    : "Import your existing PDF/DOCX or drag & drop anywhere."}
-                </p>
+                <Upload className="h-8 w-8 shrink-0" aria-hidden="true" />
+                <span><span className="block font-display text-xl font-bold">{dragActiveStarter ? "Drop it here" : "Upload my resume"}</span><span className="mt-1 block text-muted-foreground">PDF, Word or text. We fill in the sections for you.</span></span>
               </div>
             </div>
             {uploading && (
-              <div className="mt-8 mx-auto max-w-xl p-5 rounded-2xl bg-card/85 border border-primary/25 shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-300">
+              <div className="mt-8 mx-auto max-w-xl p-5 rounded-xl bg-card/85 border border-primary/25 animate-in fade-in zoom-in-95 duration-300">
                 <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
                   <div className="relative shrink-0">
                     <div className="h-14 w-14 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
@@ -1241,7 +1284,7 @@ export default function ResumeBuilder() {
                       <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                         <span>Analyzing your resume...</span>
                       </p>
-                      <span className="text-xs font-mono font-bold text-primary px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 tabular-nums">
+                      <span className="text-xs tabular-nums font-bold text-primary px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
                         {Math.round(uploadProgress)}%
                       </span>
                     </div>
@@ -1256,54 +1299,48 @@ export default function ResumeBuilder() {
                       aria-label="Resume analysis progress"
                     >
                       <div
-                        className="h-full bg-gradient-to-r from-primary via-emerald-400 to-primary rounded-full transition-all duration-300 relative overflow-hidden shadow-xs"
+                        className="h-full bg-gradient-to-r from-primary via-primary to-primary rounded-full transition-all duration-300 relative overflow-hidden shadow-xs"
                         style={{ width: `${Math.max(6, Math.min(100, uploadProgress))}%` }}
                       >
-                        <div className="absolute inset-0 bg-white/25 animate-[shimmer_1.5s_infinite] -skew-x-12" />
+                        <div className="absolute inset-0 bg-foreground/10 animate-[shimmer_1.5s_infinite] -skew-x-12" />
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-2">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
                       <span className="truncate italic text-muted-foreground/90">{uploadStage}</span>
-                      <span className="text-[10px] text-primary/80 font-medium shrink-0 ml-2">Extracting with AI</span>
+                      <span className="text-xs text-primary/80 font-medium shrink-0 ml-2">Extracting with AI</span>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-            {!uploading && (
-              <div className="mt-8 text-center text-xs text-muted-foreground/60">
-                Secure SSL encryption • Privacy protected • AI powered
               </div>
             )}
           </div>
 
           {/* TEMPLATE SHOWCASE WITH LIVE SAMPLE PREVIEW */}
           <div className="mt-12 space-y-6 animate-in fade-in slide-in-from-bottom-6 duration-700">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  <h2 className="font-display text-2xl font-bold tracking-tight">Explore {TEMPLATES.length} Professional Templates</h2>
+                  <h2 className="font-display text-2xl font-bold tracking-tight">Or start from a template</h2>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Preview any template with live sample data or pick one to start tailoring immediately.
+                  {TEMPLATES.length} to choose from. You can switch later without losing anything.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Input
                   type="search"
                   aria-label="Search templates"
-                  placeholder="Search 35 templates..."
+                  placeholder="Search 35 templates"
                   value={templateSearch}
                   onChange={(e) => setTemplateSearch(e.target.value)}
-                  className="h-8 w-44 text-xs bg-surface border-border"
+                  className="h-10 w-52 rounded-[8px] border-input bg-card"
                 />
-                <div className="flex flex-wrap items-center gap-1.5 bg-muted/60 p-1.5 rounded-xl border border-border">
+                <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
                   {[
                     { id: "all", label: `All (${TEMPLATES.length})` },
-                    { id: "popular", label: "Most Popular" },
-                    { id: "ats", label: "ATS Friendly" },
+                    { id: "popular", label: "Popular" },
+                    { id: "ats", label: "Simple layout" },
                     { id: "executive", label: "Executive" },
                     { id: "modern", label: "Modern" },
                     { id: "creative", label: "Creative" },
@@ -1313,7 +1350,7 @@ export default function ResumeBuilder() {
                       key={cat.id}
                       type="button"
                       onClick={() => setTemplateFilter(cat.id)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                      className={`min-h-9 rounded-[8px] px-3 text-sm font-medium transition-colors ${
                         templateFilter === cat.id
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-background/80"
@@ -1326,7 +1363,7 @@ export default function ResumeBuilder() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
               {TEMPLATES.filter((t) => {
                 const matchesCat =
                   templateFilter === "all" ||
@@ -1345,56 +1382,37 @@ export default function ResumeBuilder() {
                 return (
                   <div
                     key={t.id}
-                    className={`group relative rounded-2xl border-2 transition-all duration-300 overflow-hidden flex flex-col bg-card hover:shadow-glow hover:-translate-y-1 ${
-                      isSelected ? "border-primary shadow-glow ring-2 ring-primary/30" : "border-border hover:border-primary/50"
+                    className={`group relative flex flex-col overflow-hidden rounded-lg border bg-card transition-colors ${
+                      isSelected ? "border-primary" : "border-border hover:border-primary/50"
                     }`}
                   >
-                    <div className="aspect-[1/1.38] w-full bg-slate-100 relative overflow-hidden flex items-start justify-center p-1.5 resume-document-surface">
+                    <div className="aspect-[1/1.38] w-full bg-surface-inset relative overflow-hidden flex items-start justify-center p-1.5 resume-document-surface">
                       <LazyTemplateMiniPreview template={t.id} scale={0.19} eager={idx < 8} className="pointer-events-none" />
                       
                       {t.tag && (
-                        <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-slate-900/90 text-white text-[9px] font-bold tracking-wider uppercase shadow-md border border-white/10">
+                        <div className="absolute left-2 top-2 z-10 bg-mark px-1.5 py-0.5 text-xs font-semibold text-mark-foreground">
                           {t.tag}
                         </div>
                       )}
 
-                      {/* Hover action overlay */}
-                      <div className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-3 gap-2 z-20 backdrop-blur-[2px]">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          className="w-full h-8 text-xs font-semibold gap-1.5 shadow"
-                          onClick={() => {
-                            setPreviewTemplateId(t.id);
-                            setUseSampleDataInModal(true);
-                          }}
-                        >
-                          <Eye className="h-3.5 w-3.5" /> Quick Preview
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="w-full h-8 text-xs font-bold gap-1.5 bg-primary text-primary-foreground shadow-glow"
-                          onClick={() => {
-                            setTemplate(t.id);
-                            setStarter("scratch");
-                          }}
-                        >
-                          <Sparkles className="h-3.5 w-3.5" /> Use Template
-                        </Button>
-                      </div>
+                      <button type="button" aria-label={`Quick Preview: ${t.name}`} onClick={() => { setPreviewTemplateId(t.id); setUseSampleDataInModal(true); }} className="absolute inset-0 z-20" />
                     </div>
 
                     <div className="p-3 bg-card border-t border-border flex flex-col justify-between flex-1">
                       <div>
                         <div className="flex items-center justify-between gap-1">
-                          <h4 className="font-display text-xs font-bold truncate text-foreground group-hover:text-primary transition-colors">
+                          <h4 className="truncate font-display text-[15px] font-bold">
                             {t.name}
                           </h4>
                           {isSelected && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
                         </div>
-                        <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2 leading-tight">
+                        <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted-foreground">
                           {t.desc}
                         </p>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <Button size="sm" variant="outline" className="px-2" onClick={() => { setPreviewTemplateId(t.id); setUseSampleDataInModal(true); }}>Preview</Button>
+                        <Button size="sm" className="px-2" onClick={() => { setTemplate(t.id); setStarter("scratch"); }}>Use this</Button>
                       </div>
                     </div>
                   </div>
@@ -1405,7 +1423,7 @@ export default function ResumeBuilder() {
         </div>
       ) : (
         <div 
-          className="relative h-[calc(100vh-4.25rem)] overflow-hidden"
+          className="relative h-[100dvh] overflow-hidden"
           onDragEnter={handleWorkspaceDragEnter}
           onDragOver={handleWorkspaceDragOver}
           onDragLeave={handleWorkspaceDragLeave}
@@ -1415,8 +1433,8 @@ export default function ResumeBuilder() {
             <div 
               className="absolute inset-0 z-50 bg-background/85 backdrop-blur-md flex flex-col items-center justify-center p-6 animate-in fade-in zoom-in-95 duration-150 border-4 border-dashed border-primary"
             >
-              <div className="max-w-md w-full bg-card rounded-3xl p-8 text-center shadow-2xl border border-primary/30 animate-pulse">
-                <div className="h-16 w-16 mx-auto rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-4">
+              <div className="max-w-md w-full bg-card rounded-xl p-8 text-center border border-primary/30 animate-pulse">
+                <div className="h-16 w-16 mx-auto rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
                   <Upload className="h-8 w-8 animate-bounce" />
                 </div>
                 <h3 className="text-xl font-bold font-display text-foreground mb-2">Drop resume file to import</h3>
@@ -1424,258 +1442,107 @@ export default function ResumeBuilder() {
               </div>
             </div>
           )}
-        <div className="w-full px-2 sm:px-4 py-2 h-full flex flex-col overflow-hidden">
-          <div className="shrink-0 bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-2 sm:p-2.5 mb-3 shadow-2xl flex flex-wrap items-center justify-between gap-2 z-20 max-w-full">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={() => setStarter("choose")} className="text-zinc-400 hover:text-white hover:bg-white/10 h-8 w-8"><ArrowLeft className="h-4 w-4" /></Button>
-              <div className="hidden sm:block">
-                <h2 className="text-xs font-bold leading-none text-zinc-100">ResumeShot AI</h2>
-                <p className="text-[10px] text-zinc-400 font-mono">Editor</p>
-              </div>
-              <Separator orientation="vertical" className="h-5 mx-1 hidden sm:block bg-white/[0.08]" />
-
-                <div className="flex items-center gap-1">
-                  <Button variant="outline" size="icon" onClick={undo} disabled={!canUndo} className="h-8 w-8 border-white/10 bg-[#161922] text-zinc-300 hover:text-white hover:bg-white/10" title="Undo (Ctrl+Z)"><Undo2 className="h-3.5 w-3.5" /></Button>
-                  <Button variant="outline" size="icon" onClick={redo} disabled={!canRedo} className="h-8 w-8 border-white/10 bg-[#161922] text-zinc-300 hover:text-white hover:bg-white/10" title="Redo (Ctrl+Shift+Z)"><Redo2 className="h-3.5 w-3.5" /></Button>
+        <div className="flex h-full w-full flex-col overflow-hidden">
+          <header className="z-20 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2 sm:h-16 sm:gap-2 sm:px-4">
+            <Link to={user ? "/dashboard" : "/"} aria-label="ResumeShot home" className="hidden shrink-0 md:block"><Logo /></Link>
+            <span className="mx-2 hidden h-7 w-px bg-border md:block" />
+            <Button variant="ghost" size="icon" onClick={() => setStarter("choose")} title="Back to start" aria-label="Back to start"><ArrowLeft className="h-5 w-5" /></Button>
+            <div className="mr-1 min-w-0 sm:flex sm:items-baseline sm:gap-3">
+              <h1 className="max-w-[9rem] truncate font-sans text-base font-semibold tracking-normal sm:max-w-[15rem]">{resumeData.name || "New resume"}</h1>
+              {user && (
+                <span className={`block text-sm leading-tight ${saveStatus === "error" ? "text-destructive" : "text-muted-foreground"}`} role="status">
+                  {saveStatus === "saving" ? "Saving" : saveStatus === "error" ? "Not saved, offline" : "Saved"}
+                </span>
+              )}
+            </div>
+            <Button variant="ghost" size="icon" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 className="h-5 w-5" /></Button>
+            <Button variant="ghost" size="icon" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Redo2 className="h-5 w-5" /></Button>
+            <div className="hidden items-center sm:flex">
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" size="icon" className="h-8 w-8 border-white/10 bg-[#161922] text-zinc-300 hover:text-white hover:bg-white/10" title="Edit history"><History className="h-3.5 w-3.5" /></Button>
+                      <Button variant="ghost" size="icon" title="Edit history"><History className="h-3.5 w-3.5" /></Button>
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-64 p-0 bg-[#161922] border-white/10 text-zinc-100">
-                      <div className="px-3 py-2 border-b border-white/10 text-xs font-bold">Recent edits</div>
+                    <PopoverContent align="start" className="w-64 p-0 bg-surface border-border text-foreground">
+                      <div className="px-3 py-2 border-b border-border text-xs font-bold">Recent edits</div>
                       <div className="max-h-64 overflow-y-auto custom-scrollbar">
                         {history.length === 0 ? (
-                          <p className="px-3 py-4 text-xs text-zinc-400">No edits yet — changes you make will be listed here.</p>
+                          <p className="px-3 py-4 text-xs text-muted-foreground">Changes you make will be listed here.</p>
                         ) : history.map((h, i) => (
-                          <div key={`${h.at}-${i}`} className="px-3 py-2 text-xs flex items-center justify-between gap-2 border-b border-white/5 last:border-0">
-                            <span className="truncate text-zinc-200">{h.label}</span>
-                            <span className="text-[10px] text-zinc-500 shrink-0 font-mono">{new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                          <div key={`${h.at}-${i}`} className="px-3 py-2 text-xs flex items-center justify-between gap-2 border-b border-border last:border-0">
+                            <span className="truncate text-foreground">{h.label}</span>
+                            <span className="text-xs text-muted-foreground shrink-0 tabular-nums">{new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                           </div>
                         ))}
                       </div>
-                      <div className="flex gap-2 p-2 border-t border-white/10">
-                        <Button variant="outline" size="sm" className="flex-1 h-7 text-xs border-white/10 bg-[#11141b] text-zinc-200 hover:text-white" onClick={undo} disabled={!canUndo}>Undo</Button>
-                        <Button variant="outline" size="sm" className="flex-1 h-7 text-xs border-white/10 bg-[#11141b] text-zinc-200 hover:text-white" onClick={redo} disabled={!canRedo}>Redo</Button>
+                      <div className="flex gap-2 p-2 border-t border-border">
+                        <Button variant="outline" size="sm" className="flex-1 h-7 text-xs border-border bg-card text-foreground hover:text-foreground" onClick={undo} disabled={!canUndo}>Undo</Button>
+                        <Button variant="outline" size="sm" className="flex-1 h-7 text-xs border-border bg-card text-foreground hover:text-foreground" onClick={redo} disabled={!canRedo}>Redo</Button>
                       </div>
                     </PopoverContent>
                   </Popover>
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" size="icon" className="h-8 w-8 border-white/10 bg-[#161922] text-zinc-300 hover:text-white hover:bg-white/10" title="Resume versions"><FileText className="h-3.5 w-3.5" /></Button>
+                      <Button variant="ghost" size="icon" title="Resume versions"><FileText className="h-3.5 w-3.5" /></Button>
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-80 p-0 bg-[#161922] border-white/10 text-zinc-100">
-                      <div className="px-3 py-2 border-b border-white/10 text-xs font-bold flex items-center justify-between">
+                    <PopoverContent align="start" className="w-80 p-0 bg-surface border-border text-foreground">
+                      <div className="px-3 py-2 border-b border-border text-xs font-bold flex items-center justify-between">
                         <span>Resume Versions</span>
-                        <Button variant="ghost" size="sm" className="h-7 px-2 text-[10px] gap-1 text-emerald-400 hover:bg-emerald-500/10" onClick={() => setShowVersionDialog(true)}>
+                        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1 text-primary hover:bg-primary/10" onClick={() => setShowVersionDialog(true)}>
                           <Plus className="h-3 w-3" /> Save Current
                         </Button>
                       </div>
                       <div className="max-h-80 overflow-y-auto custom-scrollbar">
                         {loadingVersions ? (
-                          <div className="p-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>
+                          <div className="p-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                         ) : versions.length === 0 ? (
-                          <p className="px-3 py-6 text-xs text-zinc-400 text-center italic">No named versions saved yet.</p>
+                          <p className="px-3 py-6 text-xs text-muted-foreground text-center italic">No named versions saved yet.</p>
                         ) : versions.map((v) => (
-                          <div key={v.id} className="px-3 py-3 text-xs flex items-center justify-between border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors group">
+                          <div key={v.id} className="px-3 py-3 text-xs flex items-center justify-between border-b border-border last:border-0 hover:bg-surface-hover transition-colors group">
                             <div className="flex-1 min-w-0 pr-2">
-                              <div className="font-bold truncate text-zinc-200">{v.name}</div>
-                              <div className="text-[10px] text-zinc-500 mt-0.5 font-mono">
+                              <div className="font-bold truncate text-foreground">{v.name}</div>
+                              <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
                                 {new Date(v.created_at).toLocaleDateString()} {new Date(v.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </div>
                             </div>
-                            <Button variant="outline" size="sm" className="h-7 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity border-white/10 bg-[#11141b] text-zinc-200 hover:text-white" onClick={() => restoreVersion(v)}>Restore</Button>
+                            <Button variant="outline" size="sm" className="h-7 text-xs border-border bg-card text-foreground hover:text-foreground" onClick={() => restoreVersion(v)}>Restore</Button>
                           </div>
                         ))}
                       </div>
                     </PopoverContent>
                   </Popover>
-                </div>
-              </div>
+            </div>
 
-              {/* Center/Right: Page Budget Indicator & Sync Status */}
-              <div className="flex flex-wrap items-center gap-2">
-                {/* 1-Page A4 Budget Indicator */}
-                <div
-                  className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border ${
-                    sheetHeight <= A4_HEIGHT_PX + 25
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                      : "bg-amber-500/10 border-amber-500/30 text-amber-400 animate-pulse"
-                  }`}
-                  title={
-                    sheetHeight <= A4_HEIGHT_PX + 25
-                      ? "Optimal: Single A4 Page"
-                      : `Overflowing: ~${Math.ceil(sheetHeight / A4_HEIGHT_PX)} Pages (Tighten spacing or font size in formatting sidebar to fit 1 page)`
-                  }
-                >
-                  <FileText className="h-3 w-3" />
-                  <span>
-                    {sheetHeight <= A4_HEIGHT_PX + 25 ? "1 Page Layout" : `~${Math.ceil(sheetHeight / A4_HEIGHT_PX)} Pages (Overflow)`}
-                  </span>
-                </div>
+            <div className="ml-auto flex items-center gap-1 sm:gap-2">
+              {v2BuilderResult?.scores.jobCompatibility?.score != null && (
+                <button type="button" onClick={() => setShowV2Modal(true)} className="mr-1 hidden min-h-10 px-1 text-[15px] text-muted-foreground hover:underline lg:block">
+                  <strong className="text-foreground">{v2BuilderResult.scores.jobCompatibility.score}</strong> match with the job
+                </button>
+              )}
+              <NotificationBell />
+              <Button variant="ghost" data-testid="smart-assistant-toggle" onClick={() => setShowAssistantDrawer((v) => !v)} disabled={!resumeData} title="Open the assistant" className="px-3">
+                <Sparkles className="h-4 w-4 sm:mr-2" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Assistant</span>
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="ghost" className="px-3">More <ChevronDown className="ml-1 h-4 w-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60 [&>*]:cursor-pointer [&>*]:py-2.5">
+                  <DropdownMenuItem onClick={() => setShowTargetJdDrawer(true)}><Target className="mr-3 h-4 w-4" /> Match to a job</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => runBuilderV2Check(true)} disabled={!resumeData}><ShieldCheck className="mr-3 h-4 w-4" /> Check this resume (free)</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setShowWritingModal(true)} disabled={!resumeData}><Wand2 className="mr-3 h-4 w-4" /> Writing help</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => fileRef.current?.click()}><Upload className="mr-3 h-4 w-4" /> Bring in a resume</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Popover>
+                <PopoverTrigger asChild><Button aria-label="Export resume" className="hidden h-10 lg:inline-flex"><Download className="mr-2 h-4 w-4" /> Download</Button></PopoverTrigger>
+                {exportMenu}
+              </Popover>
+            </div>
+          </header>
 
-                {sheetHeight > A4_HEIGHT_PX + 25 && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleAutoFitToOnePage}
-                    className="h-6 px-2.5 text-[10.5px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-full shadow-md shadow-emerald-500/20 flex items-center gap-1 cursor-pointer animate-in fade-in"
-                    title="Auto-tune typography & spacing to snap onto 1 page"
-                  >
-                    <Wand2 className="h-3 w-3" />
-                    <span>Fit to 1 Page</span>
-                  </Button>
-                )}
-
-                {user && (
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#161922] text-[10px] font-semibold border border-white/10 text-zinc-400">
-                    {saveStatus === "saving" ? (
-                      <Cloud className="h-3 w-3 animate-pulse text-emerald-400" />
-                    ) : saveStatus === "error" ? (
-                      <CloudOff className="h-3 w-3 text-destructive" />
-                    ) : (
-                      <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                    )}
-                    <span className="hidden sm:inline">
-                      {saveStatus === "saving" ? "Saving..." : saveStatus === "error" ? "Offline" : "Synced"}
-                    </span>
-                  </div>
-                )}
-
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setShowTemplateModal(true)}
-                  className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-emerald-500/30 text-xs transition-all shadow-sm"
-                  title="Choose from 18+ ATS & Designer Resume Templates"
-                >
-                  <Palette className="h-3.5 w-3.5 text-emerald-400" />
-                  <span className="hidden sm:inline">Templates</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="smart-assistant-toggle"
-                  onClick={() => setShowAssistantDrawer((v) => !v)}
-                  disabled={!resumeData}
-                  className="h-8 rounded-xl gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:text-white hover:bg-emerald-500/20 text-xs transition-all shadow-sm"
-                  title="Open Intelligent Resume Assistant (Completion, Inline AI, ATS, Versions, Pre-Export)"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-                  <span className="hidden sm:inline">Assistant</span>
-                </Button>
-
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => runBuilderV2Check(true)}
-                  disabled={!resumeData}
-                  className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-emerald-500/30 text-xs transition-all shadow-sm"
-                  title="Run lightweight ATS Engine 2.0 quality check (0 scan credits)"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                  <span className="hidden sm:inline">ATS 2.0 Check</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowWritingModal(true)}
-                  disabled={!resumeData}
-                  className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-sky-500/30 text-xs transition-all shadow-sm"
-                  title="Open AI Writing & Verification Studio (preserves working resume until accepted)"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                  <span className="hidden sm:inline">AI Writer</span>
-                </Button>
-
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setShowTargetJdDrawer(true)}
-                  className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-amber-500/30 text-xs transition-all shadow-sm"
-                  title="Target Job Keyword Analyzer & Real-time Gap Ingestion"
-                >
-                  <Target className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="hidden sm:inline">Target JD</span>
-                </Button>
-
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => fileRef.current?.click()} 
-                  className="h-8 rounded-xl gap-1.5 border-white/10 bg-[#161922] text-zinc-200 hover:text-white hover:bg-white/10 hover:border-emerald-500/30 text-xs transition-all shadow-sm"
-                  title="Import or drag a resume file (PDF, DOCX, TXT)"
-                >
-                  <Upload className="h-3.5 w-3.5 text-emerald-400" />
-                  <span className="hidden sm:inline">Import</span>
-                </Button>
-
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button aria-label="Export resume" className="h-8 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer text-xs transition-all">
-                      <Download className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Export</span>
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-60 p-2 bg-[#161922] border-white/10 text-zinc-100 shadow-2xl" align="end">
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start gap-2.5 hover:bg-emerald-500/10 text-emerald-400 hover:text-emerald-300 text-xs h-9 font-semibold"
-                      onClick={downloadPdf}
-                      disabled={!resumeData || !resumeData.name}
-                      title="Download as PDF"
-                    >
-                      <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                      <div className="flex flex-col items-start text-left leading-tight">
-                        <span>PDF</span>
-                        <span className="text-[9.5px] font-normal text-zinc-400">Looks the same as on screen</span>
-                      </div>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8"
-                      onClick={printPdf}
-                      disabled={!resumeData || !resumeData.name}
-                      title="Print directly or save via browser print dialog"
-                    >
-                      <Printer className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
-                      <span>Print</span>
-                    </Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={downloadDocx} disabled={!resumeData || !resumeData.name}><FileEdit className="h-3.5 w-3.5 text-emerald-400 shrink-0" /> Word (.docx)</Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => { downloadResumeTxtFromData(resumeData); triggerConfetti(); }} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" /> Plain Text (.txt)</Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => downloadResumeMarkdownFromData(resumeData)} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-sky-400 shrink-0" /> Markdown (.md)</Button>
-                    <div className="mt-1.5 pt-1.5 border-t border-white/10 space-y-1.5">
-                      <div className="px-2 flex items-center justify-between text-[10px] text-zinc-400">
-                        <span>{activePaperDims.label} · {Math.max(1, Math.ceil(sheetHeight / activePaperDims.heightPx))}p</span>
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-
-                <div className="lg:hidden">
-                    <Sheet onOpenChange={(open) => { if (open) setMobilePreviewTab("preview"); }}>
-                        <SheetTrigger asChild>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              data-testid="mobile-preview-btn"
-                              onClick={() => {
-                                setMobilePreviewTab("preview");
-                                if (typeof window !== "undefined") {
-                                  setMobileZoom(Math.max(30, Math.min(100, Math.round(((window.innerWidth - 36) / activePaperDims.widthPx) * 100))));
-                                }
-                              }}
-                              className="h-8 px-2.5 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 shadow-sm shrink-0"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              <span>Preview</span>
-                            </Button>
-                        </SheetTrigger>
-                        <SheetContent side="bottom" data-testid="mobile-preview-sheet" className="h-[92vh] p-0 bg-[#090b0e] border-white/10 text-zinc-100 flex flex-col">
+          <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
+            <SheetContent side="bottom" data-testid="mobile-preview-sheet" className="h-[92vh] p-0 bg-background border-border text-foreground flex flex-col">
                             <SheetTitle className="sr-only">Mobile Resume Preview</SheetTitle>
                             <SheetDescription className="sr-only">Preview, zoom, format, and export your resume</SheetDescription>
-                            <div className="p-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                            <div className="p-3 border-b border-border flex flex-wrap items-center justify-between gap-2 shrink-0">
                                 <div className="flex items-center gap-1.5">
                                   <Button
                                     type="button"
@@ -1687,7 +1554,7 @@ export default function ResumeBuilder() {
                                   setMobileZoom(Math.max(30, Math.min(100, Math.round(((window.innerWidth - 36) / activePaperDims.widthPx) * 100))));
                                 }
                               }}
-                                    className="h-7 px-2.5 text-xs"
+                                    className="h-10 px-4"
                                   >
                                     Preview
                                   </Button>
@@ -1696,9 +1563,9 @@ export default function ResumeBuilder() {
                                     size="sm"
                                     variant={mobilePreviewTab === "format" ? "secondary" : "ghost"}
                                     onClick={() => setMobilePreviewTab("format")}
-                                    className="h-7 px-2.5 text-xs"
+                                    className="h-10 px-4"
                                   >
-                                    Format
+                                    Design
                                   </Button>
                                 </div>
                                 <div className="flex items-center gap-1 mr-8">
@@ -1709,12 +1576,12 @@ export default function ResumeBuilder() {
                                         variant="ghost"
                                         size="sm"
                                         aria-label="Mobile zoom out"
-                                        className="h-7 w-7 p-0 text-zinc-300"
+                                        className="h-10 w-10 p-0 text-muted-foreground"
                                         onClick={() => setMobileZoom((z) => Math.max(25, z - 5))}
                                       >
                                         <Minus className="h-3.5 w-3.5" />
                                       </Button>
-                                      <span className="text-[11px] font-mono text-zinc-300 px-1" data-testid="mobile-zoom-label">
+                                      <span className="text-xs tabular-nums text-muted-foreground px-1" data-testid="mobile-zoom-label">
                                         {mobileZoom}%
                                       </span>
                                       <Button
@@ -1722,14 +1589,14 @@ export default function ResumeBuilder() {
                                         variant="ghost"
                                         size="sm"
                                         aria-label="Mobile zoom in"
-                                        className="h-7 w-7 p-0 text-zinc-300"
+                                        className="h-10 w-10 p-0 text-muted-foreground"
                                         onClick={() => setMobileZoom((z) => Math.min(120, z + 5))}
                                       >
                                         <Plus className="h-3.5 w-3.5" />
                                       </Button>
                                     </>
                                   )}
-                                  <Button variant="ghost" size="sm" onClick={downloadPdf} className="h-7 w-7 p-0 text-zinc-400 hover:text-white" title="Download PDF">
+                                  <Button variant="ghost" size="sm" onClick={downloadPdf} className="h-10 w-10 p-0 text-muted-foreground hover:text-foreground" title="Download PDF">
                                     <Download className="h-4 w-4" />
                                   </Button>
                                 </div>
@@ -1753,7 +1620,7 @@ export default function ResumeBuilder() {
                                       }}
                                     >
                                       <div
-                                        className="bg-white shadow-xl"
+                                        className="resume-document-surface bg-white shadow-xl"
                                         style={{
                                           width: `${activePaperDims.widthPx}px`,
                                           minHeight: `${sheetHeight}px`,
@@ -1776,103 +1643,97 @@ export default function ResumeBuilder() {
                                 ) : null}
                             </div>
                         </SheetContent>
-                    </Sheet>
-                </div>
-              </div>
-            </div>
+          </Sheet>
 
             <div className="flex-1 min-h-0 flex relative gap-0 overflow-hidden w-full">
               {/* LEFT COLUMN: FORM EDITOR */}
               <div 
-                className={`h-full min-h-0 shrink-0 transition-all duration-500 ease-in-out relative flex flex-col ${
+                className={`h-full min-h-0 shrink-0 relative flex flex-col bg-card lg:flex-row ${
                   isEditorCollapsed 
-                    ? "w-0 max-w-0 opacity-0 -translate-x-8 pointer-events-none pr-0 overflow-hidden" 
-                    : "w-full lg:w-[42%] xl:w-[38%] opacity-100 translate-x-0 pr-3"
+                    ? "w-0 max-w-0 opacity-0 -translate-x-8 invisible pointer-events-none overflow-hidden" 
+                    : "w-full lg:w-[56%] xl:w-[51%] opacity-100 translate-x-0"
                 }`}
               >
-                <div className="h-full overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar space-y-6 min-h-0">
-                  {/* NAVIGATION */}
-                  <nav className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-hide sticky top-0 z-20 bg-background/95 backdrop-blur-xl py-2 px-1 -mx-1 border-b border-white/[0.06]">
-                    {[
-                      { id: "basics", label: "Basics", icon: CheckCircle2 },
-                      { id: "summary", label: "Summary", icon: Sparkles },
-                      { id: "experience", label: "Experience", icon: FileText },
-                      { id: "leadership", label: "Leadership", icon: Award },
-                      { id: "education", label: "Education", icon: ArrowDown },
-                      { id: "skills", label: "Skills", icon: Wand },
-                      { id: "projects", label: "Projects", icon: Link2 },
-                      { id: "certs", label: "Certs", icon: CheckCircle2 },
-                      { id: "custom", label: "+ Custom", icon: Plus },
-                    ].map((s) => (
-                      <button 
-                        key={s.id} 
-                        onClick={() => {
-                          const el = document.getElementById(`section-${s.id}`);
-                          if (el) {
-                            el.scrollIntoView({ behavior: "smooth", block: "start" });
-                          }
-                        }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#161922] border border-white/[0.08] hover:border-emerald-500/40 text-zinc-300 hover:text-white rounded-xl text-[11px] font-semibold transition-all shrink-0 shadow-sm"
-                      >
-                        <s.icon className="h-3 w-3 text-emerald-400" />
-                        {s.label}
+                <nav aria-label="Resume sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 py-2 scrollbar-hide lg:w-[176px] lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-3 lg:py-6 xl:w-[204px]">
+                  {STEPS.map((x) => {
+                    const on = step === x.id && !showFormattingPanel;
+                    return (
+                      <button key={x.id} type="button" data-section-tab={x.id} aria-current={on ? "step" : undefined} onClick={() => goToStep(x.id)}
+                        className={`flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-[8px] px-3 text-left text-[15px] font-medium transition-colors ${on ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-surface-hover"}`}>
+                        {x.label}
+                        {stepDone[x.id] && <Check className={`h-4 w-4 shrink-0 ${on ? "" : "text-leaf"}`} aria-label="filled in" />}
                       </button>
-                    ))}
-                  </nav>
+                    );
+                  })}
+                </nav>
+                {showFormattingPanel && (
+                  <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="formatting-panel-container">
+                    <div className="flex items-center justify-between px-6 pb-1 pt-6">
+                      <h2 className="font-display text-2xl font-bold">Design</h2>
+                      <Button variant="outline" size="sm" onClick={() => setShowFormattingPanel(false)}>Back to writing</Button>
+                    </div>
+                    <ResumeDesignFormattingPanel
+                      key={formatTab}
+                      initialTab={formatTab}
+                      className="px-6"
+                      settings={resumeData?.settings || {}}
+                      onChangeSettings={(newSettings) => setResumeData(prev => ({ ...prev, settings: newSettings }))}
+                      template={template}
+                      onChangeTemplate={setTemplate}
+                      onAutoFitToOnePage={handleAutoFitToOnePage}
+                      isOverflowing={sheetHeight > activePaperDims.heightPx + 25}
+                    />
+                  </div>
+                )}
+                <div ref={formScrollRef} className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-6 custom-scrollbar sm:px-6 lg:pb-10 ${showFormattingPanel ? "hidden" : ""}`}>
 
                 {/* BASICS */}
-                <div id="section-basics" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                  <div className="flex items-center gap-2 mb-6 border-b border-white/[0.06] pb-4">
-                    <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      <CheckCircle2 className="h-4 w-4" />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-zinc-100">1. Personal Information</h3>
+                <div id="section-basics" className={only("basics")}>
+                  <div className="flex items-center gap-2 mb-6">
+                    <h2 className="font-display text-2xl font-bold">Basics</h2>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Full Name</Label>
-                      <Input aria-label="Full Name" value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="John Doe" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-name" />
+                      <Label className="text-sm font-medium">Full Name</Label>
+                      <Input aria-label="Full Name" value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="John Doe" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-name" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Job Title</Label>
-                      <Input aria-label="Job Title" value={resumeData.title} onChange={e => setResumeData({ ...resumeData, title: e.target.value })} placeholder="Software Engineer" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-title" />
+                      <Label className="text-sm font-medium">Job Title</Label>
+                      <Input aria-label="Job Title" value={resumeData.title} onChange={e => setResumeData({ ...resumeData, title: e.target.value })} placeholder="Software Engineer" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-title" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Email</Label>
-                      <Input aria-label="Email" value={resumeData.email} onChange={e => setResumeData({ ...resumeData, email: e.target.value })} placeholder="john@example.com" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-email" />
+                      <Label className="text-sm font-medium">Email</Label>
+                      <Input aria-label="Email" value={resumeData.email} onChange={e => setResumeData({ ...resumeData, email: e.target.value })} placeholder="john@example.com" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-email" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Phone</Label>
-                      <Input aria-label="Phone" value={resumeData.phone} onChange={e => setResumeData({ ...resumeData, phone: e.target.value })} placeholder="+1 (555) 000-0000" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-phone" />
+                      <Label className="text-sm font-medium">Phone</Label>
+                      <Input aria-label="Phone" value={resumeData.phone} onChange={e => setResumeData({ ...resumeData, phone: e.target.value })} placeholder="+1 (555) 000-0000" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-phone" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
-                      <Input aria-label="Location" value={resumeData.location} onChange={e => setResumeData({ ...resumeData, location: e.target.value })} placeholder="Pune, Maharashtra" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-location" />
+                      <Label className="text-sm font-medium">Location</Label>
+                      <Input aria-label="Location" value={resumeData.location} onChange={e => setResumeData({ ...resumeData, location: e.target.value })} placeholder="Pune, Maharashtra" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-location" />
                     </div>
                     {(["LinkedIn", "GitHub", "Portfolio"] as const).map(kind => (
                       <div key={kind} className="space-y-1.5">
-                        <Label htmlFor={`resume-${kind.toLowerCase()}`} className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">{kind === "Portfolio" ? "Portfolio or website" : kind}</Label>
-                        <Input id={`resume-${kind.toLowerCase()}`} value={profileLink(kind)} onChange={e => setProfileLink(kind, e.target.value.trim())} placeholder={{ LinkedIn: "linkedin.com/in/your-name", GitHub: "github.com/your-name", Portfolio: "your-site.com" }[kind]} className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                        <Label htmlFor={`resume-${kind.toLowerCase()}`} className="text-sm font-medium">{kind === "Portfolio" ? "Portfolio or website" : kind}</Label>
+                        <Input id={`resume-${kind.toLowerCase()}`} value={profileLink(kind)} onChange={e => setProfileLink(kind, e.target.value.trim())} placeholder={{ LinkedIn: "linkedin.com/in/your-name", GitHub: "github.com/your-name", Portfolio: "your-site.com" }[kind]} className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* PHOTO & LOGO ATTACHMENT */}
-                <div id="section-media" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                  <div className="flex items-center gap-2 mb-4 border-b border-white/[0.06] pb-3">
-                    <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      <Camera className="h-4 w-4" />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-zinc-100">Profile Photo & Logo (Optional)</h3>
+                <div id="section-media" className={only("basics") + " mt-10"}>
+                  <div className="mb-2">
+                    <h3 className="font-display text-lg font-bold">Photo and logo (optional)</h3>
                   </div>
-                  <p className="text-xs text-zinc-400 mb-4">
+                  <p className="text-xs text-muted-foreground mb-4">
                     Attach a headshot photo or university/company logo. Formats: PNG, JPG, WEBP.
                   </p>
                   <div className="grid sm:grid-cols-2 gap-4">
                     {/* Profile Photo */}
-                    <div className="p-4 rounded-xl border border-white/[0.08] bg-[#161922]/70 space-y-3">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-300 block">
+                    <div className="p-4 rounded-xl border border-border bg-surface space-y-3">
+                      <Label className="text-xs font-semibold text-muted-foreground block">
                         Profile Photo
                       </Label>
                       {resumeData.photoUrl ? (
@@ -1881,7 +1742,7 @@ export default function ResumeBuilder() {
                             <img
                               src={resumeData.photoUrl}
                               alt="Photo Preview"
-                              className="rounded-lg object-cover border border-white/20 shadow-md"
+                              className="rounded-lg object-cover border border-border-strong shadow-md"
                               style={{ width: `${Math.min(70, resumeData.settings?.photoSize || 90)}px`, height: `${Math.round(Math.min(70, resumeData.settings?.photoSize || 90) * 1.25)}px` }}
                             />
                             <div className="space-y-1.5 flex-1">
@@ -1890,7 +1751,7 @@ export default function ResumeBuilder() {
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="w-full text-xs h-8 border-white/10 text-zinc-200 hover:text-white"
+                                  className="w-full text-xs h-8 border-border text-foreground hover:text-foreground"
                                   onClick={() => {
                                     const input = document.createElement("input");
                                     input.type = "file";
@@ -1916,7 +1777,7 @@ export default function ResumeBuilder() {
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="w-full text-xs h-8 border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                                  className="w-full text-xs h-8 border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
                                   onClick={() => {
                                     if (resumeData.photoUrl) {
                                       setCropTarget({ type: "photo", src: resumeData.photoUrl });
@@ -1942,10 +1803,10 @@ export default function ResumeBuilder() {
                           </div>
 
                           {/* Photo Size Slider & Stepper */}
-                          <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
-                            <div className="flex items-center justify-between text-[10.5px]">
-                              <span className="text-zinc-400 font-medium">Photo Size</span>
-                              <span className="text-emerald-400 font-mono font-bold">
+                          <div className="pt-2 border-t border-border space-y-1.5">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground font-medium">Photo Size</span>
+                              <span className="text-primary tabular-nums font-bold">
                                 {resumeData.settings?.photoSize || 90}px
                               </span>
                             </div>
@@ -1954,7 +1815,7 @@ export default function ResumeBuilder() {
                                 type="button"
                                 variant="outline"
                                 size="icon"
-                                className="h-6 w-6 border-white/10 text-zinc-300 hover:text-white"
+                                className="h-6 w-6 border-border text-muted-foreground hover:text-foreground"
                                 onClick={() => {
                                   const current = resumeData.settings?.photoSize || 90;
                                   const next = Math.max(40, current - 10);
@@ -1979,13 +1840,13 @@ export default function ResumeBuilder() {
                                     settings: { ...prev.settings, photoSize: val },
                                   }));
                                 }}
-                                className="flex-1 accent-emerald-500 h-1.5 bg-zinc-700 rounded-lg cursor-pointer"
+                                className="flex-1 accent-primary h-1.5 bg-muted rounded-lg cursor-pointer"
                               />
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="icon"
-                                className="h-6 w-6 border-white/10 text-zinc-300 hover:text-white"
+                                className="h-6 w-6 border-border text-muted-foreground hover:text-foreground"
                                 onClick={() => {
                                   const current = resumeData.settings?.photoSize || 90;
                                   const next = Math.min(200, current + 10);
@@ -2001,9 +1862,9 @@ export default function ResumeBuilder() {
                           </div>
 
                           {/* Photo Alignment & Position Controls */}
-                          <div className="pt-2 border-t border-white/[0.06] space-y-2">
-                            <div className="flex items-center justify-between text-[10.5px]">
-                              <span className="text-zinc-400 font-medium">Alignment</span>
+                          <div className="pt-2 border-t border-border space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground font-medium">Alignment</span>
                               <div className="flex items-center gap-1">
                                 {(["left", "center", "right"] as const).map(align => (
                                   <button
@@ -2013,10 +1874,10 @@ export default function ResumeBuilder() {
                                       ...prev,
                                       settings: { ...prev.settings, photoAlign: align },
                                     }))}
-                                    className={`px-2 py-0.5 text-[10px] rounded capitalize transition-colors ${
+                                    className={`px-2 py-0.5 text-xs rounded capitalize transition-colors ${
                                       (resumeData.settings?.photoAlign || "right") === align
-                                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold"
-                                        : "bg-white/5 text-zinc-400 hover:text-zinc-200 border border-white/10"
+                                        ? "bg-primary/20 text-primary border border-primary/40 font-bold"
+                                        : "bg-foreground/5 text-muted-foreground hover:text-foreground border border-border"
                                     }`}
                                   >
                                     {align}
@@ -2027,9 +1888,9 @@ export default function ResumeBuilder() {
 
                             {/* Position Horizontal X Nudge */}
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                              <div className="flex items-center justify-between text-xs text-muted-foreground">
                                 <span>Horizontal Offset (X)</span>
-                                <span className="font-mono text-emerald-400">{resumeData.settings?.photoOffsetX || 0}px</span>
+                                <span className="tabular-nums text-primary">{resumeData.settings?.photoOffsetX || 0}px</span>
                               </div>
                               <input
                                 type="range"
@@ -2044,15 +1905,15 @@ export default function ResumeBuilder() {
                                     settings: { ...prev.settings, photoOffsetX: val },
                                   }));
                                 }}
-                                className="w-full accent-emerald-500 h-1.5 bg-zinc-700 rounded-lg cursor-pointer"
+                                className="w-full accent-primary h-1.5 bg-muted rounded-lg cursor-pointer"
                               />
                             </div>
 
                             {/* Position Vertical Y Nudge */}
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                              <div className="flex items-center justify-between text-xs text-muted-foreground">
                                 <span>Vertical Offset (Y)</span>
-                                <span className="font-mono text-emerald-400">{resumeData.settings?.photoOffsetY || 0}px</span>
+                                <span className="tabular-nums text-primary">{resumeData.settings?.photoOffsetY || 0}px</span>
                               </div>
                               <input
                                 type="range"
@@ -2067,7 +1928,7 @@ export default function ResumeBuilder() {
                                     settings: { ...prev.settings, photoOffsetY: val },
                                   }));
                                 }}
-                                className="w-full accent-emerald-500 h-1.5 bg-zinc-700 rounded-lg cursor-pointer"
+                                className="w-full accent-primary h-1.5 bg-muted rounded-lg cursor-pointer"
                               />
                             </div>
 
@@ -2081,7 +1942,7 @@ export default function ResumeBuilder() {
                                   ...prev,
                                   settings: { ...prev.settings, photoOffsetX: 0, photoOffsetY: 0 },
                                 }))}
-                                className="w-full text-[10px] h-6 text-zinc-400 hover:text-white"
+                                className="w-full text-xs h-6 text-muted-foreground hover:text-foreground"
                               >
                                 ↺ Reset Photo Position
                               </Button>
@@ -2093,7 +1954,7 @@ export default function ResumeBuilder() {
                           <Button
                             type="button"
                             variant="outline"
-                            className="w-full h-14 border-dashed border-white/20 hover:border-emerald-500/50 hover:bg-emerald-500/5 text-zinc-300 flex items-center justify-center gap-2 rounded-xl text-xs font-semibold"
+                            className="w-full h-14 border-dashed border-border-strong hover:border-primary/50 hover:bg-primary/5 text-muted-foreground flex items-center justify-center gap-2 rounded-xl text-xs font-semibold"
                             onClick={() => {
                               const input = document.createElement("input");
                               input.type = "file";
@@ -2113,16 +1974,16 @@ export default function ResumeBuilder() {
                               input.click();
                             }}
                           >
-                            <Camera className="h-4 w-4 text-emerald-400" />
-                            <span>+ Upload Profile Photo</span>
+                            <Camera className="h-4 w-4 text-primary" />
+                            <span>Add photo</span>
                           </Button>
                         </div>
                       )}
                     </div>
 
                     {/* Organization / University Logo */}
-                    <div className="p-4 rounded-xl border border-white/[0.08] bg-[#161922]/70 space-y-3">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-300 block">
+                    <div className="p-4 rounded-xl border border-border bg-surface space-y-3">
+                      <Label className="text-xs font-semibold text-muted-foreground block">
                         Institution / Logo
                       </Label>
                       {resumeData.logoUrl ? (
@@ -2131,7 +1992,7 @@ export default function ResumeBuilder() {
                             <img
                               src={resumeData.logoUrl}
                               alt="Logo Preview"
-                              className="rounded-lg object-contain bg-white/5 border border-white/20 p-1 shadow-md"
+                              className="rounded-lg object-contain bg-foreground/5 border border-border-strong p-1 shadow-md"
                               style={{ width: `${Math.min(90, resumeData.settings?.logoSize || 130)}px`, height: "48px" }}
                             />
                             <div className="space-y-1.5 flex-1">
@@ -2140,7 +2001,7 @@ export default function ResumeBuilder() {
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="w-full text-xs h-8 border-white/10 text-zinc-200 hover:text-white"
+                                  className="w-full text-xs h-8 border-border text-foreground hover:text-foreground"
                                   onClick={() => {
                                     const input = document.createElement("input");
                                     input.type = "file";
@@ -2166,7 +2027,7 @@ export default function ResumeBuilder() {
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="w-full text-xs h-8 border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                                  className="w-full text-xs h-8 border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
                                   onClick={() => {
                                     if (resumeData.logoUrl) {
                                       setCropTarget({ type: "logo", src: resumeData.logoUrl });
@@ -2192,10 +2053,10 @@ export default function ResumeBuilder() {
                           </div>
 
                           {/* Logo Size Slider & Stepper */}
-                          <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
-                            <div className="flex items-center justify-between text-[10.5px]">
-                              <span className="text-zinc-400 font-medium">Logo Size</span>
-                              <span className="text-emerald-400 font-mono font-bold">
+                          <div className="pt-2 border-t border-border space-y-1.5">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground font-medium">Logo Size</span>
+                              <span className="text-primary tabular-nums font-bold">
                                 {resumeData.settings?.logoSize || 130}px
                               </span>
                             </div>
@@ -2204,7 +2065,7 @@ export default function ResumeBuilder() {
                                 type="button"
                                 variant="outline"
                                 size="icon"
-                                className="h-6 w-6 border-white/10 text-zinc-300 hover:text-white"
+                                className="h-6 w-6 border-border text-muted-foreground hover:text-foreground"
                                 onClick={() => {
                                   const current = resumeData.settings?.logoSize || 130;
                                   const next = Math.max(40, current - 15);
@@ -2229,13 +2090,13 @@ export default function ResumeBuilder() {
                                     settings: { ...prev.settings, logoSize: val },
                                   }));
                                 }}
-                                className="flex-1 accent-emerald-500 h-1.5 bg-zinc-700 rounded-lg cursor-pointer"
+                                className="flex-1 accent-primary h-1.5 bg-muted rounded-lg cursor-pointer"
                               />
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="icon"
-                                className="h-6 w-6 border-white/10 text-zinc-300 hover:text-white"
+                                className="h-6 w-6 border-border text-muted-foreground hover:text-foreground"
                                 onClick={() => {
                                   const current = resumeData.settings?.logoSize || 130;
                                   const next = Math.min(300, current + 15);
@@ -2251,9 +2112,9 @@ export default function ResumeBuilder() {
                           </div>
 
                           {/* Logo Alignment & Position Controls */}
-                          <div className="pt-2 border-t border-white/[0.06] space-y-2">
-                            <div className="flex items-center justify-between text-[10.5px]">
-                              <span className="text-zinc-400 font-medium">Alignment</span>
+                          <div className="pt-2 border-t border-border space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground font-medium">Alignment</span>
                               <div className="flex items-center gap-1">
                                 {(["left", "center", "right"] as const).map(align => (
                                   <button
@@ -2263,10 +2124,10 @@ export default function ResumeBuilder() {
                                       ...prev,
                                       settings: { ...prev.settings, logoAlign: align },
                                     }))}
-                                    className={`px-2 py-0.5 text-[10px] rounded capitalize transition-colors ${
+                                    className={`px-2 py-0.5 text-xs rounded capitalize transition-colors ${
                                       (resumeData.settings?.logoAlign || "right") === align
-                                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold"
-                                        : "bg-white/5 text-zinc-400 hover:text-zinc-200 border border-white/10"
+                                        ? "bg-primary/20 text-primary border border-primary/40 font-bold"
+                                        : "bg-foreground/5 text-muted-foreground hover:text-foreground border border-border"
                                     }`}
                                   >
                                     {align}
@@ -2277,9 +2138,9 @@ export default function ResumeBuilder() {
 
                             {/* Position Horizontal X Nudge */}
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                              <div className="flex items-center justify-between text-xs text-muted-foreground">
                                 <span>Horizontal Offset (X)</span>
-                                <span className="font-mono text-emerald-400">{resumeData.settings?.logoOffsetX || 0}px</span>
+                                <span className="tabular-nums text-primary">{resumeData.settings?.logoOffsetX || 0}px</span>
                               </div>
                               <input
                                 type="range"
@@ -2294,15 +2155,15 @@ export default function ResumeBuilder() {
                                     settings: { ...prev.settings, logoOffsetX: val },
                                   }));
                                 }}
-                                className="w-full accent-emerald-500 h-1.5 bg-zinc-700 rounded-lg cursor-pointer"
+                                className="w-full accent-primary h-1.5 bg-muted rounded-lg cursor-pointer"
                               />
                             </div>
 
                             {/* Position Vertical Y Nudge */}
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                              <div className="flex items-center justify-between text-xs text-muted-foreground">
                                 <span>Vertical Offset (Y)</span>
-                                <span className="font-mono text-emerald-400">{resumeData.settings?.logoOffsetY || 0}px</span>
+                                <span className="tabular-nums text-primary">{resumeData.settings?.logoOffsetY || 0}px</span>
                               </div>
                               <input
                                 type="range"
@@ -2317,7 +2178,7 @@ export default function ResumeBuilder() {
                                     settings: { ...prev.settings, logoOffsetY: val },
                                   }));
                                 }}
-                                className="w-full accent-emerald-500 h-1.5 bg-zinc-700 rounded-lg cursor-pointer"
+                                className="w-full accent-primary h-1.5 bg-muted rounded-lg cursor-pointer"
                               />
                             </div>
 
@@ -2331,7 +2192,7 @@ export default function ResumeBuilder() {
                                   ...prev,
                                   settings: { ...prev.settings, logoOffsetX: 0, logoOffsetY: 0 },
                                 }))}
-                                className="w-full text-[10px] h-6 text-zinc-400 hover:text-white"
+                                className="w-full text-xs h-6 text-muted-foreground hover:text-foreground"
                               >
                                 ↺ Reset Logo Position
                               </Button>
@@ -2343,7 +2204,7 @@ export default function ResumeBuilder() {
                           <Button
                             type="button"
                             variant="outline"
-                            className="w-full h-14 border-dashed border-white/20 hover:border-emerald-500/50 hover:bg-emerald-500/5 text-zinc-300 flex items-center justify-center gap-2 rounded-xl text-xs font-semibold"
+                            className="w-full h-14 border-dashed border-border-strong hover:border-primary/50 hover:bg-primary/5 text-muted-foreground flex items-center justify-center gap-2 rounded-xl text-xs font-semibold"
                             onClick={() => {
                               const input = document.createElement("input");
                               input.type = "file";
@@ -2363,8 +2224,8 @@ export default function ResumeBuilder() {
                               input.click();
                             }}
                           >
-                            <ImageIcon className="h-4 w-4 text-emerald-400" />
-                            <span>+ Upload Logo</span>
+                            <ImageIcon className="h-4 w-4 text-primary" />
+                            <span>Add logo</span>
                           </Button>
                         </div>
                       )}
@@ -2373,13 +2234,9 @@ export default function ResumeBuilder() {
                 </div>
 
                 {/* SUMMARY */}
-                <div id="section-summary" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                   <div className="flex items-center justify-between mb-6 border-b border-white/[0.06] pb-4">
+                <div id="section-summary" className={only("summary")}>
+                   <div className="flex items-center justify-between mb-6">
                      <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <Sparkles className="h-4 w-4" />
-                        </div>
-                        <span className="font-display text-sm font-bold text-zinc-400 shrink-0">2.</span>
                         <Input
                           value={resumeData.settings?.customSectionTitles?.summary ?? "Professional Summary"}
                           onChange={e => {
@@ -2395,14 +2252,14 @@ export default function ResumeBuilder() {
                               }
                             }));
                           }}
-                          className="h-8 font-display text-base font-bold bg-transparent border-transparent hover:border-white/10 focus:border-emerald-500 focus:bg-[#161922] px-2 max-w-[240px] rounded-lg transition-colors text-zinc-100"
+                          className="-ml-2 h-11 max-w-[320px] rounded-[8px] border-transparent bg-transparent px-2 font-display text-2xl font-bold tracking-tight hover:border-input focus:border-leaf md:text-2xl"
                           title="Click to rename section heading"
                         />
                      </div>
                      <div className="flex gap-2 shrink-0">
                         <Popover>
                             <PopoverTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white" title="Typography">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-surface-hover text-muted-foreground hover:text-foreground" title="Typography">
                                 <Settings2 className="h-4 w-4" />
                             </Button>
                             </PopoverTrigger>
@@ -2415,11 +2272,11 @@ export default function ResumeBuilder() {
                           variant="outline" 
                           size="sm" 
                           onClick={tidySummary}
-                          className="h-8 rounded-full text-[10px] font-bold gap-1.5 bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 hover:border-emerald-500/60 shadow-sm transition-all cursor-pointer"
+                          className="gap-1.5"
                           title="Fix spacing, capitals and punctuation"
                         >
                             <Sparkles className="h-3 w-3" />
-                            TIDY UP
+                            Tidy up
                         </Button>
                      </div>
                    </div>
@@ -2428,20 +2285,16 @@ export default function ResumeBuilder() {
                      value={resumeData.summary} 
                      onChange={e => setResumeData({ ...resumeData, summary: e.target.value })} 
                      placeholder="A brief overview of your professional background..." 
-                     className="min-h-[120px] rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
+                     className="min-h-[120px] min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf resize-none" 
                      spellCheck={spellCheckEnabled} 
                      name="resume-summary"
                    />
                 </div>
 
                 {/* EXPERIENCE */}
-                <div id="section-experience" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                  <div className="flex items-center justify-between mb-6 border-b border-white/[0.06] pb-4">
+                <div id="section-experience" className={only("experience")}>
+                  <div className="flex items-center justify-between mb-6">
                      <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <FileText className="h-4 w-4" />
-                        </div>
-                        <span className="font-display text-sm font-bold text-zinc-400 shrink-0">3.</span>
                         <Input
                           value={resumeData.settings?.customSectionTitles?.experience ?? "Work Experience"}
                           onChange={e => {
@@ -2457,14 +2310,14 @@ export default function ResumeBuilder() {
                               }
                             }));
                           }}
-                          className="h-8 font-display text-base font-bold bg-transparent border-transparent hover:border-white/10 focus:border-emerald-500 focus:bg-[#161922] px-2 max-w-[240px] rounded-lg transition-colors text-zinc-100"
+                          className="-ml-2 h-11 max-w-[320px] rounded-[8px] border-transparent bg-transparent px-2 font-display text-2xl font-bold tracking-tight hover:border-input focus:border-leaf md:text-2xl"
                           title="Click to rename section heading"
                         />
                      </div>
                      <div className="flex gap-2 shrink-0">
                         <Popover>
                             <PopoverTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white" title="Typography">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-surface-hover text-muted-foreground hover:text-foreground" title="Typography">
                                 <Settings2 className="h-4 w-4" />
                             </Button>
                             </PopoverTrigger>
@@ -2472,9 +2325,9 @@ export default function ResumeBuilder() {
                                 <SectionStyleControls value={resumeData.settings?.sections || {}} onChange={sections => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, sections } }))} baseSize={resumeData.settings?.fontSize || 11} sectionKey="experience" hideHeader />
                             </PopoverContent>
                         </Popover>
-                        <Button variant="outline" size="sm" onClick={addExp} className="h-8 rounded-full gap-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/50 shadow-sm transition-all">
+                        <Button variant="outline" size="sm" onClick={addExp} className="gap-1.5">
                             <Plus className="h-3 w-3" />
-                            <span className="text-[10px] font-bold">ADD ROLE</span>
+                            Add role
                         </Button>
                      </div>
                    </div>
@@ -2487,18 +2340,18 @@ export default function ResumeBuilder() {
                                <div
                                  ref={prov.innerRef}
                                  {...prov.draggableProps}
-                                 className={`group p-5 rounded-2xl border border-white/[0.08] bg-[#161922]/70 hover:border-white/20 relative transition-all ${
-                                   snap.isDragging ? "shadow-2xl ring-2 ring-emerald-500 bg-[#161922] z-50 scale-[1.02]" : ""
+                                 className={`group relative border-t border-border bg-card pt-5 ${
+                                   snap.isDragging ? "shadow-2xl ring-2 ring-primary bg-surface z-50 scale-[1.02]" : ""
                                  }`}
                                >
-                                 <div className="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-2">
+                                 <div className="flex items-center justify-between mb-3">
                                    <div
                                      {...prov.dragHandleProps}
-                                     className="flex items-center gap-1.5 text-zinc-400 hover:text-white cursor-grab active:cursor-grabbing text-xs font-semibold"
+                                     className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing text-xs font-semibold"
                                      title="Drag to reorder role"
                                    >
                                      <GripVertical className="h-4 w-4" />
-                                     <span>Role #{i + 1}</span>
+                                     <span>Role {i + 1}</span>
                                    </div>
                                    <Button 
                                      variant="ghost" 
@@ -2511,134 +2364,41 @@ export default function ResumeBuilder() {
                                  </div>
                                  <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Company</Label>
-                                     <Input aria-label="Company" value={exp.company} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], company: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Company" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">Company</Label>
+                                     <Input aria-label="Company" value={exp.company} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], company: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Company" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Role</Label>
-                                     <Input aria-label="Role" value={exp.role} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], role: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Role" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">Job title</Label>
+                                     <Input aria-label="Role" value={exp.role} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], role: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Role" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                  </div>
                                  <div className="grid sm:grid-cols-3 gap-4 mb-4">
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
-                                     <Input aria-label="Location" value={exp.location} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Remote / City" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">Location</Label>
+                                     <Input aria-label="Location" value={exp.location} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Remote / City" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                    <div className="space-y-1.5">
-                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Start Date</Label>
-                                      <Input aria-label="Start Date" value={exp.start} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Jan 2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Label className="text-sm font-medium">From</Label>
+                                      <Input aria-label="Start Date" value={exp.start} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Jan 2022" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                     </div>
                                     <div className="space-y-1.5">
-                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">End Date</Label>
-                                      <Input aria-label="End Date" value={exp.end} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Present" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Label className="text-sm font-medium">To</Label>
+                                      <Input aria-label="End Date" value={exp.end} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Present" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                     </div>
                                   </div>
                                   <div className="space-y-2">
-                                    <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                                      <div className="flex items-center gap-1.5">
-                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-300 ml-1">
-                                          Impact Bullets
-                                        </Label>
-                                        <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono">
-                                          What you did + the result
-                                        </span>
-                                      </div>
-                                      <Button 
-                                        type="button" 
-                                        size="sm" 
-                                        onClick={() => tidyEntry("experience", i)}
-                                        className="h-7 px-2.5 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-lg shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer transition-all"
-                                        title="Start with the verb and fix spacing. Adds no new claims."
-                                      >
-                                        <Sparkles className="h-3.5 w-3.5" />
-                                        <span>Tidy wording</span>
-                                      </Button>
-                                    </div>
-                                    <Textarea 
-                                      aria-label="Role bullets, one per line"
-                                      value={exp.bullets.join('\n')} 
-                                      onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], bullets: e.target.value.split('\n') }; setResumeData({ ...resumeData, experience: n }); }} 
-                                      placeholder="• Spearheaded migration of auth service, cutting latency by 45%&#10;• Engineered automated CI/CD pipeline saving 15+ hours weekly" 
-                                      className="min-h-[110px] rounded-xl border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-600 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
-                                      spellCheck={spellCheckEnabled} 
+                                    <BulletLines
+                                      label="Role"
+                                      bullets={exp.bullets}
+                                      onChange={(bullets) => setResumeData(prev => ({ ...prev, experience: (prev.experience ?? []).map((x, j) => (j === i ? { ...x, bullets } : x)) }))}
+                                      placeholder="Built a stock tracker used by 40 store managers"
+                                      spellCheck={spellCheckEnabled}
+                                      testId={`exp-bullet-tools-${i}`}
+                                      onImprove={(bulletIndex, text) => {
+                                        setInlineWritingTarget({ section: "experience", expIndex: i, bulletIndex, label: `${exp.role || "Experience"}, ${exp.company || "Company"}, line ${bulletIndex + 1}`, originalText: text });
+                                        setShowAssistantDrawer(true);
+                                      }}
                                     />
-                                    <div className="flex flex-wrap items-center gap-1.5 pt-1" data-testid={`exp-bullet-tools-${i}`}>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-6 px-2 text-[10.5px] text-emerald-400 hover:text-emerald-300"
-                                        disabled={!exp.bullets[0]?.trim()}
-                                        onClick={() => {
-                                          setInlineWritingTarget({
-                                            section: "experience",
-                                            expIndex: i,
-                                            bulletIndex: 0,
-                                            label: `${exp.role || "Experience"} @ ${exp.company || "Company"} · Bullet 1`,
-                                            originalText: exp.bullets[0] || "",
-                                          });
-                                          setShowAssistantDrawer(true);
-                                        }}
-                                        title="Improve bullet with Evidence-Verified AI Assistant"
-                                      >
-                                        <Wand2 className="h-3 w-3 mr-1" /> Improve Bullet with AI
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-6 px-2 text-[10.5px] text-zinc-400 hover:text-white"
-                                        disabled={exp.bullets.length < 2}
-                                        onClick={() => {
-                                          const n = [...resumeData.experience];
-                                          const b = [...n[i].bullets];
-                                          const last = b.pop()!;
-                                          b.unshift(last);
-                                          n[i] = { ...n[i], bullets: b };
-                                          setResumeData({ ...resumeData, experience: n });
-                                        }}
-                                        title="Rotate / reorder bullets"
-                                      >
-                                        <ArrowUp className="h-3 w-3 mr-1" /> Reorder Bullets
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-6 px-2 text-[10.5px] text-zinc-400 hover:text-white"
-                                        disabled={exp.bullets.length === 0 || !exp.bullets[0]?.includes(";")}
-                                        onClick={() => {
-                                          const n = [...resumeData.experience];
-                                          const first = n[i].bullets[0] || "";
-                                          const parts = first.split(";").map((s) => s.trim()).filter(Boolean);
-                                          if (parts.length > 1) {
-                                            n[i] = { ...n[i], bullets: [...parts, ...n[i].bullets.slice(1)] };
-                                            setResumeData({ ...resumeData, experience: n });
-                                          }
-                                        }}
-                                        title="Split semicolon-separated first bullet"
-                                      >
-                                        Split Bullet
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-6 px-2 text-[10.5px] text-zinc-400 hover:text-white"
-                                        disabled={exp.bullets.length < 2}
-                                        onClick={() => {
-                                          const n = [...resumeData.experience];
-                                          if (n[i].bullets.length >= 2) {
-                                            const merged = `${n[i].bullets[0]}; ${n[i].bullets[1]}`;
-                                            n[i] = { ...n[i], bullets: [merged, ...n[i].bullets.slice(2)] };
-                                            setResumeData({ ...resumeData, experience: n });
-                                          }
-                                        }}
-                                        title="Merge first two bullets"
-                                      >
-                                        Merge Bullets
-                                      </Button>
-                                    </div>
                                   </div>
                                </div>
                              )}
@@ -2646,7 +2406,7 @@ export default function ResumeBuilder() {
                          ))}
                          {provided.placeholder}
                          {resumeData.experience.length === 0 && (
-                           <div className="text-center py-10 border-2 border-dashed border-white/10 rounded-2xl text-zinc-500 italic">No experience added.</div>
+                           <div className="text-center rounded-[8px] border border-dashed border-input py-10 text-muted-foreground">No experience added.</div>
                          )}
                        </div>
                      )}
@@ -2654,13 +2414,9 @@ export default function ResumeBuilder() {
                  </div>
 
                 {/* LEADERSHIP EXPERIENCE */}
-                <div id="section-leadership" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                   <div className="flex items-center justify-between mb-6 border-b border-white/[0.06] pb-4">
+                <div id="section-leadership" className={only("leadership")}>
+                   <div className="flex items-center justify-between mb-6">
                      <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <Award className="h-4 w-4" />
-                        </div>
-                        <span className="font-display text-sm font-bold text-zinc-400 shrink-0">4.</span>
                         <Input
                           value={resumeData.settings?.customSectionTitles?.leadership ?? "Leadership Experience"}
                           onChange={e => {
@@ -2676,14 +2432,14 @@ export default function ResumeBuilder() {
                               }
                             }));
                           }}
-                          className="h-8 font-display text-base font-bold bg-transparent border-transparent hover:border-white/10 focus:border-emerald-500 focus:bg-[#161922] px-2 max-w-[260px] rounded-lg transition-colors text-zinc-100"
+                          className="h-8 font-display text-base font-bold bg-transparent border-transparent hover:border-border-strong focus:border-primary focus:bg-surface px-2 max-w-[260px] rounded-lg transition-colors text-foreground"
                           title="Click to rename section heading"
                         />
                      </div>
                      <div className="flex gap-2 shrink-0">
                         <Popover>
                             <PopoverTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white" title="Typography">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-surface-hover text-muted-foreground hover:text-foreground" title="Typography">
                                 <Settings2 className="h-4 w-4" />
                             </Button>
                             </PopoverTrigger>
@@ -2691,9 +2447,9 @@ export default function ResumeBuilder() {
                                 <SectionStyleControls value={resumeData.settings?.sections || {}} onChange={sections => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, sections } }))} baseSize={resumeData.settings?.fontSize || 11} sectionKey="leadership" hideHeader />
                             </PopoverContent>
                         </Popover>
-                        <Button variant="outline" size="sm" onClick={addLeadership} className="h-8 rounded-full gap-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/50 shadow-sm transition-all">
+                        <Button variant="outline" size="sm" onClick={addLeadership} className="gap-1.5">
                             <Plus className="h-3 w-3" />
-                            <span className="text-[10px] font-bold">ADD ROLE</span>
+                            Add role
                         </Button>
                      </div>
                    </div>
@@ -2706,18 +2462,18 @@ export default function ResumeBuilder() {
                                <div
                                  ref={prov.innerRef}
                                  {...prov.draggableProps}
-                                 className={`group p-5 rounded-2xl border border-white/[0.08] bg-[#161922]/70 hover:border-white/20 relative transition-all ${
-                                   snap.isDragging ? "shadow-2xl ring-2 ring-emerald-500 bg-[#161922] z-50 scale-[1.02]" : ""
+                                 className={`group relative border-t border-border bg-card pt-5 ${
+                                   snap.isDragging ? "shadow-2xl ring-2 ring-primary bg-surface z-50 scale-[1.02]" : ""
                                  }`}
                                >
-                                 <div className="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-2">
+                                 <div className="flex items-center justify-between mb-3">
                                    <div
                                      {...prov.dragHandleProps}
-                                     className="flex items-center gap-1.5 text-zinc-400 hover:text-white cursor-grab active:cursor-grabbing text-xs font-semibold"
+                                     className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing text-xs font-semibold"
                                      title="Drag to reorder leadership role"
                                    >
                                      <GripVertical className="h-4 w-4" />
-                                     <span>Leadership Role #{i + 1}</span>
+                                     <span>Role {i + 1}</span>
                                    </div>
                                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10" onClick={() => setResumeData(prev => ({ ...prev, leadership: (prev.leadership || []).filter((_, j) => i !== j) }))}>
                                      <Trash2 className="h-3.5 w-3.5" />
@@ -2725,56 +2481,35 @@ export default function ResumeBuilder() {
                                  </div>
                                  <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Organization</Label>
-                                     <Input aria-label="Organization" value={lead.organization} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], organization: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Organization" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">Organization</Label>
+                                     <Input aria-label="Organization" value={lead.organization} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], organization: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Organization" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Role</Label>
-                                     <Input aria-label="Role" value={lead.role} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], role: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Role" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">Job title</Label>
+                                     <Input aria-label="Role" value={lead.role} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], role: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Role" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                  </div>
                                  <div className="grid sm:grid-cols-3 gap-4 mb-4">
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
-                                     <Input aria-label="Location" value={lead.location || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="City" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">Location</Label>
+                                     <Input aria-label="Location" value={lead.location || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="City" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Start Date</Label>
-                                     <Input aria-label="Start Date" value={lead.start || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="2021" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">From</Label>
+                                     <Input aria-label="Start Date" value={lead.start || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="2021" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                    <div className="space-y-1.5">
-                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">End Date</Label>
-                                     <Input aria-label="End Date" value={lead.end || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Label className="text-sm font-medium">To</Label>
+                                     <Input aria-label="End Date" value={lead.end || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="2022" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                    </div>
                                  </div>
                                  <div className="space-y-2">
-                                    <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                                      <div className="flex items-center gap-1.5">
-                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-300 ml-1">
-                                          Leadership Bullets
-                                        </Label>
-                                        <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono">
-                                          What you did + the result
-                                        </span>
-                                      </div>
-                                      <Button 
-                                        type="button" 
-                                        size="sm" 
-                                        onClick={() => tidyEntry("leadership", i)}
-                                        className="h-7 px-2.5 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-lg shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer transition-all"
-                                        title="Start with the verb and fix spacing. Adds no new claims."
-                                      >
-                                        <Sparkles className="h-3.5 w-3.5" />
-                                        <span>Tidy wording</span>
-                                      </Button>
-                                    </div>
-                                    <Textarea 
-                                      aria-label="Leadership bullets, one per line"
-                                      value={(lead.bullets || []).join('\n')} 
-                                      onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], bullets: e.target.value.split('\n') }; setResumeData({ ...resumeData, leadership: n }); }} 
-                                      placeholder="• Mentored team of 6 engineers and drove agile sprint rituals&#10;• Orchestrated cross-team delivery boosting throughput by 30%" 
-                                      className="min-h-[100px] rounded-xl border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-600 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
-                                      spellCheck={spellCheckEnabled} 
+                                    <BulletLines
+                                      label="Leadership"
+                                      bullets={lead.bullets || []}
+                                      onChange={(bullets) => setResumeData(prev => ({ ...prev, leadership: (prev.leadership ?? []).map((x, j) => (j === i ? { ...x, bullets } : x)) }))}
+                                      placeholder="Ran weekly meetings for a team of 12 volunteers"
+                                      spellCheck={spellCheckEnabled}
                                     />
                                   </div>
                                </div>
@@ -2783,7 +2518,7 @@ export default function ResumeBuilder() {
                          ))}
                          {provided.placeholder}
                          {(!resumeData.leadership || resumeData.leadership.length === 0) && (
-                           <div className="text-center py-10 border-2 border-dashed border-white/10 rounded-2xl text-zinc-500 italic">No leadership added.</div>
+                           <div className="text-center rounded-[8px] border border-dashed border-input py-10 text-muted-foreground">No leadership added.</div>
                          )}
                        </div>
                      )}
@@ -2791,13 +2526,9 @@ export default function ResumeBuilder() {
                 </div>
 
                 {/* EDUCATION */}
-                <div id="section-education" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                  <div className="flex items-center justify-between mb-6 border-b border-white/[0.06] pb-4">
+                <div id="section-education" className={only("education")}>
+                  <div className="flex items-center justify-between mb-6">
                      <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <ArrowDown className="h-4 w-4" />
-                        </div>
-                        <span className="font-display text-sm font-bold text-zinc-400 shrink-0">5.</span>
                         <Input
                           value={resumeData.settings?.customSectionTitles?.education ?? "Education"}
                           onChange={e => {
@@ -2813,14 +2544,14 @@ export default function ResumeBuilder() {
                               }
                             }));
                           }}
-                          className="h-8 font-display text-base font-bold bg-transparent border-transparent hover:border-white/10 focus:border-emerald-500 focus:bg-[#161922] px-2 max-w-[240px] rounded-lg transition-colors text-zinc-100"
+                          className="-ml-2 h-11 max-w-[320px] rounded-[8px] border-transparent bg-transparent px-2 font-display text-2xl font-bold tracking-tight hover:border-input focus:border-leaf md:text-2xl"
                           title="Click to rename section heading"
                         />
                      </div>
                      <div className="flex gap-2 shrink-0">
                          <Popover>
                              <PopoverTrigger asChild>
-                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white" title="Typography">
+                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-surface-hover text-muted-foreground hover:text-foreground" title="Typography">
                                  <Settings2 className="h-4 w-4" />
                              </Button>
                              </PopoverTrigger>
@@ -2828,9 +2559,9 @@ export default function ResumeBuilder() {
                                  <SectionStyleControls value={resumeData.settings?.sections || {}} onChange={sections => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, sections } }))} baseSize={resumeData.settings?.fontSize || 11} sectionKey="education" hideHeader />
                              </PopoverContent>
                          </Popover>
-                         <Button variant="outline" size="sm" onClick={addEdu} className="h-8 rounded-full gap-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/50 shadow-sm transition-all">
+                         <Button variant="outline" size="sm" onClick={addEdu} className="gap-1.5">
                              <Plus className="h-3 w-3" />
-                             <span className="text-[10px] font-bold">ADD SCHOOL</span>
+                             Add school
                          </Button>
                       </div>
                     </div>
@@ -2843,24 +2574,24 @@ export default function ResumeBuilder() {
                                  <div
                                    ref={prov.innerRef}
                                    {...prov.draggableProps}
-                                   className={`group p-5 rounded-2xl border border-white/[0.08] bg-[#161922]/70 hover:border-white/20 relative transition-all ${
-                                     snap.isDragging ? "shadow-2xl ring-2 ring-emerald-500 bg-[#161922] z-50 scale-[1.02]" : ""
+                                   className={`group relative border-t border-border bg-card pt-5 ${
+                                     snap.isDragging ? "shadow-2xl ring-2 ring-primary bg-surface z-50 scale-[1.02]" : ""
                                    }`}
                                  >
-                                   <div className="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-2">
+                                   <div className="flex items-center justify-between mb-3">
                                      <div
                                        {...prov.dragHandleProps}
-                                       className="flex items-center gap-1.5 text-zinc-400 hover:text-white cursor-grab active:cursor-grabbing text-xs font-semibold"
+                                       className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing text-xs font-semibold"
                                        title="Drag to reorder school"
                                      >
                                        <GripVertical className="h-4 w-4" />
                                        <span>Education #{i + 1}</span>
                                      </div>
                                       <div className="flex items-center gap-1 mr-8">
-                                        <Button type="button" variant="ghost" size="icon" aria-label={`Move education ${i + 1} up`} disabled={i === 0} className="h-7 w-7 rounded-full text-zinc-400 hover:text-white" onClick={() => { const n = [...resumeData.education]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setResumeData({ ...resumeData, education: n }); }}>
+                                        <Button type="button" variant="ghost" size="icon" aria-label={`Move education ${i + 1} up`} disabled={i === 0} className="h-7 w-7 rounded-full text-muted-foreground hover:text-foreground" onClick={() => { const n = [...resumeData.education]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setResumeData({ ...resumeData, education: n }); }}>
                                           <ArrowUp className="h-3.5 w-3.5" />
                                         </Button>
-                                        <Button type="button" variant="ghost" size="icon" aria-label={`Move education ${i + 1} down`} disabled={i === resumeData.education.length - 1} className="h-7 w-7 rounded-full text-zinc-400 hover:text-white" onClick={() => { const n = [...resumeData.education]; [n[i], n[i + 1]] = [n[i + 1], n[i]]; setResumeData({ ...resumeData, education: n }); }}>
+                                        <Button type="button" variant="ghost" size="icon" aria-label={`Move education ${i + 1} down`} disabled={i === resumeData.education.length - 1} className="h-7 w-7 rounded-full text-muted-foreground hover:text-foreground" onClick={() => { const n = [...resumeData.education]; [n[i], n[i + 1]] = [n[i + 1], n[i]]; setResumeData({ ...resumeData, education: n }); }}>
                                           <ArrowDown className="h-3.5 w-3.5" />
                                         </Button>
                                         <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10" onClick={() => setResumeData(prev => ({ ...prev, education: prev.education.filter((_, j) => i !== j) }))}>
@@ -2870,50 +2601,50 @@ export default function ResumeBuilder() {
                                    </div>
                                    <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">School</Label>
-                                       <Input aria-label="School" value={edu.school} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], school: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="University Name" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">School</Label>
+                                       <Input aria-label="School" value={edu.school} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], school: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="University Name" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Degree</Label>
-                                       <Input aria-label="Degree" value={edu.degree} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], degree: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="B.S. in Computer Science" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">Degree</Label>
+                                       <Input aria-label="Degree" value={edu.degree} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], degree: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="B.S. in Computer Science" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                    </div>
                                    <div className="grid sm:grid-cols-3 gap-4 mb-4">
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
-                                       <Input aria-label="Location" value={edu.location} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="City, State" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">Location</Label>
+                                       <Input aria-label="Location" value={edu.location} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="City, State" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Start Date</Label>
-                                       <Input aria-label="Start Date" value={edu.start} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="2018" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">From</Label>
+                                       <Input aria-label="Start Date" value={edu.start} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="2018" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">End Date</Label>
-                                       <Input aria-label="End Date" value={edu.end} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">To</Label>
+                                       <Input aria-label="End Date" value={edu.end} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="2022" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                    </div>
                                    <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Details / CGPA / % / Honors</Label>
-                                       <Input aria-label="Details / CGPA / % / Honors" value={edu.details} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], details: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="8.9 CGPA, 94.2%, Dean's List..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">Details / CGPA / % / Honors</Label>
+                                       <Input aria-label="Details / CGPA / % / Honors" value={edu.details} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], details: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="8.9 CGPA, 94.2%, Dean's List..." className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Specialization / Stream</Label>
-                                       <Input aria-label="Specialization / Stream" value={(edu as any).specialization || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).specialization = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="Finance, Computer Science..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">Specialization / Stream</Label>
+                                       <Input aria-label="Specialization / Stream" value={(edu as any).specialization || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).specialization = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="Finance, Computer Science..." className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                    </div>
                                    <div className="grid sm:grid-cols-2 gap-4">
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">University / Board</Label>
-                                       <Input aria-label="University / Board" value={(edu as any).university || (edu as any).board || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).university = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="CBSE, Mumbai University..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Label className="text-sm font-medium">University / Board</Label>
+                                       <Input aria-label="University / Board" value={(edu as any).university || (edu as any).board || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).university = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="CBSE, Mumbai University..." className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                      </div>
                                      <div className="space-y-1.5">
-                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Completion Status</Label>
+                                       <Label className="text-sm font-medium">Completion Status</Label>
                                        <select
                                          aria-label={`Completion status for education ${i + 1}`}
                                          value={(edu as any).status || "completed"}
                                          onChange={e => { const n = [...resumeData.education]; (n[i] as any).status = e.target.value; setResumeData({ ...resumeData, education: n }); }}
-                                         className="w-full h-9 rounded-lg border border-white/10 bg-[#0d0f14] text-zinc-100 px-3 text-sm focus:ring-1 focus:ring-emerald-500"
+                                         className="w-full h-9 rounded-lg border border-border bg-card text-foreground px-3 text-sm focus:ring-1 focus:ring-primary"
                                        >
                                          <option value="completed">Completed</option>
                                          <option value="pursuing">Pursuing / Expected</option>
@@ -2927,7 +2658,7 @@ export default function ResumeBuilder() {
                            ))}
                            {provided.placeholder}
                            {resumeData.education.length === 0 && (
-                             <div className="text-center py-10 border-2 border-dashed border-white/10 rounded-2xl text-zinc-500 italic">No education added.</div>
+                             <div className="text-center rounded-[8px] border border-dashed border-input py-10 text-muted-foreground">No education added.</div>
                            )}
                          </div>
                        )}
@@ -2935,13 +2666,9 @@ export default function ResumeBuilder() {
                 </div>
 
                 {/* PROJECTS */}
-                <div id="section-projects" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                  <div className="flex items-center justify-between mb-6 border-b border-white/[0.06] pb-4">
+                <div id="section-projects" className={only("projects")}>
+                  <div className="flex items-center justify-between mb-6">
                      <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <Link2 className="h-4 w-4" />
-                        </div>
-                        <span className="font-display text-sm font-bold text-zinc-400 shrink-0">6.</span>
                         <Input
                           value={resumeData.settings?.customSectionTitles?.projects ?? "Projects"}
                           onChange={e => {
@@ -2957,14 +2684,14 @@ export default function ResumeBuilder() {
                               }
                             }));
                           }}
-                          className="h-8 font-display text-base font-bold bg-transparent border-transparent hover:border-white/10 focus:border-emerald-500 focus:bg-[#161922] px-2 max-w-[240px] rounded-lg transition-colors text-zinc-100"
+                          className="-ml-2 h-11 max-w-[320px] rounded-[8px] border-transparent bg-transparent px-2 font-display text-2xl font-bold tracking-tight hover:border-input focus:border-leaf md:text-2xl"
                           title="Click to rename section heading"
                         />
                      </div>
                      <div className="flex gap-2 shrink-0">
                         <Popover>
                             <PopoverTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white" title="Typography">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-surface-hover text-muted-foreground hover:text-foreground" title="Typography">
                                 <Settings2 className="h-4 w-4" />
                             </Button>
                             </PopoverTrigger>
@@ -2972,9 +2699,9 @@ export default function ResumeBuilder() {
                                 <SectionStyleControls value={resumeData.settings?.sections || {}} onChange={sections => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, sections } }))} baseSize={resumeData.settings?.fontSize || 11} sectionKey="projects" hideHeader />
                             </PopoverContent>
                         </Popover>
-                        <Button variant="outline" size="sm" onClick={addProj} className="h-8 rounded-full gap-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/50 shadow-sm transition-all">
+                        <Button variant="outline" size="sm" onClick={addProj} className="gap-1.5">
                             <Plus className="h-3 w-3" />
-                            <span className="text-[10px] font-bold">ADD PROJECT</span>
+                            Add project
                         </Button>
                      </div>
                    </div>
@@ -2987,18 +2714,18 @@ export default function ResumeBuilder() {
                                 <div
                                   ref={prov.innerRef}
                                   {...prov.draggableProps}
-                                  className={`group p-5 rounded-2xl border border-white/[0.08] bg-[#161922]/70 hover:border-white/20 relative transition-all ${
-                                    snap.isDragging ? "shadow-2xl ring-2 ring-emerald-500 bg-[#161922] z-50 scale-[1.02]" : ""
+                                  className={`group relative border-t border-border bg-card pt-5 ${
+                                    snap.isDragging ? "shadow-2xl ring-2 ring-primary bg-surface z-50 scale-[1.02]" : ""
                                   }`}
                                 >
-                                  <div className="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-2">
+                                  <div className="flex items-center justify-between mb-3">
                                     <div
                                       {...prov.dragHandleProps}
-                                      className="flex items-center gap-1.5 text-zinc-400 hover:text-white cursor-grab active:cursor-grabbing text-xs font-semibold"
+                                      className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing text-xs font-semibold"
                                       title="Drag to reorder project"
                                     >
                                       <GripVertical className="h-4 w-4" />
-                                      <span>Project #{i + 1}</span>
+                                      <span>Project {i + 1}</span>
                                     </div>
                                     <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10" onClick={() => setResumeData(prev => ({ ...prev, projects: prev.projects.filter((_, j) => i !== j) }))}>
                                       <Trash2 className="h-3.5 w-3.5" />
@@ -3006,42 +2733,21 @@ export default function ResumeBuilder() {
                                   </div>
                                   <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                     <div className="space-y-1.5">
-                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Project Name</Label>
-                                      <Input aria-label="Project Name" value={proj.name} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], name: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="Project Alpha" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Label className="text-sm font-medium">Project Name</Label>
+                                      <Input aria-label="Project Name" value={proj.name} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], name: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="Project Alpha" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                     </div>
                                     <div className="space-y-1.5">
-                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Technologies</Label>
-                                      <Input aria-label="Technologies" value={proj.tech} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], tech: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="React, Node.js, AWS" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Label className="text-sm font-medium">Technologies</Label>
+                                      <Input aria-label="Technologies" value={proj.tech} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], tech: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="React, Node.js, AWS" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                     </div>
                                   </div>
                                   <div className="space-y-2">
-                                    <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                                      <div className="flex items-center gap-1.5">
-                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-300 ml-1">
-                                          Project Highlights & Impact
-                                        </Label>
-                                        <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono">
-                                          What you did + the result
-                                        </span>
-                                      </div>
-                                      <Button 
-                                        type="button" 
-                                        size="sm" 
-                                        onClick={() => tidyEntry("projects", i)}
-                                        className="h-7 px-2.5 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-lg shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer transition-all"
-                                        title="Start with the verb and fix spacing. Adds no new claims."
-                                      >
-                                        <Sparkles className="h-3.5 w-3.5" />
-                                        <span>Tidy wording</span>
-                                      </Button>
-                                    </div>
-                                    <Textarea 
-                                      aria-label="Project bullets, one per line"
-                                      value={proj.bullets.join('\n')} 
-                                      onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], bullets: e.target.value.split('\n') }; setResumeData({ ...resumeData, projects: n }); }} 
-                                      placeholder="• Architected microservices cluster handling 10k+ req/sec with 99.9% uptime&#10;• Built real-time analytics dashboard with WebSockets" 
-                                      className="min-h-[90px] rounded-xl border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-600 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
-                                      spellCheck={spellCheckEnabled} 
+                                    <BulletLines
+                                      label="Project"
+                                      bullets={proj.bullets}
+                                      onChange={(bullets) => setResumeData(prev => ({ ...prev, projects: (prev.projects ?? []).map((x, j) => (j === i ? { ...x, bullets } : x)) }))}
+                                      placeholder="Built a model that sorts support tickets by topic"
+                                      spellCheck={spellCheckEnabled}
                                     />
                                   </div>
                                 </div>
@@ -3050,7 +2756,7 @@ export default function ResumeBuilder() {
                           ))}
                           {provided.placeholder}
                           {resumeData.projects.length === 0 && (
-                            <div className="text-center py-10 border-2 border-dashed border-white/10 rounded-2xl text-zinc-500 italic">No projects added.</div>
+                            <div className="text-center rounded-[8px] border border-dashed border-input py-10 text-muted-foreground">No projects added.</div>
                           )}
                         </div>
                       )}
@@ -3058,15 +2764,11 @@ export default function ResumeBuilder() {
                 </div>
 
                 {/* SKILLS & GENERATE */}
-                <div id="section-skills" className="bg-[#11141b]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-xl transition-all hover:border-emerald-500/30">
-                  <div className="flex items-center justify-between mb-6 border-b border-white/[0.06] pb-4">
+                <div id="section-skills" className={only("skills", "certs", "custom", "polish")}>
+                  <div className={`mb-6 flex items-center justify-between ${only("skills")}`}>
                      <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <Wand className="h-4 w-4" />
-                        </div>
-                        <span className="font-display text-sm font-bold text-zinc-400 shrink-0">7.</span>
                         <Input
-                          value={resumeData.settings?.customSectionTitles?.skills ?? "Skills & Optimization"}
+                          value={resumeData.settings?.customSectionTitles?.skills ?? "Skills"}
                           onChange={e => {
                             const val = e.target.value;
                             setResumeData(prev => ({
@@ -3080,14 +2782,14 @@ export default function ResumeBuilder() {
                               }
                             }));
                           }}
-                          className="h-8 font-display text-base font-bold bg-transparent border-transparent hover:border-white/10 focus:border-emerald-500 focus:bg-[#161922] px-2 max-w-[240px] rounded-lg transition-colors text-zinc-100"
+                          className="-ml-2 h-11 max-w-[320px] rounded-[8px] border-transparent bg-transparent px-2 font-display text-2xl font-bold tracking-tight hover:border-input focus:border-leaf md:text-2xl"
                           title="Click to rename section heading"
                         />
                      </div>
                      <div className="flex gap-2 shrink-0">
                         <Popover>
                             <PopoverTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white" title="Typography">
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-surface-hover text-muted-foreground hover:text-foreground" title="Typography">
                                     <Settings2 className="h-4 w-4" />
                                 </Button>
                             </PopoverTrigger>
@@ -3095,26 +2797,26 @@ export default function ResumeBuilder() {
                                 <SectionStyleControls value={resumeData.settings?.sections || {}} onChange={sections => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, sections } }))} baseSize={resumeData.settings?.fontSize || 11} sectionKey="skills" hideHeader />
                             </PopoverContent>
                         </Popover>
-                        <Button type="button" variant="outline" size="sm" onClick={() => setShowTargetJdDrawer(true)} title="Compare your skills with a job description" className="h-8 rounded-full text-[10px] font-bold gap-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/50 shadow-sm transition-all">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setShowTargetJdDrawer(true)} title="Compare your skills with a job description" className="gap-1.5">
                             <Target className="h-3 w-3" />
-                            MATCH TO A JOB
+                            Match to a job
                         </Button>
                      </div>
                    </div>
-                   <div className="space-y-6">
+                   <div>
 
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Skills (One category per line, e.g., Languages: Java, Python)</Label>
+                      <div className={`space-y-2 ${only("skills")}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Label className="text-sm font-medium">Skills (One category per line, e.g., Languages: Java, Python)</Label>
                           {/* Quick Skills Layout Switcher */}
-                          <div className="flex items-center bg-[#161922] p-0.5 rounded-lg border border-white/10 gap-0.5">
+                          <div className="flex items-center bg-surface p-0.5 rounded-lg border border-border gap-0.5">
                             <button
                               type="button"
                               onClick={() => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, skillsLayout: "horizontal" } }))}
-                              className={`px-2 py-0.5 text-[10px] font-semibold rounded transition-all ${
+                              className={`px-2 py-0.5 text-xs font-semibold rounded transition-all ${
                                 (resumeData.settings?.skillsLayout || "horizontal") === "horizontal"
-                                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                                  : "text-zinc-400 hover:text-white"
+                                  ? "bg-primary/20 text-primary border border-primary/40"
+                                  : "text-muted-foreground hover:text-foreground"
                               }`}
                               title="Row / Inline format"
                             >
@@ -3123,10 +2825,10 @@ export default function ResumeBuilder() {
                             <button
                               type="button"
                               onClick={() => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, skillsLayout: "columns" } }))}
-                              className={`px-2 py-0.5 text-[10px] font-semibold rounded transition-all ${
+                              className={`px-2 py-0.5 text-xs font-semibold rounded transition-all ${
                                 resumeData.settings?.skillsLayout === "columns"
-                                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                                  : "text-zinc-400 hover:text-white"
+                                  ? "bg-primary/20 text-primary border border-primary/40"
+                                  : "text-muted-foreground hover:text-foreground"
                               }`}
                               title="2 Columns format"
                             >
@@ -3135,10 +2837,10 @@ export default function ResumeBuilder() {
                             <button
                               type="button"
                               onClick={() => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, skillsLayout: "vertical" } }))}
-                              className={`px-2 py-0.5 text-[10px] font-semibold rounded transition-all ${
+                              className={`px-2 py-0.5 text-xs font-semibold rounded transition-all ${
                                 resumeData.settings?.skillsLayout === "vertical"
-                                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                                  : "text-zinc-400 hover:text-white"
+                                  ? "bg-primary/20 text-primary border border-primary/40"
+                                  : "text-muted-foreground hover:text-foreground"
                               }`}
                               title="Vertical list format"
                             >
@@ -3161,12 +2863,12 @@ export default function ResumeBuilder() {
                             setResumeData(normalizeResumeSkills({ ...resumeData, skills: newSkills }));
                           }} 
                           placeholder="Languages: TypeScript, JavaScript&#10;Frameworks: React, Node.js" 
-                          className="min-h-[120px] rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" 
+                          className="min-h-[120px] min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" 
                         />
-                        <p className="text-[10px] text-zinc-500 ml-1">Tip: Use "Category: skill1, skill2" for grouping. Choose Row, 2 Col, or Vertical above.</p>
+                        <p className="text-xs text-muted-foreground ml-1">Tip: Use "Category: skill1, skill2" for grouping. Choose Row, 2 Col, or Vertical above.</p>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className={`space-y-4 ${only("certs")}`}>
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5">
                               <Input
@@ -3184,13 +2886,13 @@ export default function ResumeBuilder() {
                                     }
                                   }));
                                 }}
-                                className="h-7 text-xs font-bold text-zinc-400 bg-transparent border-transparent hover:border-white/10 focus:border-emerald-500 focus:bg-[#161922] px-1.5 max-w-[200px] rounded transition-colors"
+                                className="-ml-2 h-11 max-w-[320px] rounded-[8px] border-transparent bg-transparent px-2 font-display text-2xl font-bold tracking-tight hover:border-input focus:border-leaf md:text-2xl"
                                 title="Click to rename certifications heading"
                               />
                             </div>
                             <Popover>
                                 <PopoverTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full text-zinc-400 hover:text-white" title="Typography">
+                                    <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full text-muted-foreground hover:text-foreground" title="Typography">
                                         <Settings2 className="h-3 w-3" />
                                     </Button>
                                 </PopoverTrigger>
@@ -3205,22 +2907,17 @@ export default function ResumeBuilder() {
                           value={resumeData.certifications.join('\n')}
                           onText={text => setResumeData(prev => ({ ...prev, certifications: text.split('\n').map(line => line.trim()).filter(Boolean) }))} 
                           placeholder="AWS Certified Developer, PMP..." 
-                          className="min-h-[60px] rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" 
+                          className="min-h-[60px] min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" 
                         />
                       </div>
 
                       {/* Custom Sections (e.g., Disclosure, Declaration, Publications, References, etc.) */}
-                      <div id="section-custom" className="space-y-4 pt-3 border-t border-white/[0.08]">
+                      <div id="section-custom" className={`space-y-4 ${only("custom")}`}>
                         <div className="flex items-center justify-between">
                           <div>
-                            <h4 className="font-display text-base font-bold text-zinc-100 flex items-center gap-2">
-                              <span>Custom Sections & Headings</span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium font-sans">
-                                Flexible
-                              </span>
-                            </h4>
-                            <p className="text-xs text-zinc-400">
-                              Add any section of your own (like Disclosure, Declaration, Publications, References, etc.)
+                            <h2 className="mb-1 font-display text-2xl font-bold">Your own section</h2>
+                            <p className="text-xs text-muted-foreground">
+                              Add anything else: publications, awards, languages, a declaration.
                             </p>
                           </div>
                           <Button
@@ -3231,7 +2928,7 @@ export default function ResumeBuilder() {
                               const newId = `sec_${Date.now()}`;
                               const newSection = {
                                 id: newId,
-                                title: "DISCLOSURE",
+                                title: "DECLARATION",
                                 content: "",
                                 bullets: ["I hereby declare that the information provided above is true to the best of my knowledge."],
                               };
@@ -3246,56 +2943,24 @@ export default function ResumeBuilder() {
                                   sectionOrder: newOrder,
                                 },
                               }));
-                              toast.success("Custom section added! Check the live preview.");
+                              toast.success("Section added");
                             }}
-                            className="rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 text-xs font-bold gap-1.5 cursor-pointer shrink-0"
+                            className="shrink-0 gap-1.5"
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            Add Custom Section
+                            Add section
                           </Button>
                         </div>
 
                         {(!resumeData.customSections || resumeData.customSections.length === 0) ? (
-                          <div className="text-center py-5 border border-dashed border-white/10 rounded-xl bg-white/[0.02] space-y-2">
-                            <p className="text-xs text-zinc-400">No custom sections added yet.</p>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                const newId = `sec_${Date.now()}`;
-                                const newSection = {
-                                  id: newId,
-                                  title: "DISCLOSURE",
-                                  content: "",
-                                  bullets: ["I hereby declare that the information provided above is true to the best of my knowledge."],
-                                };
-                                const updatedCustom = [...(resumeData.customSections || []), newSection];
-                                const currentOrder = getNormalizedSectionOrder(resumeData.settings?.sectionOrder, resumeData);
-                                const newOrder = [...currentOrder, `custom_${newId}`];
-                                setResumeData(prev => ({
-                                  ...prev,
-                                  customSections: updatedCustom,
-                                  settings: {
-                                    ...prev.settings,
-                                    sectionOrder: newOrder,
-                                  },
-                                }));
-                                toast.success("Custom section added!");
-                              }}
-                              className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold gap-1.5 cursor-pointer"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                              + Add Disclosure or Custom Section
-                            </Button>
-                          </div>
+                          <p className="rounded-[8px] border border-dashed border-input py-10 text-center text-muted-foreground">Nothing here yet.</p>
                         ) : (
                           <div className="space-y-4">
                             {resumeData.customSections.map((sec, secIdx) => (
-                              <div key={sec.id || secIdx} className="p-4 rounded-xl border border-white/10 bg-[#161922] space-y-3 relative group">
+                              <div key={sec.id || secIdx} className="p-4 rounded-xl border border-border bg-surface space-y-3 relative group">
                                 <div className="flex items-center justify-between gap-3">
                                   <div className="flex-1">
-                                    <Label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">
+                                    <Label className="text-xs font-bold text-muted-foreground mb-1 block">
                                       Section Heading / Title
                                     </Label>
                                     <Input
@@ -3306,8 +2971,8 @@ export default function ResumeBuilder() {
                                         updated[secIdx] = { ...updated[secIdx], title: val };
                                         setResumeData(prev => ({ ...prev, customSections: updated }));
                                       }}
-                                      placeholder="e.g. DISCLOSURE, DECLARATION, PUBLICATIONS..."
-                                      className="h-8 font-bold text-sm bg-black/30 border-white/10 text-zinc-100 focus:border-emerald-500"
+                                      placeholder="e.g. PUBLICATIONS"
+                                      className="h-8 font-bold text-sm bg-surface-inset border-border text-foreground focus:border-primary"
                                     />
                                   </div>
                                   <Button
@@ -3328,7 +2993,7 @@ export default function ResumeBuilder() {
                                       }));
                                       toast.info("Custom section removed");
                                     }}
-                                    className="h-8 w-8 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg mt-5 cursor-pointer"
+                                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg mt-5 cursor-pointer"
                                     title="Delete this section"
                                   >
                                     <Trash2 className="h-4 w-4" />
@@ -3336,7 +3001,7 @@ export default function ResumeBuilder() {
                                 </div>
 
                                 <div className="space-y-1.5">
-                                  <Label className="text-[10px] uppercase font-bold text-zinc-400">
+                                  <Label className="text-xs font-bold text-muted-foreground">
                                     Section Points / Content (one point per line)
                                   </Label>
                                   <Textarea
@@ -3352,10 +3017,10 @@ export default function ResumeBuilder() {
                                       };
                                       setResumeData(prev => ({ ...prev, customSections: updated }));
                                     }}
-                                    placeholder="Enter disclosure point, declaration statements, publications, or details..."
-                                    className="min-h-[75px] rounded-lg border-white/10 bg-black/30 text-zinc-100 placeholder:text-zinc-500 text-xs focus:ring-1 focus:ring-emerald-500"
+                                    placeholder="One point per line"
+                                    className="min-h-[75px] rounded-lg border-border bg-surface-inset text-foreground placeholder:text-muted-foreground text-xs focus:ring-1 focus:ring-primary"
                                   />
-                                  <p className="text-[10px] text-zinc-500">Points are rendered directly under the section heading in the resume preview and in export.</p>
+                                  <p className="text-xs text-muted-foreground">Points are rendered directly under the section heading in the resume preview and in export.</p>
                                 </div>
                               </div>
                             ))}
@@ -3363,47 +3028,30 @@ export default function ResumeBuilder() {
                         )}
                       </div>
                       
-                      <Separator className="bg-white/[0.06]" />
 
-                      <div className="p-6 rounded-2xl bg-emerald-500/[0.03] border border-emerald-500/20 space-y-6 relative overflow-hidden group/ai shadow-lg">
-                        <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none group-hover/ai:opacity-20 transition-opacity">
-                          <Sparkles className="h-20 w-20 text-emerald-400" />
-                        </div>
-                        
+                      <div id="section-polish" className={`space-y-6 ${only("polish")}`}>
                         <div className="space-y-1.5 relative">
-                          <div className="flex items-center gap-2">
-                            <Sparkles className="h-5 w-5 text-emerald-400" />
-                            <h3 className="font-display font-bold text-emerald-400 tracking-tight text-base">✨ AI RESUME POLISH</h3>
-                          </div>
-                          <p className="text-xs text-zinc-400 ml-7">
+                          <h2 className="font-display text-2xl font-bold">Polish with AI</h2>
+                          <p className="text-muted-foreground">
                             Clearer wording for the lines you already wrote. You choose which changes to keep.
                           </p>
                         </div>
 
                         <div className="space-y-2 relative">
                           <div className="flex items-center gap-2">
-                            <div className="h-6 w-6 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20"><Target className="h-3 w-3 text-emerald-400" /></div>
-                            <Label className="font-bold text-xs uppercase tracking-wider text-zinc-300">Target Job Description</Label>
+                            <Label htmlFor="polish-job" className="text-sm font-medium">The job (optional)</Label>
                           </div>
                           <Textarea 
+                            id="polish-job"
                             value={targetJd} 
                             onChange={e => setTargetJd(e.target.value)} 
-                            placeholder="Optional: paste the job advert, so the summary puts your most relevant experience first..." 
-                            className="min-h-[120px] bg-[#0d0f14] rounded-xl border-white/10 focus:border-emerald-500/50 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500" 
+                            placeholder="Paste the job advert, so your summary puts the most relevant experience first" 
+                            className="min-h-[120px] bg-card rounded-xl border-border focus:border-primary/50 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground" 
                           />
                         </div>
 
-                        <div className="bg-[#0d0f14]/80 rounded-xl p-4 border border-white/[0.06] space-y-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-emerald-400">
-                              <Sparkles className="h-3.5 w-3.5" />
-                              <span className="text-[11px] font-bold uppercase tracking-wider">✨ AI Tailoring & Polish:</span>
-                            </div>
-                            <span className="text-[10px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-full font-medium">
-                              🛡️ Authenticity Protected
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                        <div>
+                          <div className="grid gap-y-2">
                             {[
                               "Keeps job titles, companies and dates exactly as they are",
                               "Never adds numbers, tools, skills or roles",
@@ -3411,8 +3059,8 @@ export default function ResumeBuilder() {
                               "Shows every change before it touches your resume"
                             ].map((text, idx) => (
                               <div key={idx} className="flex items-start gap-2 group/item">
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400/70 mt-0.5 shrink-0 group-hover/item:text-emerald-400 transition-colors" />
-                                <span className="text-[11px] text-zinc-300 leading-snug">✓ {text}</span>
+                                <Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" />
+                                <span className="leading-snug">{text}</span>
                               </div>
                             ))}
                           </div>
@@ -3422,22 +3070,11 @@ export default function ResumeBuilder() {
                           <Button 
                             onClick={generate} 
                             disabled={loading} 
-                            className="w-full h-12 text-base font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20 rounded-xl group overflow-hidden relative cursor-pointer"
+                            className="bg-primary hover:bg-primary/90 w-full h-12 text-base font-bold text-primary-foreground shadow-lg rounded-xl group overflow-hidden relative cursor-pointer"
                           >
                             {loading ? (
-                              <div className="flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2">
-                                <div className="relative">
-                                  <Loader2 className="h-5 w-5 animate-spin" />
-                                  <Sparkles className="absolute -top-1 -right-1 h-2 w-2 text-slate-950 animate-pulse" />
-                                </div>
-                                <span className="text-sm font-bold">✨ AI is polishing your resume...</span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-2 transition-transform group-hover:scale-[1.01]">
-                                <Sparkles className="h-4 w-4 transition-transform group-hover:rotate-12" />
-                                <span>✨ Generate Polished Resume with AI</span>
-                              </div>
-                            )}
+                              <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Working on your wording</>
+                            ) : "Polish my resume"}
                           </Button>
 
                           {loading && (
@@ -3449,10 +3086,10 @@ export default function ResumeBuilder() {
                               ].map((text, idx) => (
                                 <div 
                                   key={idx} 
-                                  className="flex items-center gap-2 text-[10px] text-emerald-400"
+                                  className="flex items-center gap-2 text-xs text-primary"
                                   style={{ animationDelay: `${idx * 150}ms` }}
                                 >
-                                  <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                  <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
                                   <span>{text}</span>
                                 </div>
                               ))}
@@ -3460,12 +3097,12 @@ export default function ResumeBuilder() {
                           )}
 
                            {resumeData && resumeData.name && !loading && resumeData._isPolished && (
-                              <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 animate-in zoom-in-95 space-y-2">
+                              <div className="p-3 bg-primary/10 rounded-xl border border-primary/20 animate-in zoom-in-95 space-y-2">
                                 <div className="flex items-start gap-3">
-                                  <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                                  <CheckCircle2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                   <div>
-                                    <p className="text-xs font-bold text-emerald-400">✓ Wording improved with AI</p>
-                                    <p className="text-[10px] text-zinc-400 mt-0.5">Your facts are unchanged. Give it a last read before you send it.</p>
+                                    <p className="text-xs font-bold text-primary">✓ Wording improved with AI</p>
+                                    <p className="text-xs text-muted-foreground mt-0.5">Your facts are unchanged. Give it a last read before you send it.</p>
                                   </div>
                                 </div>
                                 {pendingDiffBullets.length > 0 && (
@@ -3474,7 +3111,7 @@ export default function ResumeBuilder() {
                                     size="sm"
                                     variant="outline"
                                     onClick={() => setDiffModalOpen(true)}
-                                    className="w-full h-7 text-xs border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-semibold cursor-pointer"
+                                    className="w-full h-7 text-xs border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary font-semibold cursor-pointer"
                                   >
                                     <Eye className="h-3 w-3 mr-1" /> Re-open Diff Review ({pendingDiffBullets.length} bullets)
                                   </Button>
@@ -3485,33 +3122,18 @@ export default function ResumeBuilder() {
                       </div>
                     </div>
                   </div>
+                  {nextStep && <Button type="button" variant="outline" size="lg" onClick={() => goToStep(nextStep.id)} className="mt-8">Next: {nextStep.label}</Button>}
                 </div>
               </div>
 
-                {/* SLIDE TOGGLE ARROW HANDLE ON THE BORDER */}
-                <div className="hidden lg:flex items-center justify-center relative z-30 shrink-0 select-none py-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditorCollapsed(!isEditorCollapsed)}
-                    className={`group relative flex items-center justify-center -ml-3 w-6 h-14 rounded-full bg-background border-2 border-border/80 hover:border-primary/60 text-muted-foreground hover:text-primary shadow-lg transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer ${
-                      isEditorCollapsed ? "ml-1" : ""
-                    }`}
-                    title={isEditorCollapsed ? "Expand Editor (▶)" : "Slide Off Editor (◀)"}
-                    aria-label={isEditorCollapsed ? "Expand Editor" : "Slide Off Editor"}
-                  >
-                    {isEditorCollapsed ? (
-                      <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                    ) : (
-                      <ChevronLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
-                    )}
-                  </button>
-                </div>
-
                 {/* RIGHT COLUMN: INDEPENDENT PREVIEW PANE */}
-                <div className={`hidden lg:flex flex-col h-full overflow-hidden bg-[#11141b]/95 backdrop-blur-xl rounded-3xl border border-white/[0.08] shadow-2xl min-h-0 flex-1 min-w-0 transition-all duration-500 ease-in-out ${isEditorCollapsed ? 'flex-1 w-full' : ''}`}>
+                <div className="relative hidden h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-l border-border bg-background lg:flex">
 
                   {/* Rich Text Toolbar */}
-                  <div className="shrink-0 flex items-center gap-1 p-2 bg-[#161922]/90 backdrop-blur-md border-b border-white/[0.06]">
+                  <div className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border bg-card px-3 py-1.5">
+                    <Button type="button" variant="ghost" size="sm" className="mr-1 h-8 w-8 p-0" onClick={() => setIsEditorCollapsed(!isEditorCollapsed)} title={isEditorCollapsed ? "Show the form" : "Hide the form"} aria-label={isEditorCollapsed ? "Show the form" : "Hide the form"}>
+                      {isEditorCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                    </Button>
                     <Button 
                       variant="ghost" 
                       size="sm" 
@@ -3624,23 +3246,11 @@ export default function ResumeBuilder() {
                     </Button>
 
                     {/* A4 Canonical Zoom Controls & Formatting Panel Toggle */}
-                    <div className="flex items-center gap-1 ml-auto pl-2 border-l border-white/[0.08]">
-                      <Button
-                        type="button"
-                        variant={showFormattingPanel ? "secondary" : "ghost"}
-                        size="sm"
-                        data-testid="toggle-formatting-panel"
-                        onClick={() => setShowFormattingPanel((v) => !v)}
-                        className="h-7 px-2 text-[10.5px] font-medium gap-1 mr-1"
-                        title={showFormattingPanel ? "Hide formatting panel" : "Show formatting panel"}
-                      >
-                        <Settings2 className="h-3 w-3" />
-                        <span>{showFormattingPanel ? "Hide Format" : "Format"}</span>
-                      </Button>
+                    <div className="flex items-center gap-1 ml-auto pl-2 border-l border-border">
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 w-7 p-0 text-zinc-400 hover:text-white"
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
                         onClick={() => {
                           setZoomMode("custom");
                           setCustomZoom((prev) => Math.max(30, Math.round((zoomMode === "fit" ? effectiveScale * 100 : prev) - 5)));
@@ -3652,15 +3262,15 @@ export default function ResumeBuilder() {
                       <button
                         type="button"
                         onClick={() => setZoomMode(zoomMode === "fit" ? "custom" : "fit")}
-                        className="px-2 py-0.5 text-[10.5px] font-mono font-medium rounded-md hover:bg-white/10 transition-colors text-zinc-300 hover:text-white bg-[#161922] border border-white/[0.06]"
-                        title="Click to toggle Fit / Custom Zoom"
+                        className="px-2 py-0.5 text-xs tabular-nums font-medium rounded-md hover:bg-surface-hover transition-colors text-muted-foreground hover:text-foreground bg-surface border border-border"
+                        title="Switch between fitting the page and your own zoom"
                       >
-                        {zoomMode === "fit" ? `Fit (${Math.round(effectiveScale * 100)}%)` : `${Math.round(customZoom)}%`}
+                        {zoomMode === "fit" ? `Fit, ${Math.round(effectiveScale * 100)}%` : `${Math.round(customZoom)}%`}
                       </button>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 w-7 p-0 text-zinc-400 hover:text-white"
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
                         onClick={() => {
                           setZoomMode("custom");
                           setCustomZoom((prev) => Math.min(160, Math.round((zoomMode === "fit" ? effectiveScale * 100 : prev) + 5)));
@@ -3669,94 +3279,19 @@ export default function ResumeBuilder() {
                       >
                         <Plus className="h-3 w-3" />
                       </Button>
-                      <Button
-                        variant={zoomMode === "fit" ? "secondary" : "ghost"}
-                        size="sm"
-                        className={`h-6 px-2 text-[10px] font-bold rounded-md transition-all ${
-                          zoomMode === "fit"
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            : "text-zinc-400 hover:text-white hover:bg-white/5"
-                        }`}
-                        onClick={() => setZoomMode("fit")}
-                        title="Auto-fit to available window width"
-                      >
-                        Fit
-                      </Button>
-                      <Button
-                        variant={zoomMode === "custom" && customZoom === 100 ? "secondary" : "ghost"}
-                        size="sm"
-                        className={`h-6 px-2 text-[10px] font-bold rounded-md transition-all ${
-                          zoomMode === "custom" && customZoom === 100
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            : "text-zinc-400 hover:text-white hover:bg-white/5"
-                        }`}
-                        onClick={() => {
-                          setZoomMode("custom");
-                          setCustomZoom(100);
-                        }}
-                        title="100% Actual A4 Print Scale"
-                      >
-                        100%
-                      </Button>
-                      <Button
-                        variant={zoomMode === "custom" && customZoom === 85 ? "secondary" : "ghost"}
-                        size="sm"
-                        className={`hidden sm:inline-flex h-6 px-2 text-[10px] font-bold rounded-md transition-all ${
-                          zoomMode === "custom" && customZoom === 85
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            : "text-zinc-400 hover:text-white hover:bg-white/5"
-                        }`}
-                        onClick={() => {
-                          setZoomMode("custom");
-                          setCustomZoom(85);
-                        }}
-                        title="85% Comfortable Desktop Scale"
-                      >
-                        85%
-                      </Button>
-                      <Button
-                        variant={zoomMode === "custom" && customZoom === 75 ? "secondary" : "ghost"}
-                        size="sm"
-                        className={`hidden md:inline-flex h-6 px-2 text-[10px] font-bold rounded-md transition-all ${
-                          zoomMode === "custom" && customZoom === 75
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            : "text-zinc-400 hover:text-white hover:bg-white/5"
-                        }`}
-                        onClick={() => {
-                          setZoomMode("custom");
-                          setCustomZoom(75);
-                        }}
-                        title="75% Overview Scale"
-                      >
-                        75%
-                      </Button>
                     </div>
                   </div>
 
                   {/* Independent Scrollable Preview Area with Formatting Sidebar docked on the left of resume */}
-                  <div className="flex-1 overflow-hidden flex min-h-0 p-3 sm:p-4 gap-4 bg-[#090b0e]">
-                    {/* LEFT OF RESUME: DESIGN & FORMATTING PANEL */}
-                    {showFormattingPanel && (
-                      <div className="shrink-0 h-full overflow-y-auto custom-scrollbar" data-testid="formatting-panel-container">
-                        <ResumeDesignFormattingPanel
-                          settings={resumeData?.settings || {}}
-                          onChangeSettings={(newSettings) => setResumeData(prev => ({ ...prev, settings: newSettings }))}
-                          template={template}
-                          onChangeTemplate={setTemplate}
-                          onAutoFitToOnePage={handleAutoFitToOnePage}
-                          isOverflowing={sheetHeight > activePaperDims.heightPx + 25}
-                        />
-                      </div>
-                    )}
-
+                  <div className="flex min-h-0 flex-1 overflow-hidden">
                     {/* RESUME SHEET PREVIEW VIEWPORT (Strict A4/Letter single source of truth with non-clipping center layout) */}
                     <div
                       ref={previewContainerRef}
                       data-testid="preview-scroll-viewport"
-                      className="flex-1 overflow-y-auto overflow-x-auto p-4 custom-scrollbar min-h-0 bg-[#090b0e]/90"
+                      className="min-h-0 flex-1 overflow-auto p-4 custom-scrollbar"
                     >
                       {resumeData ? (
-                        <div className="min-w-full w-fit flex flex-col items-center justify-start pb-12">
+                        <div className="min-w-full w-fit flex flex-col items-center justify-start pb-24 pt-2">
                           <div
                             className="relative shrink-0 transition-all duration-150"
                             style={{
@@ -3766,7 +3301,7 @@ export default function ResumeBuilder() {
                           >
                             <div
                               ref={sheetWrapRef}
-                              className="resume-export-target bg-white shadow-2xl shadow-black/80 ring-1 ring-black/10 transition-transform duration-150 rounded-[2px]"
+                              className="resume-export-target bg-white shadow-elegant transition-transform duration-150 rounded-[2px]"
                               style={{
                                 width: `${activePaperDims.widthPx}px`,
                                 minWidth: `${activePaperDims.widthPx}px`,
@@ -3793,15 +3328,36 @@ export default function ResumeBuilder() {
                         </div>
                       ) : (
                         <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-12 text-center">
-                          <div className="h-20 w-20 rounded-3xl bg-muted/30 flex items-center justify-center mb-6"><Eye className="h-10 w-10 opacity-20" /></div>
+                          <div className="h-20 w-20 rounded-xl bg-muted/30 flex items-center justify-center mb-6"><Eye className="h-10 w-10 opacity-20" /></div>
                           <h4 className="font-bold text-foreground mb-2">Live Preview</h4>
                           <p className="text-xs max-w-[200px]">Fill in your details and click Generate to see your polished resume here.</p>
                         </div>
                       )}
                     </div>
                   </div>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center px-1">
+                    <div role="toolbar" aria-label="Design" className="pointer-events-auto flex items-center gap-0.5 rounded-[10px] bg-[#13211c] p-1.5 text-sm font-semibold text-white shadow-elegant [&>button]:min-h-10 [&>button]:whitespace-nowrap [&>button]:rounded-[6px] [&>button]:px-2 xl:text-[15px] xl:[&>button]:px-4">
+                      <button type="button" onClick={() => setShowTemplateModal(true)} className="hover:bg-white/10">Template</button>
+                      <button type="button" data-testid="toggle-formatting-panel" aria-pressed={showFormattingPanel} onClick={() => openFormat("formatting")} className="hover:bg-white/10">Font</button>
+                      <button type="button" onClick={() => openFormat("formatting", "format-spacing")} className="hover:bg-white/10">Spacing</button>
+                      <button type="button" onClick={() => openFormat("sections")} className="hover:bg-white/10">Order</button>
+                      <button type="button" onClick={() => openFormat("design")} className="hover:bg-white/10">Colour</button>
+                      {sheetHeight <= activePaperDims.heightPx + 25
+                        ? <span className="flex min-h-10 items-center whitespace-nowrap rounded-[6px] bg-mark px-2 text-[#13211c] xl:px-3">Fits 1 page</span>
+                        : <button type="button" onClick={handleAutoFitToOnePage} title="Adjust spacing and font size to fit one page" className="bg-[#ffe9dc] text-[#b23a0b]">{Math.ceil(sheetHeight / activePaperDims.heightPx)} pages, fit to 1</button>}
+                    </div>
+                  </div>
                 </div>
               </div>
+            <div className="z-20 grid shrink-0 grid-cols-[1fr_1fr_1fr_1.5fr] items-center gap-1 border-t border-border bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden">
+              <Button variant="ghost" className="h-12 px-1 text-[15px] text-leaf" aria-current="page" onClick={() => { setShowFormattingPanel(false); setMobileSheetOpen(false); }}>Write</Button>
+              <Button variant="ghost" className="h-12 px-1 text-[15px]" onClick={() => openMobileSheet("format")}>Design</Button>
+              <Button variant="ghost" className="h-12 px-1 text-[15px]" data-testid="mobile-preview-btn" onClick={() => openMobileSheet("preview")}>Preview</Button>
+              <Popover>
+                <PopoverTrigger asChild><Button className="h-12 px-2 text-[15px]" aria-label="Export resume"><Download className="mr-1.5 h-4 w-4" /> Download</Button></PopoverTrigger>
+                {exportMenu}
+              </Popover>
+            </div>
             </div>
         </div>
           )}
@@ -3846,7 +3402,7 @@ export default function ResumeBuilder() {
               <DialogTitle className="text-base font-bold flex items-center gap-2">
                 {TEMPLATES.find(t => t.id === previewTemplateId)?.name}
                 {TEMPLATES.find(t => t.id === previewTemplateId)?.tag && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 font-semibold">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 font-semibold">
                     {TEMPLATES.find(t => t.id === previewTemplateId)?.tag}
                   </span>
                 )}
@@ -3994,7 +3550,7 @@ export default function ResumeBuilder() {
           aria-label="Intelligent Resume Assistant"
           className="fixed inset-y-0 right-0 z-50 w-full sm:w-[410px] shadow-2xl"
         >
-          <Suspense fallback={<div className="h-full bg-[#10131a] p-6 text-xs text-zinc-400">Loading Intelligent Assistant...</div>}>
+          <Suspense fallback={<div className="h-full bg-card p-6 text-xs text-muted-foreground">Loading Intelligent Assistant...</div>}>
             <IntelligentAssistantPanel
               canonicalDoc={canonicalDocRef.current}
               canonicalRevision={canonicalRevision}
@@ -4012,8 +3568,8 @@ export default function ResumeBuilder() {
               }}
               onNavigateSection={(sec) => {
                 setShowAssistantDrawer(false);
-                const el = document.querySelector(`[data-section-tab="${sec}"], #section-${sec}`);
-                if (el instanceof HTMLElement) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                const target = { certifications: "certs", personal: "basics", contact: "basics", header: "basics" }[sec as string] ?? sec;
+                goToStep(STEPS.find((x) => x.id === target)?.id ?? "basics");
               }}
               inlineTarget={inlineWritingTarget}
               onClearInlineTarget={() => setInlineWritingTarget(null)}

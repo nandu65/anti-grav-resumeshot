@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, GraduationCap, ExternalLink, CheckCircle2, AlertTriangle, Sparkles } from "lucide-react";
+import { Loader2, ExternalLink, CheckCircle2, AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -62,11 +62,8 @@ export default function SkillGapTool() {
       <Navbar />
       <div className="container py-10 max-w-5xl">
         <div className="flex items-center gap-3 mb-8">
-          <div className="h-12 w-12 rounded-xl bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
-            <GraduationCap className="h-6 w-6" />
-          </div>
           <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight">Skill Gap Analysis</h1>
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Skill Gap Analysis</h1>
             <p className="text-muted-foreground text-sm mt-1">
               See which skills you already show, which need better evidence, and which are real gaps.
             </p>
@@ -74,13 +71,13 @@ export default function SkillGapTool() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-border bg-gradient-card p-6 shadow-card">
-            <Label className="text-xs">Your resume</Label>
+          <div className="rounded-xl border border-border bg-gradient-card p-6 shadow-card">
+            <Label className="text-sm font-semibold">Your resume</Label>
             <Textarea value={resume} onChange={(e) => setResume(e.target.value)}
-              placeholder="Paste your resume text..." className="mt-1.5 min-h-[240px] font-mono text-xs" />
+              placeholder="Paste your resume text..." className="mt-1.5 min-h-[240px] tabular-nums text-xs" />
           </div>
-          <div className="rounded-2xl border border-border bg-gradient-card p-6 shadow-card">
-            <Label className="text-xs">Target job description</Label>
+          <div className="rounded-xl border border-border bg-gradient-card p-6 shadow-card">
+            <Label className="text-sm font-semibold">Target job description</Label>
             <Textarea value={jd} onChange={(e) => setJd(e.target.value)}
               placeholder="Paste the job description..." className="mt-1.5 min-h-[240px]" />
           </div>
@@ -97,14 +94,14 @@ export default function SkillGapTool() {
           <div className="mt-8 space-y-5" data-testid="v2-skill-gap-results">
             {/* Confirmed & Equivalent Skills (never flagged for redundant training) */}
             {(v2Gaps.confirmedExisting.length > 0 || v2Gaps.equivalentSkills.length > 0 || v2Gaps.contextuallySupported.length > 0) && (
-              <div className="rounded-2xl border border-emerald-500/30 bg-card p-5 space-y-3">
-                <h2 className="font-display font-semibold text-sm flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+              <div className="rounded-xl border border-primary/30 bg-card p-5 space-y-3">
+                <h2 className="font-display font-semibold text-sm flex items-center gap-2 text-primary">
                   <CheckCircle2 className="h-4 w-4" /> Confirmed & Equivalent Competencies (No Training Needed)
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   {[...v2Gaps.confirmedExisting, ...v2Gaps.equivalentSkills, ...v2Gaps.contextuallySupported].map((m) => (
-                    <span key={m.requirementId} className="text-xs px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-foreground">
-                      {m.requirement.originalText} <span className="text-[10px] text-muted-foreground">({m.classification.replace(/_/g, " ")})</span>
+                    <span key={m.requirementId} className="text-xs px-2.5 py-1 rounded-full border border-primary/30 bg-primary/10 text-foreground">
+                      {m.requirement.originalText} <span className="text-xs text-muted-foreground">({m.classification.replace(/_/g, " ")})</span>
                     </span>
                   ))}
                 </div>
@@ -113,8 +110,8 @@ export default function SkillGapTool() {
 
             <div className="grid md:grid-cols-2 gap-4">
               {v2Gaps.unconfirmedMandatory.length > 0 && (
-                <div className="rounded-2xl border border-rose-500/30 bg-card p-5 space-y-2">
-                  <h3 className="font-display font-semibold text-sm text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                <div className="rounded-xl border border-destructive/30 bg-card p-5 space-y-2">
+                  <h3 className="font-display font-semibold text-sm text-destructive flex items-center gap-1.5">
                     <AlertTriangle className="h-4 w-4" /> Unconfirmed Mandatory Qualifications
                   </h3>
                   <ul className="space-y-1.5 text-xs">
@@ -129,8 +126,8 @@ export default function SkillGapTool() {
               )}
 
               {(v2Gaps.partiallySupported.length > 0 || v2Gaps.mentionedWithoutEvidence.length > 0 || v2Gaps.transferable.length > 0) && (
-                <div className="rounded-2xl border border-amber-500/30 bg-card p-5 space-y-2">
-                  <h3 className="font-display font-semibold text-sm text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                <div className="rounded-xl border border-warning/30 bg-card p-5 space-y-2">
+                  <h3 className="font-display font-semibold text-sm text-warning flex items-center gap-1.5">
                     <Sparkles className="h-4 w-4" /> Partially Evidenced / Transferable
                   </h3>
                   <ul className="space-y-1.5 text-xs">
@@ -146,7 +143,7 @@ export default function SkillGapTool() {
             </div>
 
             {v2Gaps.missingEvidence.length > 0 && (
-              <div className="rounded-2xl border border-border bg-card p-5 space-y-2">
+              <div className="rounded-xl border border-border bg-card p-5 space-y-2">
                 <h3 className="font-display font-semibold text-sm text-foreground">
                   Preferred Skill-Development Opportunities ({v2Gaps.missingEvidence.length})
                 </h3>
@@ -169,10 +166,10 @@ export default function SkillGapTool() {
         {aiResources && aiResources.length > 0 && (
           <div className="mt-8 grid md:grid-cols-2 gap-4">
             {aiResources.map((g: any, i: number) => (
-              <div key={i} className="rounded-2xl border border-border bg-card p-5 shadow-card">
+              <div key={i} className="rounded-xl border border-border bg-card p-5 shadow-card">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display font-semibold">{g.skill}</h3>
-                  {g.priority && <span className="text-[10px] uppercase tracking-wider font-semibold text-primary bg-primary/10 rounded-full px-2 py-0.5">{g.priority}</span>}
+                  {g.priority && <span className="text-xs font-semibold text-primary bg-primary/10 rounded-full px-2 py-0.5">{g.priority}</span>}
                 </div>
                 {g.why && <p className="text-xs text-muted-foreground mt-2">{g.why}</p>}
                 {g.resources?.length > 0 && (

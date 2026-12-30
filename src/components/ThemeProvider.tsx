@@ -3,25 +3,26 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-const THEME_STORAGE_KEY = "theme";
+/** New key with the 2026 redesign: the old one held "dark" for everyone, chosen or not. */
+const THEME_STORAGE_KEY = "rs-theme";
 
 export function resolveThemeMode(mode: ThemeMode): ResolvedTheme {
   if (mode === "light" || mode === "dark") return mode;
   if (typeof window !== "undefined" && window.matchMedia) {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
-  return "dark";
+  return "light";
 }
 
 export function getSavedThemeMode(): ThemeMode {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === "light" || saved === "dark" || saved === "system") return saved;
   } catch {
     // Ignore storage errors
   }
-  return "dark";
+  return "light";
 }
 
 export function applyThemeMode(mode: ThemeMode): ResolvedTheme {
@@ -55,8 +56,8 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
-  resolvedTheme: "dark",
+  theme: "light",
+  resolvedTheme: "light",
   setTheme: () => {},
 });
 

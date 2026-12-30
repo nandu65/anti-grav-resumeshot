@@ -19,7 +19,7 @@ export function PlanStatusNotice({ profile }: Props) {
   const until = planName && profile.plan_ends_at
     ? new Date(profile.plan_ends_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
     : null;
-  const support = <a className="underline text-emerald-400" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
+  const support = <a className="underline text-primary" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
 
   if (profile.subscription_status === "cancelled") {
     if (!until) return null;
@@ -58,11 +58,11 @@ export function PlanStatusNotice({ profile }: Props) {
 function Notice({ title, failed = false, children }: { title: string; failed?: boolean; children: React.ReactNode }) {
   const Icon = failed ? AlertTriangle : PauseCircle;
   return (
-    <div className={`mb-6 rounded-xl border p-4 flex items-start gap-3 ${failed ? "border-destructive/40 bg-destructive/10" : "border-amber-500/30 bg-amber-500/10"}`}>
-      <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${failed ? "text-destructive" : "text-amber-400"}`} />
+    <div className={`mb-6 rounded-xl border p-4 flex items-start gap-3 ${failed ? "border-destructive/40 bg-destructive/10" : "border-warning/30 bg-warning/10"}`}>
+      <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${failed ? "text-destructive" : "text-warning"}`} />
       <div className="flex-1 text-sm">
-        <div className={`font-semibold ${failed ? "text-destructive" : "text-amber-300"}`}>{title}</div>
-        <div className="text-zinc-300 mt-1">{children}</div>
+        <div className={`font-semibold ${failed ? "text-destructive" : "text-warning"}`}>{title}</div>
+        <div className="text-muted-foreground mt-1">{children}</div>
       </div>
     </div>
   );

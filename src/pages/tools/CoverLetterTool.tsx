@@ -164,11 +164,8 @@ export default function CoverLetterTool() {
       <Navbar />
       <div className="container py-8 sm:py-10 max-w-6xl space-y-6">
         <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-xl bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
-            <Mail className="h-6 w-6" />
-          </div>
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">
               Cover Letter Studio
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
@@ -177,23 +174,23 @@ export default function CoverLetterTool() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-gradient-card p-5 shadow-card space-y-4">
+        <div className="rounded-xl border border-border bg-gradient-card p-5 shadow-card space-y-4">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <Label htmlFor="cl-company" className="text-xs">Target Company</Label>
+              <Label htmlFor="cl-company" className="text-sm">Target Company</Label>
               <Input id="cl-company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Infosys" className="mt-1" />
             </div>
             <div>
-              <Label htmlFor="cl-role" className="text-xs">Target Role</Label>
+              <Label htmlFor="cl-role" className="text-sm">Target Role</Label>
               <Input id="cl-role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Senior Backend Engineer" className="mt-1" />
             </div>
             <div>
-              <Label htmlFor="cl-mode" className="text-xs">Writing Mode</Label>
+              <Label htmlFor="cl-mode" className="text-sm">Writing Mode</Label>
               <select
                 id="cl-mode"
                 value={writingMode}
                 onChange={(e) => setWritingMode(e.target.value as CoverLetterWritingMode)}
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
+                className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-xs"
               >
                 <option value="professional">Professional</option>
                 <option value="concise">Concise</option>
@@ -207,12 +204,12 @@ export default function CoverLetterTool() {
               </select>
             </div>
             <div>
-              <Label htmlFor="cl-length" className="text-xs">Length &amp; Persona</Label>
+              <Label htmlFor="cl-length" className="text-sm">Length &amp; Persona</Label>
               <div className="mt-1 grid grid-cols-2 gap-1.5">
                 <select
                   value={length}
                   onChange={(e) => setLength(e.target.value as CoverLetterLength)}
-                  className="rounded-md border border-input bg-background px-2 py-2 text-xs"
+                  className="rounded-md border border-input bg-card px-2 py-2 text-xs"
                 >
                   <option value="short">Short</option>
                   <option value="standard">Standard</option>
@@ -221,7 +218,7 @@ export default function CoverLetterTool() {
                 <select
                   value={persona}
                   onChange={(e) => setPersona(e.target.value as CoverLetterCareerPersona)}
-                  className="rounded-md border border-input bg-background px-2 py-2 text-xs"
+                  className="rounded-md border border-input bg-card px-2 py-2 text-xs"
                 >
                   <option value="experienced">Experienced</option>
                   <option value="fresh_graduate">Fresh Grad</option>
@@ -239,16 +236,16 @@ export default function CoverLetterTool() {
 
           <div className="grid lg:grid-cols-2 gap-4">
             <div>
-              <Label className="text-xs">Your Resume *</Label>
+              <Label className="text-sm font-semibold">Your Resume *</Label>
               <Textarea
                 value={resume}
                 onChange={(e) => setResume(e.target.value)}
                 placeholder="Paste your resume text..."
-                className="mt-1 min-h-[200px] font-mono text-xs"
+                className="mt-1 min-h-[200px] tabular-nums text-xs"
               />
             </div>
             <div>
-              <Label className="text-xs">Job Description *</Label>
+              <Label className="text-sm font-semibold">Job Description *</Label>
               <Textarea
                 value={jd}
                 onChange={(e) => setJd(e.target.value)}
@@ -260,11 +257,11 @@ export default function CoverLetterTool() {
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Hiring Manager Name (optional — never invented)</Label>
+              <Label className="text-sm font-semibold">Hiring Manager Name (optional — never invented)</Label>
               <Input value={hiringManager} onChange={(e) => setHiringManager(e.target.value)} placeholder="Leave blank for 'Dear Hiring Manager,'" className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs">Genuine Motivation / Why This Role (optional)</Label>
+              <Label className="text-sm font-semibold">Genuine Motivation / Why This Role (optional)</Label>
               <Input value={motivation} onChange={(e) => setMotivation(e.target.value)} placeholder="Optional verified personal interest..." className="mt-1" />
             </div>
           </div>

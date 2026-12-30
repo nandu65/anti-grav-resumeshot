@@ -17,14 +17,14 @@ import {
 } from "lucide-react";
 
 const KIND_COLORS: Record<string, string> = {
-  signup: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-  login: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
-  login_failed: "bg-red-500/15 text-red-600 dark:text-red-400",
+  signup: "bg-primary/15 text-primary",
+  login: "bg-information/15 text-information",
+  login_failed: "bg-destructive/15 text-destructive",
   scan: "bg-primary/15 text-primary",
-  ai: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
-  payment: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  ai: "bg-information/15 text-information",
+  payment: "bg-warning/15 text-warning",
   pricing: "bg-muted text-foreground",
-  admin: "bg-slate-500/15 text-slate-600 dark:text-slate-300",
+  admin: "bg-muted text-muted-foreground",
 };
 
 export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => void }) {
@@ -127,7 +127,7 @@ export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => voi
                         <TableRow key={u.user_id} className="cursor-pointer hover:bg-muted/40" onClick={() => selectUser(u.user_id)}>
                           <TableCell className="font-medium">
                             <span className="inline-flex items-center gap-2">
-                              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                              <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
                               {u.email ?? u.user_id.slice(0, 8)}
                             </span>
                           </TableCell>
@@ -145,11 +145,11 @@ export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => voi
             {/* FAILED LOGINS */}
             <TabsContent value="failed" className="mt-4 space-y-4">
               {failed.suspicious_ips.length > 0 && (
-                <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
-                  <div className="text-xs font-semibold uppercase text-amber-600 dark:text-amber-400 mb-2">Possible brute-force — IPs with 5+ failed attempts</div>
+                <div className="rounded-lg border border-warning/40 bg-warning/5 p-3">
+                  <div className="text-xs font-semibold text-warning mb-2">Possible brute-force — IPs with 5+ failed attempts</div>
                   <div className="flex flex-wrap gap-2">
                     {failed.suspicious_ips.map((s) => (
-                      <Badge key={s.ip} variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-400">{s.ip} · {s.count} attempts</Badge>
+                      <Badge key={s.ip} variant="outline" className="border-warning/50 text-warning">{s.ip} · {s.count} attempts</Badge>
                     ))}
                   </div>
                 </div>
@@ -164,7 +164,7 @@ export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => voi
                         <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</TableCell>
                         <TableCell className="text-xs">{r.email ?? "—"}</TableCell>
                         <TableCell className="text-xs">{r.ip ?? "—"}</TableCell>
-                        <TableCell className="text-xs text-red-500">{r.error ?? "—"}</TableCell>
+                        <TableCell className="text-xs text-destructive">{r.error ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground truncate max-w-[220px]">{r.user_agent ?? "—"}</TableCell>
                       </TableRow>
                     ))}
@@ -193,9 +193,9 @@ export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => voi
                       <span className="text-muted-foreground whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</span>
                     </div>
                     {r.details && Object.keys(r.details).length > 0 && (
-                      <pre className="mt-1 text-[10px] text-muted-foreground whitespace-pre-wrap break-all">{JSON.stringify(r.details)}</pre>
+                      <pre className="mt-1 text-xs text-muted-foreground whitespace-pre-wrap break-all">{JSON.stringify(r.details)}</pre>
                     )}
-                    {r.ip && <div className="text-[10px] text-muted-foreground mt-0.5">IP: {r.ip}</div>}
+                    {r.ip && <div className="text-xs text-muted-foreground mt-0.5">IP: {r.ip}</div>}
                   </div>
                 ))}
               </div>
@@ -213,26 +213,26 @@ export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => voi
                   <TableBody>
                     {flagged.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-6">No suspicious content.</TableCell></TableRow>}
                     {flagged.map((o) => (
-                      <TableRow key={o.id} className={o.flagged ? "bg-red-500/5" : ""}>
+                      <TableRow key={o.id} className={o.flagged ? "bg-destructive/5" : ""}>
                         <TableCell className="max-w-[180px]">
                           <div className="font-medium truncate">{o.title || o.role || "Untitled"}</div>
-                          {o.company && <div className="text-[10px] text-muted-foreground">{o.company}</div>}
-                          <button className="text-[10px] text-primary hover:underline" onClick={() => selectUser(o.user_id)}>user {o.user_id.slice(0, 8)}…</button>
+                          {o.company && <div className="text-xs text-muted-foreground">{o.company}</div>}
+                          <button className="text-xs text-primary hover:underline" onClick={() => selectUser(o.user_id)}>user {o.user_id.slice(0, 8)}…</button>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1">
-                            {o.flagged && <Badge variant="destructive" className="text-[10px]">flagged</Badge>}
-                            {o.hits.map((h: string) => <Badge key={h} variant="outline" className="text-[10px] border-amber-500/50 text-amber-700 dark:text-amber-400">{h}</Badge>)}
+                            {o.flagged && <Badge variant="destructive" className="text-xs">flagged</Badge>}
+                            {o.hits.map((h: string) => <Badge key={h} variant="outline" className="text-xs border-warning/50 text-warning">{h}</Badge>)}
                           </div>
                         </TableCell>
-                        <TableCell className="max-w-[280px]"><div className="text-[11px] text-muted-foreground line-clamp-3">{o.excerpt}</div></TableCell>
+                        <TableCell className="max-w-[280px]"><div className="text-xs text-muted-foreground line-clamp-3">{o.excerpt}</div></TableCell>
                         <TableCell className="text-xs">{o.ats_score ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(o.created_at).toLocaleDateString()}</TableCell>
                         <TableCell>
                           <div className="flex gap-1">
                             <Button size="icon" variant="ghost" title="View content (logged)" onClick={() => openContent(o.id, o.title)}><Eye className="h-4 w-4" /></Button>
                             <Button size="icon" variant="ghost" title={o.flagged ? "Unflag" : "Flag"} onClick={() => toggleFlag(o.id, !o.flagged)}>
-                              <Flag className={`h-4 w-4 ${o.flagged ? "text-red-500 fill-red-500" : ""}`} />
+                              <Flag className={`h-4 w-4 ${o.flagged ? "text-destructive fill-destructive" : ""}`} />
                             </Button>
                             <Button size="icon" variant="ghost" title="Delete abusive content" onClick={() => deleteOpt(o.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                           </div>
@@ -324,10 +324,10 @@ export function UserActivityTimeline({ userId }: { userId: string }) {
               <Badge className={KIND_COLORS[e.kind] ?? "bg-muted"}>{e.kind.replace("_", " ")}</Badge>
               <span className="text-xs">{e.label}</span>
             </div>
-            <span className="text-[10px] text-muted-foreground whitespace-nowrap">{new Date(e.ts).toLocaleString()}</span>
+            <span className="text-xs text-muted-foreground whitespace-nowrap">{new Date(e.ts).toLocaleString()}</span>
           </div>
           {e.meta && Object.keys(e.meta).length > 0 && (
-            <pre className="text-[10px] text-muted-foreground ml-1 mt-0.5 whitespace-pre-wrap break-all">{JSON.stringify(e.meta)}</pre>
+            <pre className="text-xs text-muted-foreground ml-1 mt-0.5 whitespace-pre-wrap break-all">{JSON.stringify(e.meta)}</pre>
           )}
         </div>
       ))}
@@ -337,13 +337,13 @@ export function UserActivityTimeline({ userId }: { userId: string }) {
 
 function MiniKpi({ label, value, icon, tone, live }: { label: string; value: number | string; icon: React.ReactNode; tone?: "warn"; live?: boolean }) {
   return (
-    <Card className={tone === "warn" ? "border-amber-500/40" : ""}>
+    <Card className={tone === "warn" ? "border-warning/40" : ""}>
       <CardHeader className="flex flex-row items-center justify-between pb-1">
-        <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-          {live && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />}
+        <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+          {live && <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />}
           {label}
         </CardTitle>
-        <span className={tone === "warn" ? "text-amber-500" : "text-muted-foreground"}>{icon}</span>
+        <span className={tone === "warn" ? "text-warning" : "text-muted-foreground"}>{icon}</span>
       </CardHeader>
       <CardContent><div className="text-2xl font-display font-bold">{value}</div></CardContent>
     </Card>

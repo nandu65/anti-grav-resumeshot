@@ -9,8 +9,8 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("theme");
-          var mode = saved === "light" || saved === "dark" || saved === "system" ? saved : "dark";
+          var saved = localStorage.getItem("rs-theme");
+          var mode = saved === "light" || saved === "dark" || saved === "system" ? saved : "light";
           var resolved =
             mode === "system"
               ? window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -33,7 +33,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;700&display=swap"
     />
 
     

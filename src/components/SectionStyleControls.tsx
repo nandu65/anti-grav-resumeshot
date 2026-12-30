@@ -22,7 +22,7 @@ export function SectionStyleControls({
     : RESUME_SECTIONS;
 
   return (
-    <div className={`${hideHeader ? "" : "bg-card border-2 border-border rounded-2xl p-6 shadow-card"}`}>
+    <div className={`${hideHeader ? "" : "bg-card border-2 border-border rounded-xl p-6 shadow-card"}`}>
       {!hideHeader && (
         <div className="flex items-center justify-between mb-5 border-b pb-4">
           <div className="flex items-center gap-2">
@@ -80,7 +80,7 @@ export function SectionStyleControls({
                     onClick={() => set(key, { italic: s.italic ? undefined : true })}
                   >I</Button>
                 </div>
-                <Button variant="ghost" size="sm" className="h-8 px-2 text-[10px] text-muted-foreground ml-auto"
+                <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground ml-auto"
                   onClick={() => { const n = { ...value }; delete n[key]; onChange(n); }}>
                   Reset
                 </Button>

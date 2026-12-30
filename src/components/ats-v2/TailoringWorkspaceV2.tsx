@@ -187,25 +187,25 @@ export function TailoringWorkspaceV2({
               <h3 className="text-sm font-semibold text-foreground">
                 Optimization Plan — {session.optimizationPlan.targetJobTitle} ({session.optimizationPlan.targetIndustry})
               </h3>
-              <span className="text-[11px] font-mono text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 Facts preserved: {session.factSnapshot.facts.length} · Mode: {session.mode}
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div className="rounded-lg border border-border p-3 space-y-1">
-                <div className="font-semibold text-emerald-600 dark:text-emerald-400">Strong Verified Competencies</div>
+                <div className="font-semibold text-primary">Strong Verified Competencies</div>
                 <p className="text-muted-foreground">
                   {session.optimizationPlan.strongExistingCompetencies.join(", ") || "None identified"}
                 </p>
               </div>
               <div className="rounded-lg border border-border p-3 space-y-1">
-                <div className="font-semibold text-amber-600 dark:text-amber-400">Underrepresented / Transferable</div>
+                <div className="font-semibold text-warning">Underrepresented / Transferable</div>
                 <p className="text-muted-foreground">
                   {[...session.optimizationPlan.underrepresentedExperience, ...session.optimizationPlan.transferableCompetencies].join(", ") || "None"}
                 </p>
               </div>
               <div className="rounded-lg border border-border p-3 space-y-1">
-                <div className="font-semibold text-rose-600 dark:text-rose-400">Cannot Resolve by Rewriting</div>
+                <div className="font-semibold text-destructive">Cannot Resolve by Rewriting</div>
                 <p className="text-muted-foreground">
                   {session.optimizationPlan.missingQualifications.join(", ") || "No missing qualifications"}
                 </p>
@@ -217,7 +217,7 @@ export function TailoringWorkspaceV2({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="outline" onClick={handleAcceptAllVerified}>
-                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-emerald-500" />
+                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-primary" />
                 Accept All Verified Wording-Only
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={handleUndo} disabled={undoStack.length === 0} aria-label="Undo">
@@ -260,7 +260,7 @@ export function TailoringWorkspaceV2({
           </div>
 
           {savedNotice && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+            <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs text-primary">
               Saved as a new tailored version. Original resume and baseline scores remain intact.
             </div>
           )}
@@ -270,7 +270,7 @@ export function TailoringWorkspaceV2({
             <div className="rounded-xl border border-primary/30 bg-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs" data-testid="tailoring-reanalysis-results">
               <div>
                 <div className="text-muted-foreground">Job Compatibility</div>
-                <div className="text-xl font-bold font-mono">
+                <div className="text-xl font-bold tabular-nums">
                   {reanalysis.beforeAnalysis.scores.jobCompatibility?.score ?? "—"} →{" "}
                   {reanalysis.afterAnalysis.scores.jobCompatibility?.score ?? "—"}
                   {reanalysis.deltas.jobCompatibility !== null && (
@@ -282,13 +282,13 @@ export function TailoringWorkspaceV2({
               </div>
               <div>
                 <div className="text-muted-foreground">ATS Readiness</div>
-                <div className="text-xl font-bold font-mono">
+                <div className="text-xl font-bold tabular-nums">
                   {reanalysis.beforeAnalysis.scores.atsReadiness.score} → {reanalysis.afterAnalysis.scores.atsReadiness.score}
                 </div>
               </div>
               <div>
                 <div className="text-muted-foreground">Recruiter Quality</div>
-                <div className="text-xl font-bold font-mono">
+                <div className="text-xl font-bold tabular-nums">
                   {reanalysis.beforeAnalysis.scores.recruiterQuality?.score ?? "—"} →{" "}
                   {reanalysis.afterAnalysis.scores.recruiterQuality?.score ?? "—"}
                 </div>
@@ -308,19 +308,19 @@ export function TailoringWorkspaceV2({
                 <div key={s.suggestionId} className="rounded-xl border border-border bg-card p-4 space-y-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-muted font-mono uppercase text-[10px]">{s.section}</span>
+                      <span className="px-2 py-0.5 rounded bg-muted tabular-nums text-xs">{s.section}</span>
                       {s.factualValidationStatus === "verified_wording" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                           <CheckCircle2 className="h-3 w-3" /> Stylistic / Verified Wording
                         </span>
                       )}
                       {s.factualValidationStatus === "requires_confirmation" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-warning/10 text-warning border border-warning/20">
                           <HelpCircle className="h-3 w-3" /> Factual Confirmation Required
                         </span>
                       )}
                       {isBlocked && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-destructive/10 text-destructive border border-destructive/20">
                           <AlertOctagon className="h-3 w-3" /> Blocked (Unsupported Fact)
                         </span>
                       )}
@@ -374,11 +374,11 @@ export function TailoringWorkspaceV2({
                   {/* Readable Side-by-Side Comparison */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="rounded-lg border border-border bg-muted/30 p-3">
-                      <div className="text-[10px] font-semibold uppercase text-muted-foreground mb-1">Original</div>
+                      <div className="text-xs font-semibold text-muted-foreground mb-1">Original</div>
                       <p className="text-foreground/90">{s.originalText}</p>
                     </div>
                     <div className="rounded-lg border border-border bg-background p-3">
-                      <div className="text-[10px] font-semibold uppercase text-muted-foreground mb-1">Proposed</div>
+                      <div className="text-xs font-semibold text-muted-foreground mb-1">Proposed</div>
                       {editingId === s.suggestionId ? (
                         <div className="space-y-2">
                           <textarea
@@ -417,7 +417,7 @@ export function TailoringWorkspaceV2({
                   </div>
 
                   {s.requiresUserConfirmation && s.confirmationQuestions.length > 0 && !isBlocked && (
-                    <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 space-y-2">
+                    <div className="rounded-lg border border-warning/20 bg-warning/5 p-3 space-y-2">
                       <div className="font-medium text-foreground">Optional Confirmation (never invent metrics):</div>
                       <p className="text-muted-foreground">{s.confirmationQuestions[0]}</p>
                       <div className="flex flex-wrap gap-2">
@@ -454,7 +454,7 @@ export function TailoringWorkspaceV2({
           {/* Working-Copy Preview */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-2">
             <div className="text-xs font-semibold text-foreground">Working-Copy Preview (Original Unmodified)</div>
-            <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono max-h-64 overflow-y-auto bg-muted/30 p-3 rounded-lg">
+            <pre className="text-xs text-muted-foreground whitespace-pre-wrap tabular-nums max-h-64 overflow-y-auto bg-muted/30 p-3 rounded-lg">
               {workingCopyPreview}
             </pre>
           </div>

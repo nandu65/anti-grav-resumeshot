@@ -4,123 +4,102 @@
 
 @layer base {
   :root {
-    --background: 150 14% 98%;
-    --foreground: 201 36% 12%;
-
+    --background: 150 14% 94%;
+    --foreground: 159 27% 10%;
     --surface: 0 0% 100%;
     --surface-elevated: 0 0% 100%;
-    --surface-inset: 155 16% 96%;
-    --surface-hover: 156 18% 94%;
-    --surface-selected: 160 45% 94%;
-
+    --surface-inset: 150 14% 96%;
+    --surface-hover: 150 14% 92%;
+    --surface-selected: 152 24% 90%;
     --card: 0 0% 100%;
-    --card-foreground: 201 36% 12%;
-
+    --card-foreground: 159 27% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 201 36% 12%;
-
-    --primary: 168 88% 26%;
+    --popover-foreground: 159 27% 10%;
+    --primary: 163 64% 14%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 164 76% 38%;
-
-    --secondary: 156 16% 94%;
-    --secondary-foreground: 201 36% 12%;
-
-    --muted: 155 16% 95%;
-    --muted-foreground: 215 18% 42%;
-
-    --accent: 160 45% 94%;
-    --accent-foreground: 168 88% 20%;
-
-    --destructive: 0 74% 46%;
+    --primary-glow: 158 64% 29%;
+    --secondary: 150 14% 92%;
+    --secondary-foreground: 159 27% 10%;
+    --muted: 150 12% 91%;
+    --muted-foreground: 155 9% 36%;
+    --accent: 150 20% 91%;
+    --accent-foreground: 163 64% 14%;
+    --forest: 163 64% 14%;
+    --mark: 50 100% 65%;
+    --mark-foreground: 159 27% 10%;
+    --mark-soft: 50 100% 92%;
+    --destructive: 0 74% 42%;
     --destructive-foreground: 0 0% 100%;
-
-    --success: 160 86% 25%;
-    --warning: 30 92% 32%;
-    --information: 204 86% 37%;
-    --disabled: 215 14% 82%;
-
-    --border: 154 14% 89%;
-    --border-strong: 156 14% 78%;
-    --input: 154 14% 89%;
-    --ring: 168 88% 26%;
-    --overlay: 201 36% 12%;
-
+    --success: 158 64% 29%;
+    --warning: 17 88% 38%;
+    --warning-foreground: 0 0% 100%;
+    --information: 204 80% 32%;
+    --disabled: 150 8% 80%;
+    --border: 146 11% 86%;
+    --border-strong: 150 10% 70%;
+    --input: 150 9% 72%;
+    --ring: 158 64% 29%;
+    --overlay: 163 40% 8%;
     --radius: 0.75rem;
-
-    --gradient-hero: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(160 55% 88% / 0.45), transparent),
-                    linear-gradient(180deg, hsl(150 14% 98%), hsl(0 0% 100%));
-    --gradient-primary: linear-gradient(135deg, hsl(168 88% 26%), hsl(164 76% 32%));
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(155 16% 98%));
-    --gradient-mesh: radial-gradient(at 20% 0%, hsl(160 55% 92% / 0.35) 0px, transparent 50%),
-                    radial-gradient(at 80% 50%, hsl(170 45% 93% / 0.3) 0px, transparent 50%);
-
-    --shadow-sm: 0 1px 2px hsl(201 36% 12% / 0.04);
-    --shadow-md: 0 4px 16px -4px hsl(201 36% 12% / 0.08);
-    --shadow-lg: 0 20px 44px -20px hsl(201 36% 12% / 0.14);
-    --shadow-glow: 0 12px 32px -12px hsl(168 88% 26% / 0.25);
-    --shadow-card: 0 1px 2px hsl(201 36% 12% / 0.04), 0 6px 20px -8px hsl(201 36% 12% / 0.06);
-
+    --gradient-hero: hsl(150 14% 94%);
+    --gradient-primary: hsl(163 64% 14%);
+    --gradient-card: hsl(0 0% 100%);
+    --gradient-mesh: none;
+    --shadow-sm: 0 1px 2px hsl(163 40% 10% / 0.05);
+    --shadow-md: 0 6px 18px -8px hsl(163 40% 10% / 0.16);
+    --shadow-lg: 0 20px 44px -20px hsl(163 40% 10% / 0.3);
+    --shadow-glow: none;
+    --shadow-card: none;
     --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dark {
-    --background: 210 31% 6%;
-    --foreground: 210 40% 96%;
-
-    --surface: 208 26% 11%;
-    --surface-elevated: 207 26% 14%;
-    --surface-inset: 210 30% 8%;
-    --surface-hover: 207 24% 17%;
-    --surface-selected: 162 42% 16%;
-
-    --card: 208 26% 11%;
-    --card-foreground: 210 40% 96%;
-
-    --popover: 207 26% 13%;
-    --popover-foreground: 210 40% 96%;
-
-    --primary: 160 64% 52%;
-    --primary-foreground: 210 31% 6%;
-    --primary-glow: 160 72% 60%;
-
-    --secondary: 207 22% 16%;
-    --secondary-foreground: 210 40% 96%;
-
-    --muted: 208 22% 15%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 162 35% 18%;
-    --accent-foreground: 160 64% 75%;
-
-    --destructive: 0 72% 46%;
+    --background: 162 38% 7%;
+    --foreground: 140 20% 95%;
+    --surface: 162 30% 12%;
+    --surface-elevated: 162 28% 15%;
+    --surface-inset: 162 34% 9%;
+    --surface-hover: 162 24% 19%;
+    --surface-selected: 160 32% 20%;
+    --card: 162 30% 11%;
+    --card-foreground: 140 20% 95%;
+    --popover: 162 28% 14%;
+    --popover-foreground: 140 20% 95%;
+    --primary: 150 42% 68%;
+    --primary-foreground: 162 50% 8%;
+    --primary-glow: 150 46% 74%;
+    --secondary: 162 22% 18%;
+    --secondary-foreground: 140 20% 95%;
+    --muted: 162 20% 18%;
+    --muted-foreground: 150 10% 70%;
+    --accent: 162 26% 19%;
+    --accent-foreground: 150 40% 82%;
+    --forest: 163 60% 11%;
+    --mark: 50 100% 65%;
+    --mark-foreground: 159 27% 10%;
+    --mark-soft: 50 40% 16%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
-
-    --success: 160 64% 52%;
-    --warning: 38 92% 58%;
-    --information: 199 89% 60%;
-    --disabled: 210 16% 28%;
-
-    --border: 206 22% 21%;
-    --border-strong: 206 22% 30%;
-    --input: 206 22% 21%;
-    --ring: 160 64% 52%;
-    --overlay: 210 40% 4%;
-
-    --gradient-hero: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(160 64% 22% / 0.35), transparent),
-                    linear-gradient(180deg, hsl(210 31% 7%), hsl(210 31% 6%));
-    --gradient-primary: linear-gradient(135deg, hsl(160 64% 46%), hsl(168 68% 44%));
-    --gradient-card: linear-gradient(180deg, hsl(208 26% 12%), hsl(208 26% 10%));
-    --gradient-mesh: radial-gradient(at 20% 0%, hsl(160 50% 18% / 0.25) 0px, transparent 50%),
-                    radial-gradient(at 80% 50%, hsl(199 50% 20% / 0.2) 0px, transparent 50%);
-
-    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.45);
-    --shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 0.55);
-    --shadow-lg: 0 20px 50px -20px hsl(0 0% 0% / 0.7);
-    --shadow-glow: 0 20px 60px -15px hsl(158 75% 45% / 0.35);
-    --shadow-card: 0 1px 3px hsl(0 0% 0% / 0.3), 0 8px 24px -8px hsl(0 0% 0% / 0.4);
+    --success: 150 46% 62%;
+    --warning: 28 90% 64%;
+    --warning-foreground: 162 50% 8%;
+    --information: 199 80% 68%;
+    --disabled: 162 10% 30%;
+    --border: 162 18% 22%;
+    --border-strong: 162 16% 36%;
+    --input: 162 16% 32%;
+    --ring: 150 42% 68%;
+    --overlay: 162 40% 4%;
+    --gradient-hero: hsl(162 38% 7%);
+    --gradient-primary: hsl(150 42% 68%);
+    --gradient-card: hsl(162 30% 11%);
+    --gradient-mesh: none;
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
+    --shadow-md: 0 6px 18px -8px hsl(0 0% 0% / 0.5);
+    --shadow-lg: 0 20px 44px -20px hsl(0 0% 0% / 0.7);
+    --shadow-glow: none;
+    --shadow-card: none;
   }
-
 
   * {
     @apply border-border;
@@ -128,6 +107,11 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: 'Schibsted Grotesk', 'Inter', system-ui, sans-serif;
+  }
+
+  /* A resume keeps its own fonts, whatever the site around it uses. */
+  :where(.resume-root-container, .resume-export-target, .resume-document-surface, #rs-print-container, #rs-pdf-export-wrapper) {
     font-family: 'Inter', system-ui, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
@@ -135,6 +119,10 @@
   h1, h2, h3, h4 {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     letter-spacing: -0.02em;
+  }
+
+  :is(h1, h2, h3, h4):not(.resume-root-container *) {
+    font-family: 'Schibsted Grotesk', 'Inter', system-ui, sans-serif;
   }
 }
 

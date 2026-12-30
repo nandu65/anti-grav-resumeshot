@@ -62,14 +62,14 @@ export function RecommendationsAndComparePanel({ result }: { result: AtsEngineV2
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                        <span className="tabular-nums text-xs font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                           P{rec.priority}
                         </span>
-                        <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                        <span className="text-xs text-muted-foreground font-semibold">
                           {rec.category.replace(/_/g, " ")}
                         </span>
                         {rec.requiresUserConfirmation && (
-                          <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded bg-warning/15 text-warning">
                             <HelpCircle className="h-3 w-3" /> Confirmation required
                           </span>
                         )}
@@ -123,11 +123,11 @@ export function RecommendationsAndComparePanel({ result }: { result: AtsEngineV2
                     <div key={m.requirementId} className="rounded border border-border/70 p-2.5 text-xs space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-foreground">{m.requirement.originalText}</span>
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded border shrink-0 ${cMeta.badgeClass}`}>
+                        <span className={`text-xs px-1.5 py-0.5 rounded border shrink-0 ${cMeta.badgeClass}`}>
                           {cMeta.label}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">{m.explanation}</p>
+                      <p className="text-xs text-muted-foreground">{m.explanation}</p>
                     </div>
                   );
                 })}

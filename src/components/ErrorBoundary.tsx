@@ -57,8 +57,8 @@ export class ErrorBoundary extends Component<Props, State> {
       const missingFile = isMissingPageFile(this.state.error);
       return (
         <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-          <div className="max-w-md w-full text-center space-y-6 bg-card border border-border p-8 rounded-3xl shadow-xl">
-            <div className="h-16 w-16 mx-auto rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
+          <div className="max-w-md w-full text-center space-y-6 bg-card border border-border p-8 rounded-xl">
+            <div className="h-16 w-16 mx-auto rounded-xl bg-destructive/10 text-destructive flex items-center justify-center">
               <AlertTriangle className="h-8 w-8" />
             </div>
             <div className="space-y-2">
@@ -69,7 +69,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   : "We encountered an unexpected error while loading this page. Your saved resumes are preserved on reload."}
               </p>
               {this.state.error?.message && !missingFile && (
-                <div className="p-3 mt-2 rounded-xl bg-muted/60 text-xs text-muted-foreground font-mono text-left break-words max-h-32 overflow-y-auto">
+                <div className="p-3 mt-2 rounded-xl bg-muted/60 text-xs text-muted-foreground tabular-nums text-left break-words max-h-32 overflow-y-auto">
                   {this.state.error.message}
                 </div>
               )}
@@ -107,7 +107,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 <p className="text-xs text-foreground font-medium">
                   Clear temporary guest/session draft?
                 </p>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   This only removes the active guest draft and session cache in this browser. Signed-in account resumes and other users&apos; stored versions are preserved.
                 </p>
                 <div className="flex items-center justify-end gap-2">

@@ -92,8 +92,8 @@ export function AtsResultsDashboardV2({
 
   if (!result && errorMessage) {
     return (
-      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 space-y-3" data-testid="v2-error-state">
-        <div className="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-300">
+      <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3" data-testid="v2-error-state">
+        <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
           <AlertCircle className="h-4 w-4" />
           <span>Analysis could not be completed ({status.replace(/_/g, " ")})</span>
         </div>
@@ -131,19 +131,19 @@ export function AtsResultsDashboardV2({
       <header className="rounded-xl border border-border bg-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+            <span className="text-xs tabular-nums font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
               ATS Engine v{result.engineVersion}
             </span>
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
+            <span className="text-xs font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
               {isGeneral ? "General Audit Mode" : "JD-Targeted Mode"}
             </span>
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted/60 text-muted-foreground border border-border">
+            <span className="text-xs font-medium px-2 py-0.5 rounded bg-muted/60 text-muted-foreground border border-border">
               {executionSource === "server_authoritative" ? "Server-Authoritative" : "Local Preview"}
             </span>
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+            <span className="text-xs font-medium px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
               {result.aiIntelligence?.mode === "hybrid_ai_enriched" ? "Hybrid AI-Enriched" : "Deterministic Core"}
             </span>
-            <span className="text-[11px] font-mono text-muted-foreground" title={result.confidenceBasis || "Uncalibrated heuristic estimate"}>
+            <span className="text-xs tabular-nums text-muted-foreground" title={result.confidenceBasis || "Uncalibrated heuristic estimate"}>
               Est. {overallConfPct}% conf. (uncalibrated) · {result.performance.totalDurationMs}ms
               {result.performance.cacheHit ? " · Cached" : ""}
             </span>
@@ -156,7 +156,7 @@ export function AtsResultsDashboardV2({
             {result.structuredJd && <span>Domain: {result.structuredJd.industry}</span>}
             <details className="inline-block">
               <summary className="cursor-pointer hover:text-foreground select-none">Technical Details</summary>
-              <span className="ml-2 font-mono text-[11px]">
+              <span className="ml-2 tabular-nums text-xs">
                 ID: {result.analysisId} · Schema v{result.schemaVersion} · Config v{result.scores.atsReadiness.configVersion}
                 {result.evidenceGraphSummary
                   ? ` · Evidence Graph: ${result.evidenceGraphSummary.totalNodes} nodes / ${result.evidenceGraphSummary.totalEdges} edges`

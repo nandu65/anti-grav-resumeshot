@@ -355,13 +355,13 @@ export function ImageCropperModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl bg-[#0f1219] border border-white/10 text-white p-6 shadow-2xl rounded-2xl select-none">
+      <DialogContent className="max-w-2xl bg-card border border-border text-foreground p-6 rounded-xl select-none">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold text-white">
-            <Crop className="h-5 w-5 text-emerald-400" />
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
+            <Crop className="h-5 w-5 text-primary" />
             <span>{title}</span>
           </DialogTitle>
-          <DialogDescription className="text-xs text-zinc-400">
+          <DialogDescription className="text-xs text-muted-foreground">
             Drag inside the box to move, or drag any of the 8 corners/edges to adjust the crop area.
           </DialogDescription>
         </DialogHeader>
@@ -369,7 +369,7 @@ export function ImageCropperModal({
         {/* CROP WORKSPACE STAGE */}
         <div
           ref={stageRef}
-          className="relative w-full h-88 bg-zinc-950 rounded-xl overflow-hidden flex items-center justify-center border border-white/10 shadow-inner"
+          className="relative w-full h-88 bg-zinc-950 rounded-xl overflow-hidden flex items-center justify-center border border-border shadow-inner"
         >
           {/* Target Image */}
           {imageSrc && (
@@ -407,7 +407,7 @@ export function ImageCropperModal({
           {/* Interactive Crop Rectangle */}
           {cropBox.width > 0 && cropBox.height > 0 && (
             <div
-              className="absolute border-2 border-emerald-400 cursor-move z-20"
+              className="absolute border-2 border-primary cursor-move z-20"
               style={{
                 left: `${cropBox.x}px`,
                 top: `${cropBox.y}px`,
@@ -431,37 +431,37 @@ export function ImageCropperModal({
 
               {/* 4 Corner Resize Handles */}
               <div
-                className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-nwse-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-nwse-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "nw")}
               />
               <div
-                className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-nesw-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-nesw-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "ne")}
               />
               <div
-                className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-nesw-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-nesw-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "sw")}
               />
               <div
-                className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-nwse-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-nwse-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "se")}
               />
 
               {/* 4 Middle / Edge Resize Handles */}
               <div
-                className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-ns-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-ns-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "n")}
               />
               <div
-                className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-ns-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-ns-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "s")}
               />
               <div
-                className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-ew-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-ew-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "w")}
               />
               <div
-                className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3.5 h-3.5 bg-white border-2 border-emerald-500 rounded-xs cursor-ew-resize shadow-md hover:scale-125 transition-transform"
+                className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3.5 h-3.5 bg-white border-2 border-primary rounded-xs cursor-ew-resize shadow-md hover:scale-125 transition-transform"
                 onMouseDown={(e) => handleMouseDown(e, "e")}
               />
             </div>
@@ -472,13 +472,13 @@ export function ImageCropperModal({
         <div className="space-y-3.5 pt-2">
           {/* Aspect Ratio Options */}
           <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-            <span className="text-zinc-400 font-medium">Aspect Ratio:</span>
+            <span className="text-muted-foreground font-medium">Aspect Ratio:</span>
             <div className="flex items-center gap-1.5 flex-wrap">
               <Button
                 type="button"
                 size="sm"
                 variant={aspect === null ? "default" : "outline"}
-                className={`h-7 px-2.5 text-xs gap-1 ${aspect === null ? "bg-emerald-500 hover:bg-emerald-600 text-black font-bold" : "border-white/10 text-zinc-300"}`}
+                className={`h-7 px-2.5 text-xs gap-1 ${aspect === null ? "bg-primary hover:bg-primary text-primary-foreground font-bold" : "border-border text-muted-foreground"}`}
                 onClick={() => handleSetAspect(null)}
               >
                 <Maximize2 className="h-3 w-3" />
@@ -488,7 +488,7 @@ export function ImageCropperModal({
                 type="button"
                 size="sm"
                 variant={aspect === 0.78 ? "default" : "outline"}
-                className={`h-7 px-2.5 text-xs gap-1 ${aspect === 0.78 ? "bg-emerald-500 hover:bg-emerald-600 text-black font-bold" : "border-white/10 text-zinc-300"}`}
+                className={`h-7 px-2.5 text-xs gap-1 ${aspect === 0.78 ? "bg-primary hover:bg-primary text-primary-foreground font-bold" : "border-border text-muted-foreground"}`}
                 onClick={() => handleSetAspect(0.78)}
               >
                 <RectangleVertical className="h-3 w-3" />
@@ -498,7 +498,7 @@ export function ImageCropperModal({
                 type="button"
                 size="sm"
                 variant={aspect === 1 ? "default" : "outline"}
-                className={`h-7 px-2.5 text-xs gap-1 ${aspect === 1 ? "bg-emerald-500 hover:bg-emerald-600 text-black font-bold" : "border-white/10 text-zinc-300"}`}
+                className={`h-7 px-2.5 text-xs gap-1 ${aspect === 1 ? "bg-primary hover:bg-primary text-primary-foreground font-bold" : "border-border text-muted-foreground"}`}
                 onClick={() => handleSetAspect(1)}
               >
                 <Square className="h-3 w-3" />
@@ -508,7 +508,7 @@ export function ImageCropperModal({
                 type="button"
                 size="sm"
                 variant={aspect === 1.6 ? "default" : "outline"}
-                className={`h-7 px-2.5 text-xs gap-1 ${aspect === 1.6 ? "bg-emerald-500 hover:bg-emerald-600 text-black font-bold" : "border-white/10 text-zinc-300"}`}
+                className={`h-7 px-2.5 text-xs gap-1 ${aspect === 1.6 ? "bg-primary hover:bg-primary text-primary-foreground font-bold" : "border-border text-muted-foreground"}`}
                 onClick={() => handleSetAspect(1.6)}
               >
                 <RectangleHorizontal className="h-3 w-3" />
@@ -518,23 +518,23 @@ export function ImageCropperModal({
           </div>
 
           {/* Quick Action Tools & Zoom */}
-          <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/10">
+          <div className="flex items-center justify-between gap-3 pt-1 border-t border-border">
             <div className="flex items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 border-white/10 text-zinc-300 hover:text-white gap-1.5 text-xs"
+                className="h-8 border-border text-muted-foreground hover:text-foreground gap-1.5 text-xs"
                 onClick={() => setRotation((prev) => (prev + 90) % 360)}
               >
-                <RotateCw className="h-3.5 w-3.5 text-emerald-400" />
+                <RotateCw className="h-3.5 w-3.5 text-primary" />
                 <span>Rotate 90°</span>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-8 text-zinc-400 hover:text-white gap-1.5 text-xs"
+                className="h-8 text-muted-foreground hover:text-foreground gap-1.5 text-xs"
                 onClick={() => {
                   setRotation(0);
                   setZoom(1);
@@ -548,7 +548,7 @@ export function ImageCropperModal({
             </div>
 
             <div className="flex items-center gap-2 w-48">
-              <ZoomOut className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+              <ZoomOut className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <Slider
                 value={[zoom]}
                 min={0.6}
@@ -557,17 +557,17 @@ export function ImageCropperModal({
                 onValueChange={([v]) => setZoom(v)}
                 className="flex-1"
               />
-              <ZoomIn className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+              <ZoomIn className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             </div>
           </div>
         </div>
 
-        <DialogFooter className="gap-2 pt-3 border-t border-white/10 mt-2">
+        <DialogFooter className="gap-2 pt-3 border-t border-border mt-2">
           <Button
             type="button"
             variant="ghost"
             onClick={onClose}
-            className="text-zinc-400 hover:text-white text-xs h-9"
+            className="text-muted-foreground hover:text-foreground text-xs h-9"
           >
             <X className="h-4 w-4 mr-1.5" />
             Cancel
@@ -575,7 +575,7 @@ export function ImageCropperModal({
           <Button
             type="button"
             onClick={handleApplyCrop}
-            className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold gap-1.5 text-xs h-9 shadow-lg shadow-emerald-500/20 px-4"
+            className="bg-primary hover:bg-primary text-primary-foreground font-bold gap-1.5 text-xs h-9 shadow-lg px-4"
           >
             <Check className="h-4 w-4" />
             Apply & Save Crop

@@ -65,9 +65,9 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
         <div>
           <div className="text-xs text-muted-foreground">Document Parse Status</div>
           <div className="text-xl font-bold text-foreground capitalize mt-0.5 flex items-center gap-2">
-            {diag.status === "ok" && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
-            {diag.status === "degraded" && <AlertTriangle className="h-5 w-5 text-amber-500" />}
-            {diag.status === "unreadable" && <AlertOctagon className="h-5 w-5 text-rose-500" />}
+            {diag.status === "ok" && <CheckCircle2 className="h-5 w-5 text-primary" />}
+            {diag.status === "degraded" && <AlertTriangle className="h-5 w-5 text-warning" />}
+            {diag.status === "unreadable" && <AlertOctagon className="h-5 w-5 text-destructive" />}
             <span>{diag.status}</span>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
@@ -77,8 +77,8 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
 
         <div className="text-right">
           <div className="text-xs text-muted-foreground">Est. Parse Confidence (Uncalibrated)</div>
-          <div className="text-2xl font-bold font-mono text-foreground">{Math.round(diag.parseConfidence * 100)}%</div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-2xl font-bold tabular-nums text-foreground">{Math.round(diag.parseConfidence * 100)}%</div>
+          <div className="text-xs text-muted-foreground">
             Reading order: {diag.readingOrderConfidence !== null ? `${Math.round(diag.readingOrderConfidence * 100)}%` : "Unavailable"}
           </div>
         </div>
@@ -86,7 +86,7 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
 
       {/* OCR Limitation Notice for Image-Only PDFs */}
       {diag.isImageOnlyPdf && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-800 dark:text-rose-200 space-y-1.5">
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive space-y-1.5">
           <div className="font-semibold flex items-center gap-1.5">
             <FileWarning className="h-4 w-4" /> Image-Only / Scanned PDF Detected (OCR Not Enabled)
           </div>
@@ -101,13 +101,13 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
 
       {/* Confirmed Errors */}
       {confirmedErrors.length > 0 && (
-        <div className="rounded-xl border border-rose-500/30 bg-card p-5 space-y-3">
-          <h3 className="text-sm font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+        <div className="rounded-xl border border-destructive/30 bg-card p-5 space-y-3">
+          <h3 className="text-sm font-semibold text-destructive flex items-center gap-1.5">
             <AlertOctagon className="h-4 w-4" /> Confirmed Parsing Errors ({confirmedErrors.length})
           </h3>
           <div className="space-y-2">
             {confirmedErrors.map((err) => (
-              <div key={err.code} className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3 text-xs space-y-1">
+              <div key={err.code} className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs space-y-1">
                 <div className="font-semibold text-foreground">{err.message}</div>
                 <p className="text-muted-foreground">{err.detail}</p>
                 <p className="text-primary font-medium">Fix: {err.remediation}</p>
@@ -119,13 +119,13 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
 
       {/* Compatibility Risks */}
       {risks.length > 0 && (
-        <div className="rounded-xl border border-amber-500/30 bg-card p-5 space-y-3">
-          <h3 className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+        <div className="rounded-xl border border-warning/30 bg-card p-5 space-y-3">
+          <h3 className="text-sm font-semibold text-warning flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4" /> Potential Compatibility Risks ({risks.length})
           </h3>
           <div className="space-y-2">
             {risks.map((r) => (
-              <div key={r.code} className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs space-y-1">
+              <div key={r.code} className="rounded-lg border border-warning/20 bg-warning/5 p-3 text-xs space-y-1">
                 <div className="font-semibold text-foreground">{r.message}</div>
                 <p className="text-muted-foreground">{r.detail}</p>
                 <p className="text-foreground/90">Suggestion: {r.remediation}</p>
@@ -138,13 +138,13 @@ export function DocumentDiagnosticsPanel({ result }: { result: AtsEngineV2Result
       {/* Passed Checks, Informational & Unavailable Checks */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="rounded-xl border border-border bg-card p-5 space-y-2.5">
-          <h3 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+          <h3 className="text-sm font-semibold text-primary flex items-center gap-1.5">
             <CheckCircle2 className="h-4 w-4" /> Passed Checks ({passedChecks.length})
           </h3>
           <ul className="space-y-1.5 text-xs text-foreground/90">
             {passedChecks.map((c, idx) => (
               <li key={idx} className="flex items-start gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                 <span>{c}</span>
               </li>
             ))}

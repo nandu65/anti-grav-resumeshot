@@ -49,8 +49,8 @@ export function AnnouncementBanner() {
     <div className="space-y-1.5">
       {items.map(({ b, r }) => {
         const cls =
-          b.severity === "warn" ? "bg-amber-500/10 border-amber-500/40 text-amber-900 dark:text-amber-200"
-          : b.severity === "success" ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-900 dark:text-emerald-200"
+          b.severity === "warn" ? "bg-warning/10 border-warning/40 text-warning"
+          : b.severity === "success" ? "bg-primary/10 border-primary/40 text-primary"
           : "bg-primary/10 border-primary/40 text-foreground";
         const Icon = b.severity === "warn" ? AlertTriangle : b.severity === "success" ? CheckCircle2 : Megaphone;
         return (

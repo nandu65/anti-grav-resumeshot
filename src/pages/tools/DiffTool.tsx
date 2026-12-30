@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GitCompare } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -27,11 +27,8 @@ export default function DiffTool() {
       <Navbar />
       <div className="container py-10 max-w-5xl">
         <div className="flex items-center gap-3 mb-8">
-          <div className="h-12 w-12 rounded-xl bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
-            <GitCompare className="h-6 w-6" />
-          </div>
           <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight">Before / After Diff</h1>
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Before / After Diff</h1>
             <p className="text-muted-foreground text-sm mt-1">
               Compare two resume versions with word-level highlighting and ATS Engine 2.0 score delta verification.
             </p>
@@ -39,20 +36,20 @@ export default function DiffTool() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-border bg-gradient-card p-6 shadow-card">
-            <Label className="text-xs">Original</Label>
+          <div className="rounded-xl border border-border bg-gradient-card p-6 shadow-card">
+            <Label className="text-sm font-semibold">Original</Label>
             <Textarea value={a} onChange={(e) => setA(e.target.value)}
-              placeholder="Paste the original text..." className="mt-1.5 min-h-[220px] font-mono text-xs" />
+              placeholder="Paste the original text..." className="mt-1.5 min-h-[220px] tabular-nums text-xs" />
           </div>
-          <div className="rounded-2xl border border-border bg-gradient-card p-6 shadow-card">
-            <Label className="text-xs">Tailored / Improved</Label>
+          <div className="rounded-xl border border-border bg-gradient-card p-6 shadow-card">
+            <Label className="text-sm font-semibold">Tailored / Improved</Label>
             <Textarea value={b} onChange={(e) => setB(e.target.value)}
-              placeholder="Paste the improved version..." className="mt-1.5 min-h-[220px] font-mono text-xs" />
+              placeholder="Paste the improved version..." className="mt-1.5 min-h-[220px] tabular-nums text-xs" />
           </div>
         </div>
 
-        <div className="mt-4 rounded-2xl border border-border bg-card p-4">
-          <Label className="text-xs">Optional Target Job Description (for measured V2 score delta)</Label>
+        <div className="mt-4 rounded-xl border border-border bg-card p-4">
+          <Label className="text-sm font-semibold">Optional Target Job Description (for measured V2 score delta)</Label>
           <Textarea
             value={jd}
             onChange={(e) => setJd(e.target.value)}
@@ -69,11 +66,11 @@ export default function DiffTool() {
         </div>
 
         {show && v2Compare && (
-          <div className="mt-6 rounded-2xl border border-border bg-card p-5 space-y-2 text-xs" data-testid="diff-v2-delta">
+          <div className="mt-6 rounded-xl border border-border bg-card p-5 space-y-2 text-xs" data-testid="diff-v2-delta">
             <div className="font-semibold text-sm">
               Measured Engine v{v2Compare.engineVersion} Delta (Config v{v2Compare.scoringConfigVersion})
             </div>
-            <div className="flex flex-wrap gap-4 font-mono">
+            <div className="flex flex-wrap gap-4 tabular-nums">
               {v2Compare.versionA.scores.jobCompatibility && v2Compare.versionB.scores.jobCompatibility && (
                 <span>
                   Job Compatibility: {v2Compare.versionA.scores.jobCompatibility.score} → {v2Compare.versionB.scores.jobCompatibility.score}
@@ -90,7 +87,7 @@ export default function DiffTool() {
         )}
 
         {show && (
-          <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-card">
             <h2 className="font-display font-semibold mb-4">Word-Level Diff</h2>
             <DiffView original={a} improved={b} />
           </div>

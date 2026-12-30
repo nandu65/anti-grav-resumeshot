@@ -223,7 +223,7 @@ export default function Admin() {
           </CardHeader>
           <CardContent>
             {user && (
-              <p role="alert" className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              <p role="alert" className="mb-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
                 You're signed in as <span className="font-medium break-all">{user.email}</span>, but this account isn't an admin. Sign in with an admin account.
               </p>
             )}
@@ -428,7 +428,7 @@ export default function Admin() {
                     <TableRow key={r.plan}>
                       <TableCell><Badge variant={r.plan === "free" || r.plan === "anonymous" ? "secondary" : "default"}>{r.plan}</Badge></TableCell>
                       <TableCell>{r.calls}</TableCell>
-                      <TableCell className={r.plan === "free" && r.cost > (data?.metrics.mrrINR ?? 0) * 0.1 ? "text-amber-500 font-semibold" : ""}>₹{r.cost}</TableCell>
+                      <TableCell className={r.plan === "free" && r.cost > (data?.metrics.mrrINR ?? 0) * 0.1 ? "text-warning font-semibold" : ""}>₹{r.cost}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -465,7 +465,7 @@ export default function Admin() {
                       <TableCell>{r.output.toLocaleString()}</TableCell>
                       <TableCell>₹{r.avgCost}</TableCell>
                       <TableCell className="font-semibold">₹{r.cost}</TableCell>
-                      <TableCell className={r.errors > 0 ? "text-amber-500" : "text-muted-foreground"}>{r.errors}</TableCell>
+                      <TableCell className={r.errors > 0 ? "text-warning" : "text-muted-foreground"}>{r.errors}</TableCell>
                     </TableRow>
                   ))}
                   {(!data?.aiCost?.byFeature || data.aiCost.byFeature.length === 0) && (
@@ -546,8 +546,8 @@ export default function Admin() {
                       <TableCell>₹{r.avgCost.toFixed(4)}</TableCell>
                       <TableCell>₹{r.cost30d.toFixed(4)}</TableCell>
                       <TableCell className="font-semibold">₹{r.cost.toFixed(4)}</TableCell>
-                      <TableCell className={r.exactPct < 100 ? "text-amber-500" : "text-muted-foreground"}>{r.exactPct.toFixed(0)}%</TableCell>
-                      <TableCell className={r.errors > 0 ? "text-amber-500" : "text-muted-foreground"}>{r.errors}</TableCell>
+                      <TableCell className={r.exactPct < 100 ? "text-warning" : "text-muted-foreground"}>{r.exactPct.toFixed(0)}%</TableCell>
+                      <TableCell className={r.errors > 0 ? "text-warning" : "text-muted-foreground"}>{r.errors}</TableCell>
                       <TableCell className="text-muted-foreground whitespace-nowrap">{r.last ? new Date(r.last).toLocaleDateString() : "—"}</TableCell>
                     </TableRow>
                   ))}
@@ -625,7 +625,7 @@ export default function Admin() {
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-0.5 max-w-[140px]">
-                            {(u.tags ?? []).slice(0, 2).map(t => <Badge key={t} variant="secondary" className="text-[10px] px-1.5 py-0">{t}</Badge>)}
+                            {(u.tags ?? []).slice(0, 2).map(t => <Badge key={t} variant="secondary" className="text-xs px-1.5 py-0">{t}</Badge>)}
                           </div>
                         </TableCell>
                         <TableCell>{u.scans_used_month}</TableCell>
@@ -663,10 +663,10 @@ export default function Admin() {
 
 function Kpi({ label, value, icon, tone }: { label: string; value: string | number; icon: React.ReactNode; tone?: "warn" }) {
   return (
-    <Card className={tone === "warn" ? "border-amber-500/40" : ""}>
+    <Card className={tone === "warn" ? "border-warning/40" : ""}>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</CardTitle>
-        <span className={tone === "warn" ? "text-amber-500" : "text-muted-foreground"}>{icon}</span>
+        <CardTitle className="text-xs font-medium text-muted-foreground">{label}</CardTitle>
+        <span className={tone === "warn" ? "text-warning" : "text-muted-foreground"}>{icon}</span>
       </CardHeader>
       <CardContent><div className="text-2xl font-display font-bold">{value}</div></CardContent>
     </Card>

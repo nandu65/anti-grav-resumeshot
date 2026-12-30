@@ -67,40 +67,35 @@ export function TemplatePreferencesWizard({
         <DialogDescription className="sr-only">Choose your preferred template style, color, photo, and layout options</DialogDescription>
         <div className="relative p-8">
           {/* Progress dots */}
-          <div className="flex items-center justify-center gap-2 mb-6">
+          <div className="mb-6 flex items-center gap-2">
             {Array.from({ length: total }).map((_, i) => (
               <div key={i} className={`h-2 rounded-full transition-all ${i === step ? "w-8 bg-primary" : "w-2 bg-muted"}`} />
             ))}
           </div>
 
-          {step > 0 && (
-            <button onClick={back} className="absolute top-6 left-6 p-1 rounded hover:bg-accent" aria-label="Back">
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-          )}
-
+          
           {/* STEP 0: STYLE */}
           {step === 0 && (
             <div className="animate-fade-in">
-              <h2 className="font-display text-2xl font-bold text-center">Pick a style</h2>
-              <p className="text-sm text-muted-foreground text-center mt-1">We'll recommend templates that match your vibe.</p>
+              <h2 className="font-display text-2xl font-bold">Pick a style</h2>
+              <p className="mt-1 text-muted-foreground">We'll put templates like this first.</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
                 {STYLES.map(s => {
                   const sel = prefs.style === s.id;
                   return (
                     <button key={s.id} type="button" onClick={() => setPrefs({ ...prefs, style: s.id })}
-                      className={`rounded-xl border-2 p-4 text-left transition-all hover:-translate-y-0.5 ${sel ? "border-primary bg-primary/5 shadow-glow" : "border-border hover:border-primary/50"}`}>
+                      className={`rounded-lg border-2 p-4 text-left transition-all ${sel ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
                       <div className="font-display font-semibold text-sm flex items-center gap-1.5">
                         {s.label} {sel && <Check className="h-3.5 w-3.5 text-primary" />}
                       </div>
-                      <div className="text-[11px] text-muted-foreground mt-1">{s.desc}</div>
+                      <div className="text-xs text-muted-foreground mt-1">{s.desc}</div>
                     </button>
                   );
                 })}
                 <button type="button" onClick={() => setPrefs({ ...prefs, style: "any" })}
-                  className={`rounded-xl border-2 border-dashed p-4 text-left transition-all ${prefs.style === "any" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
+                  className={`rounded-lg border-2 border-dashed p-4 text-left transition-all ${prefs.style === "any" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
                   <div className="font-display font-semibold text-sm">Show all</div>
-                  <div className="text-[11px] text-muted-foreground mt-1">Don't filter — surprise me.</div>
+                  <div className="text-xs text-muted-foreground mt-1">See every template.</div>
                 </button>
               </div>
             </div>
@@ -109,8 +104,8 @@ export function TemplatePreferencesWizard({
           {/* STEP 1: COLOR */}
           {step === 1 && (
             <div className="animate-fade-in">
-              <h2 className="font-display text-2xl font-bold text-center">Pick a color</h2>
-              <p className="text-sm text-muted-foreground text-center mt-1">We'll use this to accent your resume — change anytime.</p>
+              <h2 className="font-display text-2xl font-bold">Pick a colour</h2>
+              <p className="mt-1 text-muted-foreground">Used for headings. You can change it later.</p>
               <div className="grid grid-cols-3 gap-6 mt-8 max-w-sm mx-auto">
                 {COLOR_SWATCHES.map(c => {
                   const sel = prefs.color === c.hex;
@@ -131,14 +126,14 @@ export function TemplatePreferencesWizard({
           {/* STEP 2: PHOTO */}
           {step === 2 && (
             <div className="animate-fade-in">
-              <h2 className="font-display text-2xl font-bold text-center">Include your photo?</h2>
-              <p className="text-sm text-muted-foreground text-center mt-1">Standard practice in some regions & industries.</p>
+              <h2 className="font-display text-2xl font-bold">Include your photo?</h2>
+              <p className="mt-1 text-muted-foreground">Common in some countries, best left out in others.</p>
               <div className="grid grid-cols-2 gap-4 mt-6">
                 {(["without", "with"] as const).map(p => {
                   const sel = prefs.photo === p;
                   return (
                     <button key={p} type="button" onClick={() => setPrefs({ ...prefs, photo: p })}
-                      className={`rounded-xl border-2 p-4 transition-all ${sel ? "border-primary bg-primary/5 shadow-glow" : "border-border hover:border-primary/50"}`}>
+                      className={`rounded-lg border-2 p-4 transition-all ${sel ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
                       <div className="font-display font-bold text-center mb-3">{p === "without" ? "No photo" : "Photo"}</div>
                       <div className="aspect-[3/4] rounded-lg bg-background border border-border p-3 flex flex-col gap-1.5">
                         <div className="flex items-center gap-2">
@@ -159,8 +154,8 @@ export function TemplatePreferencesWizard({
           {/* STEP 3: LAYOUT */}
           {step === 3 && (
             <div className="animate-fade-in">
-              <h2 className="font-display text-2xl font-bold text-center">Which layout do you prefer?</h2>
-              <p className="text-sm text-muted-foreground text-center mt-1">One column saves space; two columns look modern and organized.</p>
+              <h2 className="font-display text-2xl font-bold">Which layout do you prefer?</h2>
+              <p className="mt-1 text-muted-foreground">One column saves space; two columns look modern and organized.</p>
               <div className="grid grid-cols-2 gap-4 mt-6">
                 {[
                   { id: 1 as const, label: "One column" },
@@ -169,7 +164,7 @@ export function TemplatePreferencesWizard({
                   const sel = prefs.columns === l.id;
                   return (
                     <button key={l.id} type="button" onClick={() => setPrefs({ ...prefs, columns: l.id })}
-                      className={`rounded-xl border-2 p-4 transition-all ${sel ? "border-primary bg-primary/5 shadow-glow" : "border-border hover:border-primary/50"}`}>
+                      className={`rounded-lg border-2 p-4 transition-all ${sel ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
                       <div className="font-display font-bold text-center mb-3">{l.label}</div>
                       <div className="aspect-[3/4] rounded-lg bg-background border border-border p-3">
                         {l.id === 1 ? (
@@ -182,7 +177,7 @@ export function TemplatePreferencesWizard({
                         ) : (
                           <div className="grid grid-cols-[35%_1fr] gap-2 h-full">
                             <div className="rounded flex flex-col gap-1.5 p-1.5" style={{ background: prefs.color, opacity: 0.85 }}>
-                              {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-1 rounded bg-white/60" />)}
+                              {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-1 rounded bg-card/60" />)}
                             </div>
                             <div className="flex flex-col gap-1.5">
                               <div className="h-2 rounded bg-muted" />
@@ -198,15 +193,16 @@ export function TemplatePreferencesWizard({
                 })}
               </div>
               <button type="button" onClick={() => setPrefs({ ...prefs, columns: 0 })}
-                className={`mt-3 mx-auto block text-xs underline ${prefs.columns === 0 ? "text-primary font-semibold" : "text-muted-foreground"}`}>
-                No preference — show both
+                className={`mt-3 block min-h-10 text-sm underline ${prefs.columns === 0 ? "text-primary font-semibold" : "text-muted-foreground"}`}>
+                No preference, show both
               </button>
             </div>
           )}
 
-          <div className="mt-8 flex justify-end">
-            <Button onClick={next} size="lg" className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow px-8 font-semibold">
-              {step === total - 1 ? "Let's go!" : "Continue"}
+          <div className="mt-8 flex justify-between gap-3">
+            {step > 0 ? <Button type="button" variant="ghost" size="lg" onClick={back} className="px-3"><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button> : <span />}
+            <Button onClick={next} size="lg" className="bg-gradient-primary text-primary-foreground hover:opacity-90 px-8 font-semibold">
+              {step === total - 1 ? "Start writing" : "Continue"}
             </Button>
           </div>
         </div>

@@ -1,15 +1,8 @@
+import { Logo } from "@/components/Logo";
+import { SampleResume } from "@/components/SampleResume";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import {
-  Sparkles,
-  Loader2,
-  FileCheck2,
-  ShieldCheck,
-  FileDown,
-  MailCheck,
-  ArrowLeft,
-  CheckCircle2,
-} from "lucide-react";
+import { Loader2, MailCheck, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -201,87 +194,19 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col lg:flex-row relative overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground relative flex flex-col lg:flex-row">
       {/* Subtle top-right theme switcher */}
       <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
         <ThemeToggle />
       </div>
 
       {/* Left Brand Panel (Desktop) */}
-      <div className="hidden lg:flex lg:w-[46%] xl:w-[44%] flex-col justify-between p-12 border-r border-border bg-surface-inset relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="absolute -top-28 -left-28 w-96 h-96 rounded-full bg-primary/10 blur-3xl pointer-events-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-primary/5 blur-3xl pointer-events-none"
-        />
-
-        <div className="relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2.5 font-display font-bold text-xl">
-            <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span>
-              ResumeShot <span className="text-primary">AI</span>
-            </span>
-          </Link>
+      <div className="sticky top-0 hidden h-screen overflow-hidden bg-forest px-12 pt-12 text-white lg:block lg:w-[46%] xl:w-[44%]">
+        <Link to="/" aria-label="ResumeShot home" className="inline-block"><Logo onForest /></Link>
+        <div className="mt-12">
+          <p className="max-w-[11em] font-display text-[clamp(2.2rem,3.6vw,3.4rem)] font-bold leading-[1.06]">See what your resume is missing.</p>
+          <div className="mt-10 max-w-[420px]"><SampleResume /></div>
         </div>
-
-        <div className="relative z-10 space-y-8 max-w-md">
-          <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-              Evidence-First Career Workspace
-            </p>
-            <h1 className="font-display text-3xl xl:text-4xl font-bold leading-tight tracking-tight">
-              Build tailored, ATS-ready resumes without guesswork.
-            </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Manage master and job-specific resume versions, inspect factual claim verification, and export crisp documents directly to PDF or DOCX.
-            </p>
-          </div>
-
-          <ul className="space-y-4">
-            <li className="flex items-start gap-3">
-              <div className="h-8 w-8 rounded-lg bg-surface border border-border flex items-center justify-center shrink-0 mt-0.5">
-                <FileCheck2 className="h-4 w-4 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">35 structured templates</p>
-                <p className="text-xs text-muted-foreground">
-                  Clean single- and two-column layouts that preserve reading order.
-                </p>
-              </div>
-            </li>
-            <li className="flex items-start gap-3">
-              <div className="h-8 w-8 rounded-lg bg-surface border border-border flex items-center justify-center shrink-0 mt-0.5">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">Evidence-first factual verification</p>
-                <p className="text-xs text-muted-foreground">
-                  Every suggested edit stays grounded in your actual experience.
-                </p>
-              </div>
-            </li>
-            <li className="flex items-start gap-3">
-              <div className="h-8 w-8 rounded-lg bg-surface border border-border flex items-center justify-center shrink-0 mt-0.5">
-                <FileDown className="h-4 w-4 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">Searchable PDF &amp; editable DOCX</p>
-                <p className="text-xs text-muted-foreground">
-                  Download PDFs and editable Word documents anytime.
-                </p>
-              </div>
-            </li>
-          </ul>
-        </div>
-
-        <p className="relative z-10 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} ResumeShot · Privacy-first resume storage
-        </p>
       </div>
 
       {/* Right Auth Form Panel */}
@@ -290,20 +215,16 @@ export default function Auth() {
           {/* Mobile logo */}
           <Link
             to="/"
-            className="flex lg:hidden items-center justify-center gap-2 font-display font-bold text-xl mb-8"
+            aria-label="ResumeShot home"
+            className="mb-8 flex justify-center lg:hidden"
           >
-            <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span>
-              ResumeShot <span className="text-primary">AI</span>
-            </span>
+            <Logo />
           </Link>
 
-          <div className="rounded-2xl border border-border bg-surface p-7 sm:p-8 shadow-sm">
+          <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
             {confirmationEmail ? (
               <div className="space-y-5 text-center py-2">
-                <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
                   <MailCheck className="h-6 w-6" />
                 </div>
                 <div className="space-y-2">
@@ -321,7 +242,7 @@ export default function Auth() {
                     type="button"
                     disabled={checking}
                     onClick={handleConfirmedClick}
-                    className="w-full h-10"
+                    className="h-11 w-full"
                   >
                     {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : "I've confirmed my email"}
                   </Button>
@@ -330,7 +251,7 @@ export default function Auth() {
                     variant="outline"
                     disabled={resendLoading}
                     onClick={() => handleResendConfirmation(confirmationEmail)}
-                    className="w-full h-10"
+                    className="h-11 w-full"
                   >
                     {resendLoading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -356,13 +277,13 @@ export default function Auth() {
             ) : (
               <>
                 <div className="mb-6">
-                  <h2 className="font-display text-2xl font-bold tracking-tight">
+                  <h1 className="font-display text-3xl font-bold">
                     {activeTab === "signin" ? "Welcome back" : "Create your account"}
-                  </h2>
+                  </h1>
                   <p className="text-sm text-muted-foreground mt-1">
                     {activeTab === "signin"
-                      ? "Sign in to access your resumes and ATS analyses."
-                      : "Start building tailored resumes in under a minute."}
+                      ? "Sign in to your resumes and reports."
+                      : "Free to start. No card needed."}
                   </p>
                 </div>
 
@@ -374,16 +295,16 @@ export default function Auth() {
                     setNeedsConfirmOnSignIn(false);
                   }}
                 >
-                  <TabsList className="grid w-full grid-cols-2 mb-6 bg-surface-inset p-1 rounded-xl border border-border">
+                  <TabsList className="mb-6 grid h-auto w-full grid-cols-2 rounded-none border-b border-border bg-transparent p-0">
                     <TabsTrigger
                       value="signin"
-                      className="data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-sm font-semibold text-xs rounded-lg transition-all"
+                      className="-mb-px h-11 rounded-none border-b-[3px] border-transparent text-base font-semibold data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                     >
                       Sign in
                     </TabsTrigger>
                     <TabsTrigger
                       value="signup"
-                      className="data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-sm font-semibold text-xs rounded-lg transition-all"
+                      className="-mb-px h-11 rounded-none border-b-[3px] border-transparent text-base font-semibold data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                     >
                       Sign up
                     </TabsTrigger>
@@ -413,7 +334,7 @@ export default function Auth() {
                   <TabsContent value="signin">
                     <form onSubmit={handleSignIn} className="space-y-4">
                       <div className="space-y-1.5">
-                        <Label htmlFor="si-email" className="text-xs font-medium">
+                        <Label htmlFor="si-email" className="text-sm font-medium">
                           Email
                         </Label>
                         <Input
@@ -424,12 +345,12 @@ export default function Auth() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@example.com"
-                          className="h-10 rounded-xl"
+                          className="h-12 rounded-[8px] text-base"
                         />
                       </div>
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <Label htmlFor="si-pw" className="text-xs font-medium">
+                          <Label htmlFor="si-pw" className="text-sm font-medium">
                             Password
                           </Label>
                           <button
@@ -438,7 +359,7 @@ export default function Auth() {
                               setForgotEmail(email);
                               setForgotOpen(true);
                             }}
-                            className="text-xs text-primary hover:underline font-medium"
+                            className="text-sm font-medium text-leaf hover:underline"
                           >
                             Forgot password?
                           </button>
@@ -450,13 +371,13 @@ export default function Auth() {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter your password"
-                          className="h-10 rounded-xl"
+                          className="h-12 rounded-[8px] text-base"
                         />
                       </div>
                       <Button
                         type="submit"
                         disabled={loading}
-                        className="w-full h-10 rounded-xl font-semibold mt-1"
+                        className="w-full h-12 rounded-[8px] text-base font-semibold mt-1"
                       >
                         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
                       </Button>
@@ -466,7 +387,7 @@ export default function Auth() {
                   <TabsContent value="signup">
                     <form onSubmit={handleSignUp} className="space-y-3.5">
                       <div className="space-y-1.5">
-                        <Label htmlFor="su-name" className="text-xs font-medium">
+                        <Label htmlFor="su-name" className="text-sm font-medium">
                           Full Name
                         </Label>
                         <Input
@@ -478,11 +399,11 @@ export default function Auth() {
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="e.g. Asha Rao"
-                          className="h-10 rounded-xl"
+                          className="h-12 rounded-[8px] text-base"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="su-email" className="text-xs font-medium">
+                        <Label htmlFor="su-email" className="text-sm font-medium">
                           Email
                         </Label>
                         <Input
@@ -493,11 +414,11 @@ export default function Auth() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@example.com"
-                          className="h-10 rounded-xl"
+                          className="h-12 rounded-[8px] text-base"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="su-pw" className="text-xs font-medium">
+                        <Label htmlFor="su-pw" className="text-sm font-medium">
                           Password
                         </Label>
                         <PasswordInput
@@ -508,11 +429,11 @@ export default function Auth() {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="At least 6 characters"
-                          className="h-10 rounded-xl"
+                          className="h-12 rounded-[8px] text-base"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="su-confirm-pw" className="text-xs font-medium">
+                        <Label htmlFor="su-confirm-pw" className="text-sm font-medium">
                           Confirm Password
                         </Label>
                         <PasswordInput
@@ -523,13 +444,13 @@ export default function Auth() {
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="Re-enter your password"
-                          className="h-10 rounded-xl"
+                          className="h-12 rounded-[8px] text-base"
                         />
                       </div>
                       <Button
                         type="submit"
                         disabled={loading}
-                        className="w-full h-10 rounded-xl font-semibold mt-1"
+                        className="w-full h-12 rounded-[8px] text-base font-semibold mt-1"
                       >
                         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign up"}
                       </Button>

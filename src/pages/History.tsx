@@ -73,8 +73,7 @@ export default function HistoryPage() {
 
         <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
           <div>
-            <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight flex items-center gap-2">
-              <HistoryIcon className="h-7 w-7 text-primary" /> Analysis history
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Analysis history
             </h1>
             <p className="text-muted-foreground mt-1">Every tailored resume you've generated. Click any row to revisit the full report.</p>
           </div>
@@ -87,7 +86,7 @@ export default function HistoryPage() {
         {loading ? (
           <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
+          <div className="rounded-xl border border-dashed border-border bg-card p-12 text-center">
             <HistoryIcon className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
             <p className="text-muted-foreground">{rows.length === 0 ? "No tailored resumes yet." : "No results match your search."}</p>
             {rows.length === 0 && (
@@ -95,7 +94,7 @@ export default function HistoryPage() {
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-border bg-card shadow-card overflow-hidden">
+          <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
             <div className="divide-y divide-border">
               {filtered.map((h) => {
                 const delta = h.previous_ats_score != null && h.ats_score != null ? h.ats_score - h.previous_ats_score : null;
@@ -112,7 +111,7 @@ export default function HistoryPage() {
                         )}
                         <span>· {new Date(h.created_at).toLocaleString()}</span>
                         {h.rewrite_level && <span className="rounded-full bg-accent px-2 capitalize">{h.rewrite_level}</span>}
-                        <span className="rounded-full border border-border px-2 font-mono text-[10px]">
+                        <span className="rounded-full border border-border px-2 tabular-nums text-xs">
                           v{h.engine_version || "1.0.0"}
                         </span>
                       </div>
@@ -120,7 +119,7 @@ export default function HistoryPage() {
                     <div className="text-right shrink-0">
                       <div className="font-display font-bold text-lg text-primary">{h.ats_score ?? "—"}</div>
                       {delta != null && (
-                        <div className={`text-[11px] font-semibold ${delta > 0 ? "text-primary" : delta < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                        <div className={`text-xs font-semibold ${delta > 0 ? "text-primary" : delta < 0 ? "text-destructive" : "text-muted-foreground"}`}>
                           {delta > 0 ? "+" : ""}{delta} vs prev
                         </div>
                       )}

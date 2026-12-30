@@ -68,8 +68,8 @@ export function NotificationBell() {
               if (!n) return null;
               const Icon = n.severity === "warn" ? AlertTriangle : n.severity === "success" ? CheckCircle2 : Info;
               const tone =
-                n.severity === "warn" ? "text-amber-600 dark:text-amber-400"
-                : n.severity === "success" ? "text-emerald-600 dark:text-emerald-400"
+                n.severity === "warn" ? "text-warning"
+                : n.severity === "success" ? "text-primary"
                 : "text-primary";
               return (
                 <div

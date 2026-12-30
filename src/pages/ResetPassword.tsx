@@ -1,6 +1,7 @@
+import { Logo } from "@/components/Logo";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -73,13 +74,8 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen bg-hero flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <Link to="/" className="flex items-center justify-center gap-2 font-display font-bold text-xl mb-8">
-          <div className="h-9 w-9 rounded-lg bg-gradient-primary flex items-center justify-center shadow-glow">
-            <Sparkles className="h-4 w-4 text-primary-foreground" />
-          </div>
-          ResumeShot <span className="text-primary">AI</span>
-        </Link>
-        <div className="rounded-2xl border border-border bg-card p-8 shadow-elegant">
+        <Link to="/" aria-label="ResumeShot home" className="mb-8 flex justify-center"><Logo /></Link>
+        <div className="rounded-xl border border-border bg-card p-8 shadow-elegant">
           <h1 className="text-2xl font-display font-bold mb-2">Reset your password</h1>
           <p className="text-sm text-muted-foreground mb-6">
             {ready

@@ -245,14 +245,14 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
     <aside
       aria-label="Intelligent Resume Assistant"
       data-testid="intelligent-assistant-panel"
-      className="flex flex-col h-full bg-[#10131a] border-l border-white/10 text-zinc-100 w-full"
+      className="flex flex-col h-full bg-card border-l border-border text-foreground w-full"
     >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-emerald-400" />
+          <Sparkles className="h-4 w-4 text-primary" />
           <div>
             <h2 className="text-sm font-bold leading-tight">Intelligent Assistant</h2>
-            <p className="text-[10px] text-zinc-400 font-mono">
+            <p className="text-xs text-muted-foreground tabular-nums">
               Rev #{canonicalRevision} · {currentContentHash}
             </p>
           </div>
@@ -264,7 +264,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
             size="icon"
             aria-label="Close Intelligent Assistant"
             onClick={onClose}
-            className="h-7 w-7 text-zinc-400 hover:text-white"
+            className="h-7 w-7 text-muted-foreground hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -272,7 +272,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
       </div>
 
       {/* Navigation Tabs */}
-      <div role="tablist" aria-label="Assistant modules" className="grid grid-cols-4 gap-1 p-2 border-b border-white/10 bg-[#0b0e14]">
+      <div role="tablist" aria-label="Assistant modules" className="grid grid-cols-4 gap-1 p-2 border-b border-border bg-background">
         {[
           { id: "assistant" as const, label: "Assistant" },
           { id: "writer" as const, label: "AI Writer" },
@@ -285,10 +285,10 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
             role="tab"
             aria-selected={activeTab === t.id}
             onClick={() => setActiveTab(t.id)}
-            className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+            className={`px-2 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               activeTab === t.id
-                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
+                ? "bg-primary/20 text-primary border border-primary/40"
+                : "text-muted-foreground hover:text-foreground hover:bg-surface-hover"
             }`}
           >
             {t.label}
@@ -300,20 +300,20 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
         {/* TAB 1: ASSISTANT & COMPLETION */}
         {activeTab === "assistant" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-white/10 bg-[#151923] p-3 space-y-2.5">
+            <div className="rounded-xl border border-border bg-surface p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-zinc-200">Resume Completion</span>
-                <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
+                <span className="font-semibold text-foreground">Resume Completion</span>
+                <Badge className="bg-primary/15 text-primary border-primary/30">
                   {completion.percentage}%
                 </Badge>
               </div>
-              <label className="block text-[10px] text-zinc-400">
+              <label className="block text-xs text-muted-foreground">
                 Career Profile Stage
                 <select
                   aria-label="Career Profile Stage"
                   value={profileLevel}
                   onChange={(e) => setProfileLevel(e.target.value as CareerProfileLevel)}
-                  className="mt-1 w-full rounded-lg bg-[#0d1017] border border-white/10 px-2.5 py-1.5 text-xs text-zinc-100"
+                  className="mt-1 w-full rounded-lg bg-card border border-border px-2.5 py-1.5 text-xs text-foreground"
                 >
                   {(Object.keys(CAREER_PROFILE_LABELS) as CareerProfileLevel[]).map((k) => (
                     <option key={k} value={k}>
@@ -324,46 +324,46 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
               </label>
               <div className="space-y-1.5 pt-1">
                 {completion.contributors.map((c) => (
-                  <div key={c.key} className="flex items-start justify-between gap-2 text-[11px]">
+                  <div key={c.key} className="flex items-start justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5">
                       <CheckCircle2
-                        className={`h-3.5 w-3.5 shrink-0 ${c.satisfied ? "text-emerald-400" : "text-zinc-600"}`}
+                        className={`h-3.5 w-3.5 shrink-0 ${c.satisfied ? "text-primary" : "text-muted-foreground"}`}
                       />
-                      <span className={c.satisfied ? "text-zinc-200" : "text-zinc-400"}>{c.label}</span>
+                      <span className={c.satisfied ? "text-foreground" : "text-muted-foreground"}>{c.label}</span>
                     </div>
-                    <span className="text-[10px] text-zinc-400 shrink-0">
+                    <span className="text-xs text-muted-foreground shrink-0">
                       {c.earned}/{c.weight}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-zinc-400 border-t border-white/10 pt-2">{completion.disclaimer}</p>
+              <p className="text-xs text-muted-foreground border-t border-border pt-2">{completion.disclaimer}</p>
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-semibold text-zinc-200">Smart Recommendations</h3>
+              <h3 className="font-semibold text-foreground">Smart Recommendations</h3>
               {assistantReport.isAllClear ? (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-200 flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                <div className="rounded-xl border border-primary/30 bg-primary/10 p-3 text-primary flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                   <span>All core document checks look solid for this draft.</span>
                 </div>
               ) : (
                 assistantReport.items.map((item) => (
-                  <div key={item.id} className="rounded-xl border border-white/10 bg-[#151923] p-3 space-y-1.5">
+                  <div key={item.id} className="rounded-xl border border-border bg-surface p-3 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-300">
+                      <Badge variant="outline" className="text-xs border-warning/30 text-warning">
                         {item.severityLabel}
                       </Badge>
                       <button
                         type="button"
                         onClick={() => onNavigateSection(item.sectionTarget)}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                       >
                         Go to section <ArrowRight className="h-3 w-3" />
                       </button>
                     </div>
-                    <p className="font-semibold text-zinc-100">{item.title}</p>
-                    <p className="text-[11px] text-zinc-400">{item.explanation}</p>
+                    <p className="font-semibold text-foreground">{item.title}</p>
+                    <p className="text-xs text-muted-foreground">{item.explanation}</p>
                   </div>
                 ))
               )}
@@ -375,14 +375,14 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
         {activeTab === "writer" && (
           <div className="space-y-3">
             {inlineTarget ? (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-primary/30 bg-primary/10 p-2.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
+                  <p className="text-xs text-primary font-bold">
                     Inline Target: {inlineTarget.label}
                   </p>
-                  <p className="text-[11px] text-zinc-200 truncate">{inlineTarget.originalText}</p>
+                  <p className="text-xs text-foreground truncate">{inlineTarget.originalText}</p>
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={onClearInlineTarget} className="h-6 text-[10px]">
+                <Button type="button" variant="ghost" size="sm" onClick={onClearInlineTarget} className="h-6 text-xs">
                   Clear
                 </Button>
               </div>
@@ -392,7 +392,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                 placeholder="Paste a bullet or click 'AI' next to any Experience bullet or Summary..."
                 value={customInput}
                 onChange={(e) => setCustomInput(e.target.value)}
-                className="bg-[#0d1017] border-white/10 text-xs min-h-[70px]"
+                className="bg-card border-border text-xs min-h-[70px]"
               />
             )}
 
@@ -401,7 +401,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                 aria-label="Writing Action"
                 value={writerTask}
                 onChange={(e) => setWriterTask(e.target.value as WritingTaskKind)}
-                className="rounded-lg bg-[#0d1017] border border-white/10 px-2 py-1.5 text-[11px]"
+                className="rounded-lg bg-card border border-border px-2 py-1.5 text-xs"
               >
                 <option value="bullet_writer">Improve Wording</option>
                 <option value="tone_style_editor">Tone &amp; Style Editor</option>
@@ -413,7 +413,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                 aria-label="Writing Tone"
                 value={writerStyle}
                 onChange={(e) => setWriterStyle(e.target.value as WritingStyleOption)}
-                className="rounded-lg bg-[#0d1017] border border-white/10 px-2 py-1.5 text-[11px]"
+                className="rounded-lg bg-card border border-border px-2 py-1.5 text-xs"
               >
                 <option value="concise">Concise</option>
                 <option value="executive">Executive</option>
@@ -423,9 +423,9 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
             </div>
 
             {/* User-confirmed fact entry for Achievement Discovery */}
-            <div className="rounded-xl border border-white/10 bg-[#151923] p-2.5 space-y-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-200">
-                <HelpCircle className="h-3.5 w-3.5 text-sky-400" />
+            <div className="rounded-xl border border-border bg-surface p-2.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <HelpCircle className="h-3.5 w-3.5 text-information" />
                 <span>User-Confirmed Evidence (No Fabrication)</span>
               </div>
               <div className="flex gap-1.5">
@@ -434,7 +434,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                   placeholder="e.g., Covered 4 regional branches using SAP"
                   value={newFactInput}
                   onChange={(e) => setNewFactInput(e.target.value)}
-                  className="h-7 text-[11px] bg-[#0d1017] border-white/10"
+                  className="h-7 text-xs bg-card border-border"
                 />
                 <Button
                   type="button"
@@ -444,7 +444,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                     setUserConfirmedFacts((prev) => [...prev, newFactInput.trim()]);
                     setNewFactInput("");
                   }}
-                  className="h-7 text-[11px] bg-sky-600 hover:bg-sky-500 text-white"
+                  className="h-7 text-xs bg-information hover:bg-information text-foreground"
                 >
                   Confirm
                 </Button>
@@ -452,7 +452,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
               {userConfirmedFacts.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {userConfirmedFacts.map((f, idx) => (
-                    <Badge key={idx} variant="secondary" className="text-[10px] bg-sky-500/15 text-sky-300">
+                    <Badge key={idx} variant="secondary" className="text-xs bg-information/15 text-information">
                       {f}
                     </Badge>
                   ))}
@@ -464,14 +464,14 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
               type="button"
               onClick={handleRunWriting}
               disabled={writerLoading || !activeTextToImprove.trim()}
-              className="w-full h-8 text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+              className="w-full h-8 text-xs bg-primary hover:bg-primary text-primary-foreground font-bold"
             >
               <Wand2 className="h-3.5 w-3.5 mr-1.5" />
               {writerLoading ? "Verifying & Generating..." : "Generate Evidence-Verified Suggestion"}
             </Button>
 
             {writerNotice && (
-              <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2">
+              <p className="text-xs text-warning bg-warning/10 border border-warning/30 rounded-lg p-2">
                 {writerNotice}
               </p>
             )}
@@ -479,9 +479,9 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
             {writerResult && (
               <div className="space-y-2.5">
                 {writerResult.discoveryQuestions.length > 0 && (
-                  <div className="rounded-xl border border-white/10 bg-[#151923] p-2.5 space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-sky-300">Discovery Questions</p>
-                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-zinc-300">
+                  <div className="rounded-xl border border-border bg-surface p-2.5 space-y-1">
+                    <p className="text-xs font-bold text-information">Discovery Questions</p>
+                    <ul className="list-disc pl-4 space-y-0.5 text-xs text-muted-foreground">
                       {writerResult.discoveryQuestions.slice(0, 4).map((q, i) => (
                         <li key={i}>{q}</li>
                       ))}
@@ -505,18 +505,18 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                       : "Supported by resume evidence"
                     : "Unsupported claim / Requires confirmation";
                   return (
-                    <div key={idx} className="rounded-xl border border-white/10 bg-[#151923] p-3 space-y-2">
+                    <div key={idx} className="rounded-xl border border-border bg-surface p-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <Badge
                           className={
                             canAccept
-                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                              : "bg-red-500/15 text-red-300 border-red-500/30"
+                              ? "bg-primary/15 text-primary border-primary/30"
+                              : "bg-destructive/15 text-destructive border-destructive/30"
                           }
                         >
                           {statusLabel}
                         </Badge>
-                        <span className="text-[10px] text-zinc-400">
+                        <span className="text-xs text-muted-foreground">
                           {writerResult.telemetry.aiUsed
                             ? `Live AI (${writerResult.telemetry.modelUsed || "gemini"})`
                             : writerResult.telemetry.aiFallbackUsed
@@ -524,12 +524,12 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                             : "Deterministic"}
                         </span>
                       </div>
-                      <div className="text-[10px] text-zinc-400">
-                        Original: <span className="text-zinc-300">{sug.originalText}</span>
+                      <div className="text-xs text-muted-foreground">
+                        Original: <span className="text-muted-foreground">{sug.originalText}</span>
                       </div>
                       {sug.supportingEvidence.length > 0 && (
-                        <div className="text-[10px] text-zinc-400">
-                          Evidence: <span className="text-emerald-300/90">{sug.supportingEvidence.join(" · ")}</span>
+                        <div className="text-xs text-muted-foreground">
+                          Evidence: <span className="text-primary/90">{sug.supportingEvidence.join(" · ")}</span>
                         </div>
                       )}
                       {idx === 0 ? (
@@ -540,18 +540,18 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                             setEditedProposal(e.target.value);
                             setRevalidatedStatus(null);
                           }}
-                          className="bg-[#0d1017] border-white/10 text-[11px] min-h-[60px]"
+                          className="bg-card border-border text-xs min-h-[60px]"
                         />
                       ) : (
-                        <p className="text-[11px] text-zinc-100">{sug.proposedText}</p>
+                        <p className="text-xs text-foreground">{sug.proposedText}</p>
                       )}
-                      <p className="text-[10px] text-zinc-400">{sug.explanation}</p>
+                      <p className="text-xs text-muted-foreground">{sug.explanation}</p>
                       {revalidatedStatus && idx === 0 && (
-                        <p className="text-[10px] text-sky-300">{revalidatedStatus}</p>
+                        <p className="text-xs text-information">{revalidatedStatus}</p>
                       )}
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {idx === 0 && (
-                          <Button type="button" variant="outline" size="sm" onClick={handleRevalidateEdit} className="h-6 text-[10px]">
+                          <Button type="button" variant="outline" size="sm" onClick={handleRevalidateEdit} className="h-6 text-xs">
                             Revalidate Edit
                           </Button>
                         )}
@@ -565,7 +565,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                               canAccept
                             )
                           }
-                          className="h-6 text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white"
+                          className="h-6 text-xs bg-primary hover:bg-primary text-primary-foreground"
                         >
                           Accept
                         </Button>
@@ -574,7 +574,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                           variant="ghost"
                           size="sm"
                           onClick={() => setWriterResult(null)}
-                          className="h-6 text-[10px] text-zinc-400"
+                          className="h-6 text-xs text-muted-foreground"
                         >
                           Reject
                         </Button>
@@ -592,18 +592,18 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="p4e-target-jd" className="font-semibold text-zinc-200 flex items-center gap-1.5">
-                  <Target className="h-3.5 w-3.5 text-amber-400" />
+                <label htmlFor="p4e-target-jd" className="font-semibold text-foreground flex items-center gap-1.5">
+                  <Target className="h-3.5 w-3.5 text-warning" />
                   Target Job Description
                 </label>
-                <span className="text-[10px] text-zinc-400">Untrusted input sanitized</span>
+                <span className="text-xs text-muted-foreground">Untrusted input sanitized</span>
               </div>
               <Textarea
                 id="p4e-target-jd"
                 placeholder="Paste target job description here for JD-targeted ATS scoring & tailoring..."
                 value={targetJd}
                 onChange={(e) => onChangeTargetJd(e.target.value)}
-                className="bg-[#0d1017] border-white/10 text-[11px] min-h-[80px]"
+                className="bg-card border-border text-xs min-h-[80px]"
               />
             </div>
 
@@ -612,7 +612,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                 type="button"
                 onClick={onRunAtsCheck}
                 disabled={atsLoading}
-                className="h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
+                className="h-8 text-xs bg-primary hover:bg-primary text-primary-foreground font-semibold"
               >
                 <ShieldCheck className="h-3.5 w-3.5 mr-1" />
                 {atsLoading ? "Analyzing..." : "Run ATS 2.0"}
@@ -622,43 +622,43 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                 variant="outline"
                 onClick={onOpenTailoringModal}
                 disabled={!targetJd.trim()}
-                className="h-8 text-[11px] border-white/15 bg-[#151923] text-zinc-100"
+                className="h-8 text-xs border-border bg-surface text-foreground"
               >
-                <Sparkles className="h-3.5 w-3.5 mr-1 text-amber-400" />
+                <Sparkles className="h-3.5 w-3.5 mr-1 text-warning" />
                 Open Tailoring
               </Button>
             </div>
 
             {isAtsStale && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-200 flex items-center gap-2">
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              <div className="rounded-lg border border-warning/40 bg-warning/10 p-2 text-xs text-warning flex items-center gap-2">
+                <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" />
                 <span>Resume edited since last scan (Rev #{atsRevision} vs #{canonicalRevision}). Re-run ATS 2.0.</span>
               </div>
             )}
 
             {atsResult && (
-              <div className="rounded-xl border border-white/10 bg-[#151923] p-3 space-y-2">
+              <div className="rounded-xl border border-border bg-surface p-3 space-y-2">
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-[#0d1017] p-2">
-                    <div className="text-[10px] text-zinc-400">Job Match</div>
-                    <div className="text-sm font-bold text-emerald-400">
+                  <div className="rounded-lg bg-card p-2">
+                    <div className="text-xs text-muted-foreground">Job Match</div>
+                    <div className="text-sm font-bold text-primary">
                       {atsResult.scores.jobCompatibility?.score ?? "—"}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-[#0d1017] p-2">
-                    <div className="text-[10px] text-zinc-400">ATS Ready</div>
-                    <div className="text-sm font-bold text-sky-400">
+                  <div className="rounded-lg bg-card p-2">
+                    <div className="text-xs text-muted-foreground">ATS Ready</div>
+                    <div className="text-sm font-bold text-information">
                       {atsResult.scores.atsReadiness.score}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-[#0d1017] p-2">
-                    <div className="text-[10px] text-zinc-400">Recruiter</div>
-                    <div className="text-sm font-bold text-amber-400">
+                  <div className="rounded-lg bg-card p-2">
+                    <div className="text-xs text-muted-foreground">Recruiter</div>
+                    <div className="text-sm font-bold text-warning">
                       {atsResult.scores.recruiterQuality.score}
                     </div>
                   </div>
                 </div>
-                <p className="text-[10px] text-zinc-400">
+                <p className="text-xs text-muted-foreground">
                   Engine {atsResult.engineVersion} · Eligibility: {atsResult.mandatoryEligibilityStatus}
                 </p>
               </div>
@@ -669,23 +669,23 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
         {/* TAB 4: VERSIONS, STRUCTURED DIFF & PRE-EXPORT CHECKLIST */}
         {activeTab === "versions" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-white/10 bg-[#151923] p-3 space-y-2">
+            <div className="rounded-xl border border-border bg-surface p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-                  <FileCheck2 className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="font-semibold text-foreground flex items-center gap-1.5">
+                  <FileCheck2 className="h-3.5 w-3.5 text-primary" />
                   Pre-Export Checklist
                 </span>
-                <Badge className={preExport.passedCritical ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300"}>
+                <Badge className={preExport.passedCritical ? "bg-primary/15 text-primary" : "bg-destructive/15 text-destructive"}>
                   {preExport.passedCritical ? `Ready (${preExport.pageCount}p)` : "Critical Issue"}
                 </Badge>
               </div>
               {preExport.issues.length === 0 ? (
-                <p className="text-[11px] text-emerald-300">All pre-export checks passed.</p>
+                <p className="text-xs text-primary">All pre-export checks passed.</p>
               ) : (
                 <ul className="space-y-1">
                   {preExport.issues.map((iss) => (
-                    <li key={iss.id} className="text-[11px] text-zinc-300">
-                      <span className="font-semibold uppercase text-[9px] mr-1 text-amber-300">[{iss.severity}]</span>
+                    <li key={iss.id} className="text-xs text-muted-foreground">
+                      <span className="font-semibold text-xs mr-1 text-warning">[{iss.severity}]</span>
                       {iss.title}
                     </li>
                   ))}
@@ -693,13 +693,13 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
               )}
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#151923] p-3 space-y-2.5">
+            <div className="rounded-xl border border-border bg-surface p-3 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-                  <History className="h-3.5 w-3.5 text-sky-400" />
+                <span className="font-semibold text-foreground flex items-center gap-1.5">
+                  <History className="h-3.5 w-3.5 text-information" />
                   Local Resume Versions
                 </span>
-                <span className="text-[10px] text-zinc-400">Local Drafts</span>
+                <span className="text-xs text-muted-foreground">Local Drafts</span>
               </div>
               <div className="flex gap-1.5">
                 <Input
@@ -707,7 +707,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                   placeholder="e.g., Finance Internship"
                   value={newVersionName}
                   onChange={(e) => setNewVersionName(e.target.value)}
-                  className="h-7 text-[11px] bg-[#0d1017] border-white/10"
+                  className="h-7 text-xs bg-card border-border"
                 />
                 <Button
                   type="button"
@@ -716,7 +716,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                     onCreateVersion(newVersionName.trim() || `Version ${versions.length + 1}`, false);
                     setNewVersionName("");
                   }}
-                  className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white"
+                  className="h-7 text-xs bg-primary hover:bg-primary text-primary-foreground"
                 >
                   <Plus className="h-3 w-3 mr-1" /> Save
                 </Button>
@@ -726,14 +726,14 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                   <div
                     key={v.id}
                     className={`rounded-lg border p-2 flex items-center justify-between gap-2 ${
-                      v.id === activeVersionId ? "border-emerald-500/40 bg-emerald-500/10" : "border-white/10 bg-[#0d1017]"
+                      v.id === activeVersionId ? "border-primary/40 bg-primary/10" : "border-border bg-card"
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-zinc-100 truncate">
-                        {v.name} {v.isMaster && <span className="text-[9px] text-amber-300">(Master)</span>}
+                      <p className="font-semibold text-foreground truncate">
+                        {v.name} {v.isMaster && <span className="text-xs text-warning">(Master)</span>}
                       </p>
-                      <p className="text-[10px] text-zinc-400">{v.templateId}</p>
+                      <p className="text-xs text-muted-foreground">{v.templateId}</p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <Button type="button" variant="ghost" size="icon" title="Duplicate" onClick={() => onDuplicateVersion(v.id)} className="h-6 w-6">
@@ -743,7 +743,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                         <RotateCcw className="h-3 w-3" />
                       </Button>
                       {!v.isMaster && (
-                        <Button type="button" variant="ghost" size="icon" title="Delete" onClick={() => onDeleteVersion(v.id)} className="h-6 w-6 text-red-400">
+                        <Button type="button" variant="ghost" size="icon" title="Delete" onClick={() => onDeleteVersion(v.id)} className="h-6 w-6 text-destructive">
                           <Trash2 className="h-3 w-3" />
                         </Button>
                       )}
@@ -754,16 +754,16 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
             </div>
 
             {versions.length > 0 && (
-              <div className="rounded-xl border border-white/10 bg-[#151923] p-3 space-y-2">
-                <label className="text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5">
-                  <GitCompare className="h-3.5 w-3.5 text-purple-400" />
+              <div className="rounded-xl border border-border bg-surface p-3 space-y-2">
+                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <GitCompare className="h-3.5 w-3.5 text-information" />
                   Compare Against Saved Version
                 </label>
                 <select
                   aria-label="Compare version"
                   value={compareVersionId}
                   onChange={(e) => setCompareVersionId(e.target.value)}
-                  className="w-full rounded-lg bg-[#0d1017] border border-white/10 px-2 py-1.5 text-[11px]"
+                  className="w-full rounded-lg bg-card border border-border px-2 py-1.5 text-xs"
                 >
                   <option value="">Select a version to diff...</option>
                   {versions.map((v) => (
@@ -773,13 +773,13 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                   ))}
                 </select>
                 {structuredDiff && (
-                  <div className="text-[11px] space-y-1">
-                    <p className="text-zinc-300">
+                  <div className="text-xs space-y-1">
+                    <p className="text-muted-foreground">
                       Factual changes: <strong>{structuredDiff.factualChanges.length}</strong> · Presentation changes:{" "}
                       <strong>{structuredDiff.presentationChanges.length}</strong>
                     </p>
                     {structuredDiff.factualChanges.slice(0, 4).map((ch, i) => (
-                      <div key={i} className="text-[10px] text-zinc-400">
+                      <div key={i} className="text-xs text-muted-foreground">
                         [{ch.category}] {ch.kind}: {ch.label}
                       </div>
                     ))}

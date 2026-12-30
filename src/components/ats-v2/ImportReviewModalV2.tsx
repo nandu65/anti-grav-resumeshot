@@ -1,11 +1,8 @@
 import { useState } from "react";
 import {
   AlertTriangle,
-  CheckCircle2,
-  FileText,
   Layers,
   PlusCircle,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,16 +57,15 @@ export function ImportReviewModalV2({
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onCancel(); }}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="import-review-modal-v2">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <FileText className="h-5 w-5 text-primary" />
-            Import Review &amp; Content Reconciliation
+          <DialogTitle className="text-2xl">
+            Check what we found
           </DialogTitle>
-          <DialogDescription className="text-xs">
-            Review extracted sections from <strong>{staged.fileName}</strong> before applying them. Your existing resume is preserved until you confirm.
+          <DialogDescription className="text-[15px]">
+            This is what we read in <strong>{staged.fileName}</strong>. Nothing changes until you press the button below.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 text-xs">
+        <div className="space-y-5 text-sm">
           {/* Summary Counts */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <SummaryStat label="Education" value={staged.summaryCounts.educationCount} />
@@ -79,26 +75,26 @@ export function ImportReviewModalV2({
           </div>
 
           {/* Candidate Identity Resolution */}
-          <div className="rounded-lg border border-border bg-muted/20 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="space-y-1">
-              <span className="font-medium text-foreground">Resolved Full Name</span>
+              <span className="font-medium text-foreground">Your name</span>
               <input
                 type="text"
                 value={effectiveName}
                 onChange={(e) => setResolvedName(e.target.value)}
-                placeholder="Confirm or enter candidate name..."
-                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
+                placeholder="Your full name"
+                className="w-full h-11 rounded-[8px] border border-input bg-card px-3 text-[15px]"
                 data-testid="import-resolve-name"
               />
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-foreground">Target / Headline Job Title</span>
+              <span className="font-medium text-foreground">Job title</span>
               <input
                 type="text"
                 value={effectiveTitle}
                 onChange={(e) => setResolvedTitle(e.target.value)}
-                placeholder="Optional headline title..."
-                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
+                placeholder="Optional"
+                className="w-full h-11 rounded-[8px] border border-input bg-card px-3 text-[15px]"
                 data-testid="import-resolve-title"
               />
             </label>
@@ -106,18 +102,18 @@ export function ImportReviewModalV2({
 
           {/* Ambiguous Fields & Duplicate Warnings */}
           {(staged.ambiguousFields.length > 0 || staged.duplicateWarnings.length > 0) && (
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 space-y-1.5">
-              <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+            <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 space-y-1.5">
+              <div className="font-semibold text-warning flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4" />
-                Review Needed ({staged.summaryCounts.reviewNeededCount})
+                Please check ({staged.summaryCounts.reviewNeededCount})
               </div>
               {staged.ambiguousFields.map((a) => (
-                <div key={a.id} className="text-amber-200">
+                <div key={a.id} className="text-warning">
                   <strong>{a.field}:</strong> {a.reason}
                 </div>
               ))}
               {staged.duplicateWarnings.map((d) => (
-                <div key={d.id} className="text-amber-200">
+                <div key={d.id} className="text-warning">
                   <strong>Duplicate {d.category}:</strong> {d.label} — {d.reason}
                 </div>
               ))}
@@ -130,9 +126,9 @@ export function ImportReviewModalV2({
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-foreground flex items-center gap-1.5">
                   <Layers className="h-3.5 w-3.5 text-primary" />
-                  Unassigned Source Content ({staged.unassignedLines.length})
+                  Lines we could not place ({staged.unassignedLines.length})
                 </span>
-                <span className="text-[11px] text-muted-foreground">Select any line to restore into Custom Section</span>
+                <span className="text-xs text-muted-foreground">Tap a line to keep it</span>
               </div>
               <div className="max-h-36 overflow-y-auto space-y-1.5">
                 {staged.unassignedLines.slice(0, 12).map((line) => {
@@ -147,9 +143,9 @@ export function ImportReviewModalV2({
                       }`}
                     >
                       <span className="truncate text-foreground">{line.text}</span>
-                      <Badge variant={active ? "default" : "outline"} className="text-[10px] shrink-0">
+                      <Badge variant={active ? "default" : "outline"} className="text-xs shrink-0">
                         <PlusCircle className="h-3 w-3 mr-1" />
-                        {active ? "Restored" : "Restore"}
+                        {active ? "Kept" : "Keep"}
                       </Badge>
                     </button>
                   );
@@ -161,13 +157,13 @@ export function ImportReviewModalV2({
           {/* Source Text Comparison Toggle */}
           <div className="rounded-lg border border-border p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-foreground">Original Extracted Text vs. Structured Import</span>
-              <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setShowSourceText((v) => !v)}>
-                {showSourceText ? "Hide Source Text" : "Inspect Source Text"}
+              <span className="font-medium text-foreground">The text we read from your file</span>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowSourceText((v) => !v)}>
+                {showSourceText ? "Hide" : "Show"}
               </Button>
             </div>
             {showSourceText && (
-              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-[11px] text-muted-foreground">
+              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs text-muted-foreground">
                 {staged.parsedDocument.rawText.slice(0, 4000)}
               </pre>
             )}
@@ -175,12 +171,12 @@ export function ImportReviewModalV2({
 
           {/* Import Mode Selector */}
           <div className="space-y-1.5">
-            <div className="font-semibold text-foreground">Choose Import Mode</div>
+            <div className="font-semibold text-foreground">What should we do with it?</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {[
-                { id: "create_new" as const, label: "Create New Resume", desc: "Start fresh with imported content" },
-                { id: "merge_selected" as const, label: "Merge Into Current", desc: "Append non-duplicate entries" },
-                { id: "replace_confirmed" as const, label: "Replace Current", desc: "Overwrite current draft after review" },
+                { id: "create_new" as const, label: "Start a new resume", desc: "Use only this file" },
+                { id: "merge_selected" as const, label: "Add to this resume", desc: "Skips anything you already have" },
+                { id: "replace_confirmed" as const, label: "Replace this resume", desc: "Swaps out what is there now" },
               ].map((m) => (
                 <button
                   key={m.id}
@@ -191,7 +187,7 @@ export function ImportReviewModalV2({
                   }`}
                 >
                   <div className="font-medium text-foreground">{m.label}</div>
-                  <div className="text-[11px] text-muted-foreground">{m.desc}</div>
+                  <div className="text-xs text-muted-foreground">{m.desc}</div>
                 </button>
               ))}
             </div>
@@ -200,7 +196,7 @@ export function ImportReviewModalV2({
 
         <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onCancel}>
-            <X className="h-3.5 w-3.5 mr-1" /> Cancel (Keep Current)
+            Cancel
           </Button>
           <Button
             type="button"
@@ -212,7 +208,7 @@ export function ImportReviewModalV2({
             }
             data-testid="import-review-apply-btn"
           >
-            <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Apply Import
+            Use this
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -222,9 +218,9 @@ export function ImportReviewModalV2({
 
 function SummaryStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/20 p-2.5">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
-      <div className="text-base font-semibold text-foreground">{value}</div>
+    <div className="border-l-[3px] border-mark pl-3">
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="font-display text-2xl font-bold">{value}</div>
     </div>
   );
 }

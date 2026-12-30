@@ -105,21 +105,21 @@ export function TailorDiffPreviewModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 bg-[#0d0f14] border border-white/10 text-zinc-100 rounded-2xl shadow-2xl overflow-hidden">
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 bg-card border border-border text-foreground rounded-xl overflow-hidden">
         {/* Header */}
-        <div className="p-5 border-b border-white/[0.08] bg-[#11141b]/90 backdrop-blur-md shrink-0">
+        <div className="p-5 border-b border-border bg-card backdrop-blur-md shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <DialogTitle className="font-display text-xl font-bold text-white flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-emerald-400" />
+              <DialogTitle className="font-display text-xl font-bold text-foreground flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
                 Review suggested wording
               </DialogTitle>
-              <DialogDescription className="text-xs text-zinc-400 mt-1">
+              <DialogDescription className="text-xs text-muted-foreground mt-1">
                 Compare each line with your own. Keep only the wording that is true for you.
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Titles & Dates Protected
               </span>
@@ -127,9 +127,9 @@ export function TailorDiffPreviewModal({
           </div>
 
           {/* Quick Actions Bar */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/[0.06]">
-            <div className="text-xs text-zinc-300 font-medium">
-              <span className="text-emerald-400 font-bold">{acceptedCount}</span> of {totalCount} improvements selected
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
+            <div className="text-xs text-muted-foreground font-medium">
+              <span className="text-primary font-bold">{acceptedCount}</span> of {totalCount} improvements selected
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -137,16 +137,16 @@ export function TailorDiffPreviewModal({
                 variant="outline"
                 size="sm"
                 onClick={() => setAllItems(true)}
-                className="h-7 text-xs border-white/10 bg-white/5 hover:bg-emerald-500/20 hover:text-emerald-300 text-zinc-300 cursor-pointer"
+                className="h-7 text-xs border-border bg-foreground/5 hover:bg-primary/20 hover:text-primary text-muted-foreground cursor-pointer"
               >
-                <CheckCheck className="h-3.5 w-3.5 mr-1 text-emerald-400" /> Accept All
+                <CheckCheck className="h-3.5 w-3.5 mr-1 text-primary" /> Accept All
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setAllItems(false)}
-                className="h-7 text-xs border-white/10 bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                className="h-7 text-xs border-border bg-foreground/5 hover:bg-surface-hover text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5 mr-1" /> Keep All Original
               </Button>
@@ -155,13 +155,13 @@ export function TailorDiffPreviewModal({
         </div>
 
         {/* Scrollable Comparison Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6 custom-scrollbar bg-[#090b0e]">
+        <div className="flex-1 overflow-y-auto p-5 space-y-6 custom-scrollbar bg-background">
           {/* Summary Diff if available */}
           {summary && (
-            <div className="rounded-xl border border-white/[0.08] bg-[#11141b] overflow-hidden">
-              <div className="px-4 py-2.5 bg-white/[0.03] border-b border-white/[0.06] flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold text-zinc-200">
-                  <FileText className="h-4 w-4 text-emerald-400" />
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="px-4 py-2.5 bg-foreground/5 border-b border-border flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+                  <FileText className="h-4 w-4 text-primary" />
                   <span>Professional Summary</span>
                 </div>
                 <Button
@@ -171,8 +171,8 @@ export function TailorDiffPreviewModal({
                   onClick={() => setSummary({ ...summary, accepted: !summary.accepted })}
                   className={`h-7 px-2.5 text-xs font-semibold rounded-lg cursor-pointer ${
                     summary.accepted
-                      ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
-                      : "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5"
+                      ? "bg-primary hover:bg-primary text-primary-foreground font-bold"
+                      : "border-border text-muted-foreground hover:text-foreground hover:bg-surface-hover"
                   }`}
                 >
                   {summary.accepted ? (
@@ -188,22 +188,22 @@ export function TailorDiffPreviewModal({
               </div>
 
               <div className="p-4 grid sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-black/40 border border-white/5 space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                <div className="p-3 rounded-lg bg-surface-inset border border-border space-y-1">
+                  <span className="text-xs font-bold text-muted-foreground">
                     Original Summary
                   </span>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     {summary.original || "(Empty)"}
                   </p>
                 </div>
                 <div
                   className={`p-3 rounded-lg border transition-all space-y-1 ${
                     summary.accepted
-                      ? "bg-emerald-500/[0.08] border-emerald-500/30 text-zinc-100"
-                      : "bg-black/20 border-white/5 text-zinc-400 opacity-60"
+                      ? "bg-primary/[0.08] border-primary/30 text-foreground"
+                      : "bg-surface-inset border-border text-muted-foreground opacity-60"
                   }`}
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                  <span className="text-xs font-bold text-primary">
                     ✨ Tailored Summary
                   </span>
                   <div className="text-xs leading-relaxed">
@@ -218,11 +218,11 @@ export function TailorDiffPreviewModal({
           {groupedItems.map(([groupKey, group]) => {
             const sectionIcon =
               group.sectionType === "experience" ? (
-                <Briefcase className="h-4 w-4 text-emerald-400" />
+                <Briefcase className="h-4 w-4 text-primary" />
               ) : group.sectionType === "leadership" ? (
-                <Users className="h-4 w-4 text-teal-400" />
+                <Users className="h-4 w-4 text-primary" />
               ) : (
-                <FolderGit2 className="h-4 w-4 text-cyan-400" />
+                <FolderGit2 className="h-4 w-4 text-primary" />
               );
 
             const displayTitle = groupKey.split(":")[1] || groupKey;
@@ -230,30 +230,30 @@ export function TailorDiffPreviewModal({
             return (
               <div
                 key={groupKey}
-                className="rounded-xl border border-white/[0.08] bg-[#11141b] overflow-hidden shadow-sm"
+                className="rounded-xl border border-border bg-card overflow-hidden"
               >
                 {/* Group Title Bar */}
-                <div className="px-4 py-2.5 bg-white/[0.03] border-b border-white/[0.06] flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-bold text-zinc-200">
+                <div className="px-4 py-2.5 bg-foreground/5 border-b border-border flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                     {sectionIcon}
                     <span className="truncate">{displayTitle}</span>
                   </div>
-                  <span className="text-[10.5px] text-zinc-400 font-mono">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {group.items.filter((i) => i.accepted).length} of {group.items.length} accepted
                   </span>
                 </div>
 
                 {/* Bullets List */}
-                <div className="divide-y divide-white/[0.04]">
+                <div className="divide-y divide-border">
                   {group.items.map((item, idx) => (
                     <div
                       key={item.id}
                       className={`p-4 transition-colors ${
-                        item.accepted ? "bg-emerald-500/[0.02]" : "bg-transparent opacity-80"
+                        item.accepted ? "bg-primary/[0.02]" : "bg-transparent opacity-80"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3 mb-2.5">
-                        <span className="text-[11px] font-mono text-zinc-400">
+                        <span className="text-xs tabular-nums text-muted-foreground">
                           Bullet #{idx + 1}
                         </span>
                         <Button
@@ -263,8 +263,8 @@ export function TailorDiffPreviewModal({
                           onClick={() => toggleItem(item.id)}
                           className={`h-7 px-3 text-xs font-semibold rounded-lg cursor-pointer transition-all ${
                             item.accepted
-                              ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold shadow-xs shadow-emerald-500/20"
-                              : "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5"
+                              ? "bg-primary hover:bg-primary text-primary-foreground font-bold shadow-xs"
+                              : "border-border text-muted-foreground hover:text-foreground hover:bg-surface-hover"
                           }`}
                         >
                           {item.accepted ? (
@@ -281,11 +281,11 @@ export function TailorDiffPreviewModal({
 
                       <div className="grid sm:grid-cols-2 gap-3">
                         {/* Original */}
-                        <div className="p-3 rounded-lg bg-black/40 border border-white/5 space-y-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">
+                        <div className="p-3 rounded-lg bg-surface-inset border border-border space-y-1">
+                          <span className="text-xs font-bold text-muted-foreground block">
                             Original Text
                           </span>
-                          <p className="text-xs text-zinc-400 leading-relaxed">
+                          <p className="text-xs text-muted-foreground leading-relaxed">
                             {item.original || "(Empty)"}
                           </p>
                         </div>
@@ -294,11 +294,11 @@ export function TailorDiffPreviewModal({
                         <div
                           className={`p-3 rounded-lg border transition-all space-y-1 ${
                             item.accepted
-                              ? "bg-emerald-500/[0.08] border-emerald-500/30 text-zinc-100"
-                              : "bg-black/20 border-white/5 text-zinc-400"
+                              ? "bg-primary/[0.08] border-primary/30 text-foreground"
+                              : "bg-surface-inset border-border text-muted-foreground"
                           }`}
                         >
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">
+                          <span className="text-xs font-bold text-primary block">
                             Suggested wording
                           </span>
                           <div className="text-xs leading-relaxed">
@@ -314,16 +314,16 @@ export function TailorDiffPreviewModal({
           })}
 
           {items.length === 0 && !summary && (
-            <div className="text-center py-12 text-zinc-400 text-sm">
+            <div className="text-center py-12 text-muted-foreground text-sm">
               No bullet differences detected. Your resume content was already well-aligned!
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-white/[0.08] bg-[#11141b]/95 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <p className="text-xs text-zinc-400">
-            Clicking <strong className="text-zinc-200">Apply Changes</strong> will update accepted bullets on your live canvas.
+        <div className="p-4 border-t border-border bg-card backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <p className="text-xs text-muted-foreground">
+            Clicking <strong className="text-foreground">Apply Changes</strong> will update accepted bullets on your live canvas.
           </p>
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             <Button
@@ -331,14 +331,14 @@ export function TailorDiffPreviewModal({
               variant="ghost"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="text-zinc-400 hover:text-white"
+              className="text-muted-foreground hover:text-foreground"
             >
               Cancel
             </Button>
             <Button
               type="button"
               onClick={handleApply}
-              className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold px-5 h-9 rounded-xl shadow-lg shadow-emerald-500/20 cursor-pointer"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-5 h-9 rounded-xl shadow-lg cursor-pointer"
             >
               Apply Accepted Changes ({acceptedCount}) <ArrowRight className="h-4 w-4 ml-1.5" />
             </Button>

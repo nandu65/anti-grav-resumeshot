@@ -18,13 +18,13 @@ const STATUSES = ["wishlist", "applied", "assessment", "interview", "offer", "re
 type Status = typeof STATUSES[number];
 
 const STATUS_COLORS: Record<Status, string> = {
-  wishlist: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30",
-  applied: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
-  assessment: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30",
-  interview: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-  offer: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  rejected: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30",
-  withdrawn: "bg-gray-500/15 text-gray-700 dark:text-gray-300 border-gray-500/30",
+  wishlist: "bg-muted text-muted-foreground border-border",
+  applied: "bg-information/15 text-information border-information/30",
+  assessment: "bg-information/15 text-information border-information/30",
+  interview: "bg-warning/15 text-warning border-warning/30",
+  offer: "bg-primary/15 text-primary border-primary/30",
+  rejected: "bg-destructive/15 text-destructive border-destructive/30",
+  withdrawn: "bg-muted text-muted-foreground border-border",
 };
 
 interface App {
@@ -253,7 +253,7 @@ export default function Applications() {
       <div className="container py-8 sm:py-10 max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
-            <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Applications</h1>
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Applications</h1>
             <p className="text-muted-foreground mt-1">Track every job you apply to and link the resume you used.</p>
           </div>
           <Button size="lg" onClick={openNew} className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
@@ -378,7 +378,7 @@ export default function Applications() {
               </div>
 
               <div>
-                <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Status</div>
+                <div className="text-xs font-semibold text-muted-foreground mb-2">Status</div>
                 <div className="flex flex-wrap gap-1.5">
                   {STATUSES.map(s => (
                     <button key={s} onClick={() => changeStatus(detail.id, s)}
@@ -391,7 +391,7 @@ export default function Applications() {
 
               {detail.optimization_id && (
                 <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase mb-1">Resume used</div>
+                  <div className="text-xs font-semibold text-muted-foreground mb-1">Resume used</div>
                   <div className="text-sm">ATS <span className="font-semibold">{detail.ats_score ?? "—"}</span> · Recruiter <span className="font-semibold">{detail.recruiter_score ?? "—"}</span></div>
                   <Button size="sm" variant="link" className="px-0 h-6" onClick={() => navigate(`/results/${detail.optimization_id}`)}>
                     View analysis <ArrowRight className="h-3 w-3 ml-1" />
@@ -401,14 +401,14 @@ export default function Applications() {
 
               {(detail.recruiter_name || detail.recruiter_email) && (
                 <div>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase mb-1">Recruiter</div>
+                  <div className="text-xs font-semibold text-muted-foreground mb-1">Recruiter</div>
                   <div className="text-sm">{detail.recruiter_name}{detail.recruiter_name && detail.recruiter_email ? " · " : ""}{detail.recruiter_email && <a className="text-primary underline" href={`mailto:${detail.recruiter_email}`}>{detail.recruiter_email}</a>}</div>
                 </div>
               )}
 
               {detail.notes && (
                 <div>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase mb-1">Notes</div>
+                  <div className="text-xs font-semibold text-muted-foreground mb-1">Notes</div>
                   <p className="text-sm whitespace-pre-wrap">{detail.notes}</p>
                 </div>
               )}
@@ -416,7 +416,7 @@ export default function Applications() {
               <AddNoteBox onAdd={(t) => addNote(detail.id, t)} />
 
               <div>
-                <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Timeline</div>
+                <div className="text-xs font-semibold text-muted-foreground mb-2">Timeline</div>
                 {events.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No events yet.</p>
                 ) : (
@@ -426,7 +426,7 @@ export default function Applications() {
                         <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
                         <div className="text-sm font-medium">{e.event_title}</div>
                         {e.notes && <div className="text-xs text-muted-foreground whitespace-pre-wrap">{e.notes}</div>}
-                        <div className="text-[11px] text-muted-foreground mt-0.5">{new Date(e.event_date).toLocaleString()}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{new Date(e.event_date).toLocaleString()}</div>
                       </li>
                     ))}
                   </ol>
@@ -447,8 +447,8 @@ export default function Applications() {
 
 function StatCard({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
   return (
-    <div className={`rounded-xl border ${accent ? "border-emerald-500/40 bg-emerald-500/5" : "border-border bg-gradient-card"} p-3 shadow-card`}>
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">{label}</div>
+    <div className={`rounded-xl border ${accent ? "border-primary/40 bg-primary/5" : "border-border bg-gradient-card"} p-3 shadow-card`}>
+      <div className="text-xs text-muted-foreground font-semibold">{label}</div>
       <div className="font-display text-2xl font-bold">{value}</div>
     </div>
   );
@@ -465,7 +465,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function EmptyState({ onAdd, hasAny }: { onAdd: () => void; hasAny: boolean }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border p-10 text-center bg-gradient-card">
+    <div className="rounded-xl border border-dashed border-border p-10 text-center bg-gradient-card">
       <Briefcase className="h-10 w-10 text-primary mx-auto mb-3" />
       <h3 className="font-display text-xl font-semibold">{hasAny ? "No applications match your filters" : "Your job search starts here."}</h3>
       <p className="text-muted-foreground text-sm mt-1 max-w-md mx-auto">
@@ -482,9 +482,9 @@ function ListView({ apps, onOpen, onEdit, onDelete }: { apps: App[]; onOpen: (id
   return (
     <>
       {/* Desktop table */}
-      <div className="hidden md:block rounded-2xl border border-border overflow-hidden shadow-card">
+      <div className="hidden md:block rounded-lg border border-border bg-card overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+          <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
               <th className="text-left p-3">Company / Role</th>
               <th className="text-left p-3">Status</th>
@@ -541,12 +541,12 @@ function ListView({ apps, onOpen, onEdit, onDelete }: { apps: App[]; onOpen: (id
 
 function KanbanView({ apps, onOpen, onStatus }: { apps: App[]; onOpen: (id: string) => void; onStatus: (id: string, s: Status) => void; }) {
   const KANBAN_COLS: { status: Status; title: string; icon: any; color: string }[] = [
-    { status: "wishlist", title: "Wishlist", icon: Briefcase, color: "text-slate-400" },
-    { status: "applied", title: "Applied", icon: CheckCircle2, color: "text-blue-400" },
-    { status: "assessment", title: "Assessment", icon: Zap, color: "text-purple-400" },
-    { status: "interview", title: "Interview", icon: Award, color: "text-amber-400" },
-    { status: "offer", title: "Offer Landed", icon: Sparkles, color: "text-emerald-400" },
-    { status: "rejected", title: "Archived", icon: Trash2, color: "text-red-400" },
+    { status: "wishlist", title: "Wishlist", icon: Briefcase, color: "text-muted-foreground" },
+    { status: "applied", title: "Applied", icon: CheckCircle2, color: "text-information" },
+    { status: "assessment", title: "Assessment", icon: Zap, color: "text-information" },
+    { status: "interview", title: "Interview", icon: Award, color: "text-warning" },
+    { status: "offer", title: "Offer Landed", icon: Sparkles, color: "text-primary" },
+    { status: "rejected", title: "Archived", icon: Trash2, color: "text-destructive" },
   ];
 
   const getNextStatus = (current: Status): Status | null => {
@@ -565,13 +565,13 @@ function KanbanView({ apps, onOpen, onStatus }: { apps: App[]; onOpen: (id: stri
         {KANBAN_COLS.map(({ status, title, icon: Icon, color }) => {
           const col = apps.filter(a => a.status === status);
           return (
-            <div key={status} className="rounded-2xl border border-white/[0.08] bg-[#11141b]/90 backdrop-blur-xl p-3.5 min-h-[420px] flex flex-col shadow-xl">
+            <div key={status} className="rounded-xl border border-border bg-card p-3.5 min-h-[420px] flex flex-col">
               <div className="flex items-center justify-between mb-3 px-1">
                 <div className="flex items-center gap-2">
                   <Icon className={`h-4 w-4 ${color}`} />
-                  <span className="font-display text-sm font-bold text-zinc-100">{title}</span>
+                  <span className="font-display text-sm font-bold text-foreground">{title}</span>
                 </div>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-300 font-mono font-bold">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-foreground/5 text-muted-foreground tabular-nums font-bold">
                   {col.length}
                 </span>
               </div>
@@ -581,34 +581,34 @@ function KanbanView({ apps, onOpen, onStatus }: { apps: App[]; onOpen: (id: stri
                   return (
                     <div 
                       key={a.id} 
-                      className="group rounded-xl border border-white/[0.08] bg-[#161922] hover:border-emerald-500/40 p-3.5 shadow-lg transition-all hover:shadow-emerald-500/5 hover:-translate-y-0.5 flex flex-col justify-between"
+                      className="group rounded-xl border border-border bg-surface hover:border-primary/40 p-3.5 shadow-lg transition-all hover:-translate-y-0.5 flex flex-col justify-between"
                     >
                       <button onClick={() => onOpen(a.id)} className="text-left w-full">
                         <div className="flex items-start justify-between gap-2 mb-1">
-                          <div className="font-display font-bold text-sm text-zinc-100 group-hover:text-emerald-400 transition-colors line-clamp-1">
+                          <div className="font-display font-bold text-sm text-foreground group-hover:text-primary transition-colors line-clamp-1">
                             {a.company_name}
                           </div>
                           {a.ats_score != null && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono shrink-0">
+                            <span className="text-xs px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30 tabular-nums shrink-0">
                               ATS {a.ats_score}
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-zinc-400 line-clamp-1">{a.job_title}</div>
+                        <div className="text-xs text-muted-foreground line-clamp-1">{a.job_title}</div>
                         {a.location && (
-                          <div className="text-[11px] text-zinc-500 mt-1 flex items-center gap-1">
+                          <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                             <MapPin className="h-3 w-3" />
                             <span className="truncate">{a.location}</span>
                           </div>
                         )}
                       </button>
 
-                      <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                      <div className="mt-3 pt-2.5 border-t border-border flex items-center justify-between gap-2">
                         <Select value={a.status} onValueChange={(v) => onStatus(a.id, v as Status)}>
-                          <SelectTrigger className="h-6 text-[11px] bg-[#11141b] border-white/10 text-zinc-300 w-28">
+                          <SelectTrigger className="h-6 text-xs bg-card border-border text-muted-foreground w-28">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent className="bg-[#161922] border-white/10 text-zinc-200">
+                          <SelectContent className="bg-surface border-border text-foreground">
                             {STATUSES.map(x => <SelectItem key={x} value={x} className="capitalize text-xs">{x}</SelectItem>)}
                           </SelectContent>
                         </Select>
@@ -618,7 +618,7 @@ function KanbanView({ apps, onOpen, onStatus }: { apps: App[]; onOpen: (id: stri
                             size="sm"
                             variant="ghost"
                             onClick={() => onStatus(a.id, nextStatus)}
-                            className="h-6 px-2 text-[10px] font-bold text-emerald-400 hover:bg-emerald-500/10 gap-1 ml-auto"
+                            className="h-6 px-2 text-xs font-bold text-primary hover:bg-primary/10 gap-1 ml-auto"
                             title={`Advance to ${nextStatus}`}
                           >
                             <span>Move</span>
@@ -630,7 +630,7 @@ function KanbanView({ apps, onOpen, onStatus }: { apps: App[]; onOpen: (id: stri
                   );
                 })}
                 {col.length === 0 && (
-                  <div className="h-32 border-2 border-dashed border-white/[0.04] rounded-xl flex items-center justify-center text-xs text-zinc-500 italic">
+                  <div className="h-32 border-2 border-dashed border-border rounded-xl flex items-center justify-center text-xs text-muted-foreground italic">
                     No applications
                   </div>
                 )}
@@ -647,7 +647,7 @@ function AddNoteBox({ onAdd }: { onAdd: (text: string) => void }) {
   const [v, setV] = useState("");
   return (
     <div>
-      <div className="text-xs font-semibold text-muted-foreground uppercase mb-1">Add a note</div>
+      <div className="text-xs font-semibold text-muted-foreground mb-1">Add a note</div>
       <div className="flex gap-2">
         <Input value={v} onChange={e => setV(e.target.value)} placeholder="e.g. HR called on July 20" />
         <Button onClick={() => { onAdd(v); setV(""); }} disabled={!v.trim()}>Add</Button>

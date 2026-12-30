@@ -21,7 +21,7 @@ export default function Notifications() {
       <main className="container mx-auto max-w-3xl px-4 py-8">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h1 className="text-2xl font-bold">Notifications</h1>
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Notifications</h1>
             <p className="text-sm text-muted-foreground">
               {unread > 0 ? `${unread} unread message${unread > 1 ? "s" : ""}` : "You're all caught up."}
             </p>
@@ -42,8 +42,8 @@ export default function Notifications() {
             {items.map((n) => {
               if (!n) return null;
               const Icon = n.severity === "warn" ? AlertTriangle : n.severity === "success" ? CheckCircle2 : Info;
-              const tone = n.severity === "warn" ? "text-amber-600 dark:text-amber-400"
-                : n.severity === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-primary";
+              const tone = n.severity === "warn" ? "text-warning"
+                : n.severity === "success" ? "text-primary" : "text-primary";
               return (
                 <Card key={n.id} className={n.read_at ? "" : "border-primary/40 bg-primary/5"}>
                   <CardContent className="p-4 flex gap-3">

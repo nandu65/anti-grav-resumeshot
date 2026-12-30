@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Download, Loader2, Target, Sparkles, ListChecks, Lightbulb, Tag, FileText, Mail, Building2, GraduationCap, BarChart3, Eye, Code2, ExternalLink, TrendingUp, TrendingDown, Minus, Award, Wand2, Lock, MapPin, Briefcase, Printer } from "lucide-react";
+import { Check, ChevronDown, Code2, Download, ExternalLink, Eye, FileText, Loader2, Lock, Plus, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Navbar } from "@/components/Navbar";
 import { DiffView } from "@/components/DiffView";
-import { KeywordHighlight } from "@/components/KeywordHighlight";
+import { ResumePaper } from "@/components/ResumePaper";
 import { ShareScoreDialog } from "@/components/ShareScoreDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCoverLetterPdf } from "@/lib/pdfExport";
@@ -75,6 +75,10 @@ export default function Results() {
   const [isExporting, setIsExporting] = useState(false);
   const v2Enabled = useFeatureFlag("ats_engine_v2");
   const [showV2, setShowV2] = useState(false);
+  const [tab, setTab] = useState("resume");
+  const tabsRef = useRef<HTMLDivElement>(null);
+  /** Skills the job asks for that the user says they have. */
+  const [confirmed, setConfirmed] = useState<string[]>([]);
   const [v2Status, setV2Status] = useState<AnalysisStatus>("idle");
   const [v2Result, setV2Result] = useState<AtsEngineV2Result | null>(null);
   const [v2Error, setV2Error] = useState<string | null>(null);
@@ -115,6 +119,22 @@ export default function Results() {
   };
 
   useEffect(load, [id]);
+
+  const paid = plan === "basic" || plan === "pro";
+  /** The resume on screen: rewrites only for paid plans, plus the skills they confirmed. */
+  const shown = useMemo<ResumeData | null>(() => {
+    if (!opt) return null;
+    try {
+      const data = buildTailoredResume(paid ? opt : { ...opt, professional_summary: null, improved_bullets: null });
+      return hasResumeContent(data) ? withSkills(data, confirmed) : null;
+    } catch {
+      return null;
+    }
+  }, [opt, paid, confirmed]);
+  const matchedWords = useMemo(
+    () => [...(opt?.keyword_density ?? []).filter((k) => k.resume_count > 0).map((k) => k.keyword), ...confirmed],
+    [opt, confirmed],
+  );
 
   const generateCoverLetter = async () => {
     if (!id) return;
@@ -173,8 +193,6 @@ export default function Results() {
   const recruiter = opt.recruiter_score ?? 0;
   const breakdown = opt.score_breakdown ?? [];
   const recs = opt.recommendations ?? [];
-  const scoreColor = score >= 75 ? "text-primary" : score >= 50 ? "text-warning" : "text-destructive";
-  const recruiterColor = recruiter >= 75 ? "text-primary" : recruiter >= 50 ? "text-warning" : "text-destructive";
 
   // Plan-based feature gates
   const isFree = plan === "free";
@@ -185,7 +203,7 @@ export default function Results() {
   const hiddenMissingCount = isFree ? Math.max(0, (opt.missing_keywords?.length ?? 0) - 2) : 0;
 
   const UpgradeOverlay = ({ label = "Upgrade to unlock", to = "/pricing" }: { label?: string; to?: string }) => (
-    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/70 backdrop-blur-sm rounded-2xl">
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/70 backdrop-blur-sm rounded-xl">
       <div className="h-12 w-12 rounded-full bg-background border border-border flex items-center justify-center mb-3 shadow-md">
         <Lock className="h-5 w-5 text-muted-foreground" />
       </div>
@@ -200,9 +218,6 @@ export default function Results() {
   const TeaserCTA = ({ hiddenLabel, target = "Pro" }: { hiddenLabel: string; target?: string }) => (
     <div className="mt-4 rounded-xl border border-primary/40 bg-gradient-card p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
       <div className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-lg bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow shrink-0">
-          <Lock className="h-4 w-4" />
-        </div>
         <div>
           <div className="text-sm font-semibold">{hiddenLabel}</div>
           <div className="text-xs text-muted-foreground">Upgrade to {target} to unlock the full output.</div>
@@ -233,7 +248,7 @@ export default function Results() {
   // Returns null, after telling the user why, when an export would be nearly empty.
   const buildExport = (o: Optimization): ResumeData | null => {
     const data = buildTailoredResume(o);
-    if (hasResumeContent(data)) return data;
+    if (hasResumeContent(data)) return withSkills(data, confirmed);
     toast.error("We couldn't find sections like Experience or Education in this resume. Upload it in the Resume Builder to export it.");
     return null;
   };
@@ -245,64 +260,16 @@ export default function Results() {
     navigate("/tools/builder");
   };
 
-  const deltaCopy = (() => {
-    if (delta == null) return null;
-    if (delta >= 5) return { tone: "up" as const, text: `+${delta} improvement vs your last version`, sub: "Your tailoring made a measurable difference." };
-    if (delta <= -5) return { tone: "down" as const, text: `${delta} from last version`, sub: "Some changes hurt the match — review the recommendations." };
-    return { tone: "flat" as const, text: `${delta >= 0 ? "+" : ""}${delta} vs last version`, sub: score >= 75
-      ? "ATS score was already strong. Improvements focused on recruiter appeal, wording quality, and impact."
-      : "Score moved slightly. Apply the recommendations below to push it higher." };
-  })();
+  const verdict = score >= 80 ? "A strong match" : score >= 65 ? "A good match" : score >= 45 ? "A fair start" : "A long way off";
+  const change = delta == null || delta === 0 ? "" : delta > 0 ? `, up ${delta} from last time` : `, down ${-delta} from last time`;
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="container py-6 sm:py-10 max-w-5xl">
-        <Button asChild variant="ghost" size="sm" className="mb-4">
-          <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-1.5" /> Back</Link>
-        </Button>
+  const openTab = (value: string) => {
+    setTab(value);
+    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-8">
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight break-words">{opt.title || "Your tailored resume"}</h1>
-            <div className="flex flex-wrap gap-x-2 gap-y-1 items-center text-sm text-muted-foreground mt-1.5">
-              {opt.company && <span className="inline-flex items-center gap-1 min-w-0"><Building2 className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{opt.company}</span></span>}
-              {opt.role && <span>· {opt.role}</span>}
-              <span>· {new Date(opt.created_at).toLocaleString()}</span>
-              {opt.rewrite_level && <span className="rounded-full bg-accent px-2 py-0.5 text-xs capitalize">{opt.rewrite_level} rewrite</span>}
-            </div>
-          </div>
-          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 w-full lg:w-auto lg:justify-end">
-            <ShareScoreDialog
-              score={score}
-              previousScore={prevScore}
-              recruiterScore={recruiter || null}
-              optimizationId={opt.id}
-              company={opt.company}
-              role={opt.role}
-              title={opt.title}
-            />
-            {(v2Enabled || opt.engine_version === "2.0.0") && (
-              <Button
-                size="lg"
-                variant={showV2 ? "secondary" : "outline"}
-                onClick={() => (v2Result ? setShowV2((v) => !v) : void runV2Audit())}
-                className="w-full sm:w-auto"
-              >
-                <BarChart3 className="h-4 w-4 mr-2" />
-                {showV2 ? "Hide detailed report" : "Detailed ATS report"}
-              </Button>
-            )}
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={openInBuilder}
-              className="w-full sm:w-auto border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 cursor-pointer"
-            >
-              <Sparkles className="h-4 w-4 mr-2 text-emerald-400" /> Edit in Builder
-            </Button>
-            <Button size="lg" variant="outline" onClick={() => {
-              try {
+  const trackApplication = () => {
+    try {
                 localStorage.setItem("app:prefill", JSON.stringify({
                   company_name: opt.company || "",
                   job_title: opt.role || opt.title || "",
@@ -314,19 +281,94 @@ export default function Results() {
                 }));
               } catch {}
               navigate("/applications?new=1");
-            }} className="w-full sm:w-auto"><Briefcase className="h-4 w-4 mr-2" /> Track This Application</Button>
-            {!canDownload ? (
-              <Button size="lg" onClick={() => navigate("/pricing")} className="w-full sm:w-auto bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
-                <Lock className="h-4 w-4 mr-2" /> Upgrade to download
-              </Button>
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="lg" className="w-full sm:w-auto bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
-                    {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />} {isExporting ? "Making PDF…" : "Download"}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-60">
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+
+      <div className="grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section aria-label="Your resume" className="order-2 px-4 py-6 lg:order-1 lg:px-8">
+          <div className="mx-auto max-w-[760px]">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <p className="text-[15px]"><mark className="bg-mark px-1.5 py-0.5 text-mark-foreground">Highlighted</mark> words match the job</p>
+              <button type="button" onClick={openInBuilder} className="min-h-9 shrink-0 font-semibold hover:underline">Edit resume</button>
+            </div>
+            <ResumePaper resume={shown} plainText={opt.resume_text} words={matchedWords} className="text-[13px] shadow-elegant sm:text-[15px] lg:min-h-[960px]" />
+          </div>
+        </section>
+
+        <aside className="order-1 border-border bg-card px-4 py-7 lg:order-2 lg:border-l lg:px-9">
+          <div className="lg:sticky lg:top-24">
+            <h1 className="font-sans text-base font-normal tracking-normal text-muted-foreground">
+              {[opt.company || opt.title, opt.role].filter(Boolean).join(", ") || "Your tailored resume"}
+            </h1>
+            <div className="mt-2 flex items-end gap-4">
+              <div className="font-display text-[6rem] font-bold leading-[.8] tracking-[-.05em]">{score}</div>
+              <div>
+                <div className="font-display text-xl font-bold">{verdict}</div>
+                <div className="text-muted-foreground">out of 100{change}</div>
+              </div>
+            </div>
+
+            {(breakdown.length > 0 || recruiter > 0) && (
+              <div className="mt-8">
+                {!isFree && breakdown.map((c) => <ScoreRow key={c.key} label={ROW_LABELS[c.key] ?? c.label} detail={c.detail} score={c.score} max={c.max} />)}
+                {recruiter > 0 && <ScoreRow label="Recruiter view" detail="Clear wording, action verbs and results with numbers." score={recruiter} max={100} />}
+                {isFree && breakdown.length > 0 && (
+                  <p className="mt-3 text-sm text-muted-foreground">See what makes up your score with a paid plan. <Link to="/pricing" className="font-semibold text-leaf underline">See plans</Link></p>
+                )}
+              </div>
+            )}
+
+            <h2 className="mt-9 font-display text-2xl font-bold">Do these next</h2>
+            <div className="divide-y divide-border">
+              <div className="py-5">
+                <h3 className="font-sans text-[17px] font-semibold tracking-normal">Have you used any of these?</h3>
+                {visibleMissingKeywords.length > 0 ? (
+                  <>
+                    <p className="mt-0.5 text-muted-foreground">The job asks for them. Tap only what's true, and we'll add it to your skills.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {visibleMissingKeywords.map((k) => {
+                        const on = confirmed.includes(k);
+                        return (
+                          <button key={k} type="button" aria-pressed={on} onClick={() => setConfirmed((list) => (on ? list.filter((x) => x !== k) : [...list, k]))}
+                            className={`flex min-h-10 items-center gap-1.5 rounded-[8px] border px-3 text-[15px] font-medium transition-colors ${on ? "border-mark bg-mark text-mark-foreground" : "border-input bg-card hover:border-primary"}`}>
+                            {on ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />} {k}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {confirmed.length > 0 && <p className="mt-3 text-sm text-muted-foreground">Added to the page here, your download and the builder. Your score updates on the next check.</p>}
+                    {hiddenMissingCount > 0 && <p className="mt-3 text-sm text-muted-foreground">{hiddenMissingCount} more with a paid plan. <Link to="/pricing" className="font-semibold text-leaf underline">See plans</Link></p>}
+                  </>
+                ) : (
+                  <p className="mt-0.5 text-muted-foreground">Nothing important is missing from your resume.</p>
+                )}
+              </div>
+              {recs.slice(0, 3).map((r, i) => <p key={i} className="py-4 leading-relaxed">{r}</p>)}
+              {recs.length > 3 && (
+                <details className="group py-4">
+                  <summary className="flex w-fit cursor-pointer list-none items-center gap-1 font-semibold text-leaf [&::-webkit-details-marker]:hidden">{recs.length - 3} more <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                  {recs.slice(3).map((r, i) => <p key={i} className="mt-3 leading-relaxed">{r}</p>)}
+                </details>
+              )}
+              <NextStep title="Check the new wording" text="See each line before and after" action="Review" onClick={() => openTab("resume")} />
+              <NextStep title={opt.cover_letter ? "Your cover letter is ready" : "Write a cover letter"} text="Uses only what's in your resume" action={opt.cover_letter ? "Read it" : "Write it"} onClick={() => openTab("cover")} />
+              <NextStep title="Keep track of this job" text="Save it to your applications" action="Save" onClick={trackApplication} />
+            </div>
+
+            <div className="mt-4 grid gap-2.5">
+              {!canDownload ? (
+                <Button size="lg" onClick={() => navigate("/pricing")} className="h-14 w-full text-[17px]"><Lock className="mr-2 h-5 w-5" /> Upgrade to download</Button>
+              ) : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="lg" className="h-14 w-full text-[17px]">
+                      {isExporting ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Making your PDF</> : <><Download className="mr-2 h-5 w-5" /> Download resume</>}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64">
                   <DropdownMenuItem
                     disabled={isExporting}
                     onClick={() => { const data = buildExport(opt); if (data) void downloadPdf(data); }}
@@ -349,21 +391,38 @@ export default function Results() {
                     if (!data) return;
                     await downloadResumeDocxFromData(data, EXPORT_TEMPLATE);
                   }}><FileText className="h-4 w-4 mr-2" /> Word</DropdownMenuItem>}
-                  {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeTxtFromData(data); }}><FileText className="h-4 w-4 mr-2" /> Plain text (ATS-safe)</DropdownMenuItem>}
+                  {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeTxtFromData(data); }}><FileText className="h-4 w-4 mr-2" /> Plain text</DropdownMenuItem>}
                   {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeMarkdownFromData(data); }}><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>}
                   {!proOnly && (
                     <DropdownMenuItem onClick={() => navigate("/pricing")} className="text-muted-foreground">
-                      <Lock className="h-4 w-4 mr-2" /> DOCX / TXT / Markdown — Pro
+                      <Lock className="h-4 w-4 mr-2" /> Word, text and Markdown come with Pro
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+                </DropdownMenu>
+              )}
+              <ShareScoreDialog
+                score={score}
+                previousScore={prevScore}
+                recruiterScore={recruiter || null}
+                optimizationId={opt.id}
+                company={opt.company}
+                role={opt.role}
+                title={opt.title}
+              />
+              {(v2Enabled || opt.engine_version === "2.0.0") && (
+                <Button size="lg" variant="outline" onClick={() => (v2Result ? setShowV2((v) => !v) : void runV2Audit())}>
+                  {showV2 ? "Hide the detailed report" : "Detailed report"}
+                </Button>
+              )}
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">Checked {new Date(opt.created_at).toLocaleString()}{opt.rewrite_level ? `, ${REWRITE_LABELS[opt.rewrite_level] ?? opt.rewrite_level} rewording` : ""}</p>
           </div>
-        </div>
+        </aside>
+      </div>
 
         {showV2 && (
-          <div className="mb-8">
+          <div className="container max-w-[1240px] pt-8">
             <Suspense fallback={<div className="p-8 text-center text-xs text-muted-foreground">Loading ATS Engine 2.0 Dashboard...</div>}>
               <AtsResultsDashboardV2
                 result={v2Result}
@@ -377,153 +436,26 @@ export default function Results() {
           </div>
         )}
 
-        {/* Score panel */}
-        <div className="grid lg:grid-cols-5 gap-5 mb-6">
-          {/* ATS score */}
-          <div className="lg:col-span-3 rounded-2xl border border-border bg-gradient-card p-7 shadow-card">
-            <div className="flex flex-col sm:flex-row items-center gap-7">
-              <div className="relative h-36 w-36 shrink-0">
-                <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="42" stroke="hsl(var(--muted))" strokeWidth="8" fill="none" />
-                  <circle cx="50" cy="50" r="42" stroke="hsl(var(--primary))" strokeWidth="8" fill="none"
-                    strokeLinecap="round" strokeDasharray={`${(score / 100) * 264} 264`} />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className={`font-display text-4xl font-extrabold ${scoreColor}`}>{score}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">/ 100 ATS</div>
-                </div>
-              </div>
-              <div className="flex-1 text-center sm:text-left min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-                  <Target className="h-3.5 w-3.5" /> ATS Match Score
-                </div>
-                <h2 className="font-display text-2xl font-bold mt-2">
-                  {score >= 80 ? "Strong match" : score >= 65 ? "Good match — push it higher" : score >= 45 ? "Needs more tailoring" : "Significant gaps"}
-                </h2>
-                {deltaCopy && (
-                  <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
-                    {deltaCopy.tone === "up" && <TrendingUp className="h-4 w-4 text-primary" />}
-                    {deltaCopy.tone === "down" && <TrendingDown className="h-4 w-4 text-destructive" />}
-                    {deltaCopy.tone === "flat" && <Minus className="h-4 w-4 text-muted-foreground" />}
-                    <span className="font-semibold">{prevScore} → {score}</span>
-                    <span className={deltaCopy.tone === "up" ? "text-primary" : deltaCopy.tone === "down" ? "text-destructive" : "text-muted-foreground"}>
-                      {deltaCopy.text}
-                    </span>
-                  </div>
-                )}
-                {deltaCopy && <p className="mt-2 text-xs text-muted-foreground">{deltaCopy.sub}</p>}
-                {!deltaCopy && <p className="mt-2 text-sm text-muted-foreground">First version for this job — re-run after edits to track improvements.</p>}
-              </div>
-            </div>
-          </div>
-
-          {/* Recruiter Appeal */}
-          <div className="lg:col-span-2 rounded-2xl border border-border bg-gradient-card p-7 shadow-card flex flex-col">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-              <Award className="h-3.5 w-3.5" /> Recruiter Appeal
-            </div>
-            <div className="flex items-baseline gap-2 mt-2">
-              <div className={`font-display text-5xl font-extrabold ${recruiterColor}`}>{recruiter}</div>
-              <div className="text-sm text-muted-foreground">/ 100</div>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {recruiter >= 75 ? "Strong verbs, metrics, and clarity." : recruiter >= 50 ? "Decent — sharpen verbs and add metrics." : "Reads weak to a recruiter — rewrite for impact."}
-            </p>
-            <div className="mt-4 h-2 w-full bg-muted rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-primary transition-all" style={{ width: `${recruiter}%` }} />
-            </div>
-            <div className="mt-auto pt-4 text-xs text-muted-foreground leading-relaxed">
-              Measures clarity, action verbs, quantified impact, and persuasive tone — not just keyword matching.
-            </div>
-          </div>
-        </div>
-
-        {/* Score breakdown */}
-        {breakdown.length > 0 && (
-          <div className="relative rounded-2xl border border-border bg-card p-6 shadow-card mb-6">
-            <div className="flex items-center gap-2 mb-5">
-              <div className="h-8 w-8 rounded-lg bg-accent flex items-center justify-center text-accent-foreground"><BarChart3 className="h-4 w-4" /></div>
-              <h3 className="font-display font-semibold">Score breakdown</h3>
-              <span className="ml-auto text-xs text-muted-foreground">Weighted out of 100</span>
-            </div>
-            <div className={`grid sm:grid-cols-2 gap-4 ${isFree ? "blur-md pointer-events-none select-none" : ""}`}>
-              {breakdown.map((c) => {
-                const pct = c.max ? (c.score / c.max) * 100 : 0;
-                const tone = pct >= 75 ? "bg-primary" : pct >= 45 ? "bg-warning" : "bg-destructive";
-                return (
-                  <div key={c.key} className="rounded-xl border border-border bg-background p-4">
-                    <div className="flex items-baseline justify-between gap-2 mb-1">
-                      <div className="text-sm font-semibold">{c.label}</div>
-                      <div className="text-sm tabular-nums"><span className="font-bold">{c.score}</span><span className="text-muted-foreground">/{c.max}</span></div>
-                    </div>
-                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                      <div className={`h-full ${tone} transition-all`} style={{ width: `${pct}%` }} />
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">{c.detail}</p>
-                  </div>
-                );
-              })}
-            </div>
-            {isFree && <UpgradeOverlay label="Score breakdown is a Basic feature" />}
-          </div>
-        )}
-
-        {/* Recommendations */}
-        {recs.length > 0 && (
-          <div className="rounded-2xl border border-primary/30 bg-gradient-card p-6 shadow-card mb-6">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="h-8 w-8 rounded-lg bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow"><Wand2 className="h-4 w-4" /></div>
-              <h3 className="font-display font-semibold">Top ways to improve your score</h3>
-            </div>
-            <ol className="space-y-2.5">
-              {recs.map((r, i) => (
-                <li key={i} className="flex gap-3 text-sm">
-                  <span className="h-6 w-6 shrink-0 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">{i + 1}</span>
-                  <span className="leading-relaxed">{r}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-
-        <Tabs defaultValue="resume" className="w-full">
-          <TabsList className="w-full justify-start flex-wrap h-auto bg-card border border-border">
-            <TabsTrigger value="resume"><Sparkles className="h-4 w-4 mr-1.5" /> Tailored Resume</TabsTrigger>
-            <TabsTrigger value="map"><MapPin className="h-4 w-4 mr-1.5" /> Keyword Map</TabsTrigger>
-            <TabsTrigger value="keywords"><BarChart3 className="h-4 w-4 mr-1.5" /> Keyword Density</TabsTrigger>
-            <TabsTrigger value="cover"><Mail className="h-4 w-4 mr-1.5" /> Cover Letter</TabsTrigger>
-            <TabsTrigger value="company"><Building2 className="h-4 w-4 mr-1.5" /> Company Brief</TabsTrigger>
-            <TabsTrigger value="gaps"><GraduationCap className="h-4 w-4 mr-1.5" /> Skill Gaps</TabsTrigger>
+      <div ref={tabsRef} className="scroll-mt-16 border-t border-border bg-card">
+      <div className="container max-w-[1080px] py-10 lg:py-14">
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
+          <TabsList className="h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
+            {[["resume", "New wording"], ["map", "The job, marked up"], ["keywords", "Keyword count"], ["cover", "Cover letter"], ["company", "Company"], ["gaps", "Skill gaps"]].map(([value, label]) => (
+              <TabsTrigger key={value} value={value} className="-mb-px min-h-12 rounded-none border-b-[3px] border-transparent bg-transparent px-0 text-base font-semibold text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">{label}</TabsTrigger>
+            ))}
           </TabsList>
 
           {/* RESUME TAB */}
-          <TabsContent value="resume" className="space-y-6 mt-6">
-            <div className="grid md:grid-cols-2 gap-6">
-              <Card icon={Tag} title="Missing keywords">
-                <div className="flex flex-wrap gap-2">
-                  {visibleMissingKeywords.map((k) => (
-                    <span key={k} className="inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-3 py-1 text-xs font-medium text-foreground">{k}</span>
-                  ))}
-                  {!opt.missing_keywords?.length && <p className="text-sm text-muted-foreground">No major keywords missing — nice work!</p>}
-                </div>
-                {hiddenMissingCount > 0 && (
-                  <div className="mt-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3 flex items-center justify-between gap-3">
-                    <div className="text-xs text-muted-foreground">
-                      <Lock className="h-3 w-3 inline mr-1" /> +{hiddenMissingCount} more keywords hidden on Free.
-                    </div>
-                    <Button size="sm" variant="outline" onClick={() => navigate("/pricing")}>Upgrade</Button>
-                  </div>
-                )}
-              </Card>
+          <TabsContent value="resume" className="space-y-12 mt-8">
               <div className="relative">
-                <Card icon={ListChecks} title="Skills to add">
+                <Card title="Skills the job mentions">
                   {(() => {
                     const skills = opt.skills_to_add ?? [];
                     if (proOnly) {
                       return (
                         <div className="flex flex-wrap gap-2">
                           {skills.map((s) => (
-                            <span key={s} className="inline-flex items-center rounded-full bg-gradient-primary text-primary-foreground px-3 py-1 text-xs font-medium">{s}</span>
+                            <span key={s} className="inline-flex items-center rounded-[4px] bg-surface-selected px-2.5 py-1 text-sm font-medium">{s}</span>
                           ))}
                           {!skills.length && <p className="text-sm text-muted-foreground">All key skills already present.</p>}
                         </div>
@@ -538,25 +470,24 @@ export default function Results() {
                         <>
                           <div className="flex flex-wrap gap-2">
                             {visible.map((s) => (
-                              <span key={s} className="inline-flex items-center rounded-full bg-gradient-primary text-primary-foreground px-3 py-1 text-xs font-medium">{s}</span>
+                              <span key={s} className="inline-flex items-center rounded-[4px] bg-surface-selected px-2.5 py-1 text-sm font-medium">{s}</span>
                             ))}
                             {hidden.map((s, i) => (
-                              <span key={`b-${i}`} className="inline-flex items-center rounded-full bg-gradient-primary text-primary-foreground px-3 py-1 text-xs font-medium blur-sm select-none">{s}</span>
+                              <span key={`b-${i}`} className="inline-flex items-center rounded-[4px] bg-surface-selected px-2.5 py-1 text-sm font-medium blur-sm select-none">{s}</span>
                             ))}
                           </div>
-                          {hidden.length > 0 && <TeaserCTA hiddenLabel={`+${hidden.length} more skill suggestions hidden`} />}
+                          {hidden.length > 0 && <TeaserCTA hiddenLabel={`+${hidden.length} more skills`} />}
                         </>
                       );
                     }
                     return <LockedLines />;
                   })()}
                 </Card>
-                {isFree && <UpgradeOverlay label="Skills suggestions are a Pro feature" />}
+                {isFree && <UpgradeOverlay label="Skill suggestions come with Pro" />}
               </div>
-            </div>
 
             <div className="relative">
-              <Card icon={Sparkles} title="Suggested professional summary">
+              <Card title="Summary">
                 {(() => {
                   const summary = opt.professional_summary?.trim() || "";
                   if (isFree) return <LockedLines />;
@@ -570,16 +501,16 @@ export default function Results() {
                       <p className="text-sm leading-relaxed text-foreground/90">
                         {words.slice(0, cut).join(" ")} <span className="blur-sm select-none">{words.slice(cut).join(" ")}</span>
                       </p>
-                      <TeaserCTA hiddenLabel="Full AI-rewritten summary hidden" />
+                      <TeaserCTA hiddenLabel="The rest of your new summary" />
                     </>
                   );
                 })()}
               </Card>
-              {isFree && <UpgradeOverlay label="Profile summary rewrite is a Pro feature" />}
+              {isFree && <UpgradeOverlay label="Summary rewrites come with Pro" />}
             </div>
 
             <div className="relative">
-              <Card icon={Lightbulb} title="Improved work experience bullets" right={proOnly ? (
+              <Card title="Your lines" right={proOnly ? (
                 <Button variant="ghost" size="sm" onClick={() => setDiffMode(!diffMode)}>
                   <Eye className="h-3.5 w-3.5 mr-1" /> {diffMode ? "Side-by-side" : "Diff view"}
                 </Button>
@@ -593,14 +524,14 @@ export default function Results() {
                           <div key={i} className="rounded-xl border border-border bg-background p-4">
                             {diffMode ? (
                               <>
-                                <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-2">Changes</div>
+                                <div className="text-xs text-muted-foreground font-semibold mb-2">Changes</div>
                                 <DiffView original={b.original} improved={b.improved} />
                               </>
                             ) : (
                               <>
-                                <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1">Original</div>
+                                <div className="text-xs text-muted-foreground font-semibold mb-1">Before</div>
                                 <p className="text-sm text-muted-foreground line-through decoration-1">{b.original}</p>
-                                <div className="text-xs uppercase tracking-wide text-primary font-semibold mt-3 mb-1">Improved</div>
+                                <div className="text-xs text-primary font-semibold mt-3 mb-1">After</div>
                                 <p className="text-sm font-medium">{b.improved}</p>
                               </>
                             )}
@@ -619,46 +550,28 @@ export default function Results() {
                       <div className="space-y-5">
                         {visible.map((b, i) => (
                           <div key={i} className="rounded-xl border border-border bg-background p-4">
-                            <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1">Original</div>
+                            <div className="text-xs text-muted-foreground font-semibold mb-1">Before</div>
                             <p className="text-sm text-muted-foreground line-through decoration-1">{b.original}</p>
-                            <div className="text-xs uppercase tracking-wide text-primary font-semibold mt-3 mb-1">Improved</div>
+                            <div className="text-xs text-primary font-semibold mt-3 mb-1">After</div>
                             <p className="text-sm font-medium">{b.improved}</p>
                           </div>
                         ))}
                         {hidden.map((b, i) => (
                           <div key={`h-${i}`} className="rounded-xl border border-border bg-background p-4 blur-sm select-none pointer-events-none">
-                            <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1">Original</div>
+                            <div className="text-xs text-muted-foreground font-semibold mb-1">Before</div>
                             <p className="text-sm text-muted-foreground line-through decoration-1">{b.original}</p>
-                            <div className="text-xs uppercase tracking-wide text-primary font-semibold mt-3 mb-1">Improved</div>
+                            <div className="text-xs text-primary font-semibold mt-3 mb-1">After</div>
                             <p className="text-sm font-medium">{b.improved}</p>
                           </div>
                         ))}
-                        {hidden.length > 0 && <TeaserCTA hiddenLabel={`+${hidden.length} more AI-rewritten bullets hidden`} />}
+                        {hidden.length > 0 && <TeaserCTA hiddenLabel={`+${hidden.length} more reworded lines`} />}
                       </div>
                     );
                   }
                   return <LockedLines />;
                 })()}
               </Card>
-              {isFree && <UpgradeOverlay label="AI bullet rewrites are a Pro feature" />}
-            </div>
-
-            {/* 1-Click Launch into Resume Builder */}
-            <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent p-6 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <h4 className="font-display font-semibold text-base text-foreground flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-emerald-400" /> Open in the Resume Builder
-                </h4>
-                <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-                  Load this tailored resume directly into the visual builder to switch templates, adjust section spacing, customize fonts, or download it.
-                </p>
-              </div>
-              <Button
-                onClick={openInBuilder}
-                className="shrink-0 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/20 rounded-xl cursor-pointer"
-              >
-                <Sparkles className="h-4 w-4 mr-1.5" /> Customize in Builder <ArrowRight className="h-4 w-4 ml-1.5" />
-              </Button>
+              {isFree && <UpgradeOverlay label="Line rewrites come with Pro" />}
             </div>
           </TabsContent>
 
@@ -670,49 +583,15 @@ export default function Results() {
                 .filter((k) => k.resume_count > 0)
                 .map((k) => k.keyword);
               const allJdKeywords = Array.from(new Set([...missing, ...present]));
-              const resumeText = opt.resume_text || "";
               const jdText = opt.job_description || "";
               return (
                 <>
-                  <div className="rounded-2xl border border-primary/20 bg-gradient-card p-5 shadow-card">
-                    <div className="flex items-center gap-2 mb-2">
-                      <MapPin className="h-4 w-4 text-primary" />
-                      <h3 className="font-display font-semibold">Where the gaps live</h3>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Missing keywords are highlighted <span className="bg-warning/25 border-b-2 border-warning font-semibold rounded-sm px-1">amber in the job description</span> — that's what the recruiter is looking for.
-                      Matched keywords already in your resume show as <span className="bg-primary/15 text-primary border-b-2 border-primary/60 font-semibold rounded-sm px-1">primary green</span>.
-                    </p>
-                    {missing.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {missing.map((k) => (
-                          <span key={k} className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-2.5 py-0.5 text-xs font-medium">
-                            {k}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid lg:grid-cols-2 gap-5">
-                    <Card icon={FileText} title="Your resume">
-                      <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mb-2">
-                        Green highlights = keywords you already cover
-                      </div>
-                      <div className="max-h-[520px] overflow-auto rounded-lg border border-border bg-background p-4">
-                        <KeywordHighlight
-                          text={resumeText}
-                          keywords={present}
-                          tone="present"
-                          emptyLabel="Original resume text isn't stored for this run."
-                        />
-                      </div>
-                    </Card>
-                    <Card icon={Building2} title="Job description">
-                      <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mb-2">
-                        Amber highlights = missing from your resume · Green = present
-                      </div>
-                      <div className="max-h-[520px] overflow-auto rounded-lg border border-border bg-background p-4 space-y-0">
+                  <p className="text-muted-foreground">
+                    <mark className="bg-mark px-1 text-mark-foreground">Yellow</mark> words are on your resume. <mark className="bg-warning/15 px-1 font-medium text-warning">Orange</mark> words aren't.
+                  </p>
+                  <div>
+                    <Card title="Job description">
+                      <div className="max-w-[44em]">
                         {jdText ? (
                           <JdMap text={jdText} missing={missing} present={present} />
                         ) : (
@@ -731,9 +610,9 @@ export default function Results() {
 
 
           {/* KEYWORD DENSITY */}
-          <TabsContent value="keywords" className="mt-6">
-            <Card icon={BarChart3} title="ATS keyword density">
-              <p className="text-sm text-muted-foreground mb-4">How often each important keyword appears in the JD vs. your resume.</p>
+          <TabsContent value="keywords" className="mt-8">
+            <Card title="Keyword count">
+              <p className="text-sm text-muted-foreground mb-4">How often each important word appears in the job and in your resume.</p>
               <div className="space-y-3">
                 {(opt.keyword_density ?? []).map((k) => {
                   const ratio = k.jd_count > 0 ? Math.min(1, k.resume_count / k.jd_count) : (k.resume_count > 0 ? 1 : 0);
@@ -745,7 +624,7 @@ export default function Results() {
                       <div className="flex items-center justify-between gap-3 mb-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-medium text-sm truncate">{k.keyword}</span>
-                          <span className={`text-[10px] uppercase tracking-wide font-bold px-1.5 py-0.5 rounded ${k.importance === "high" ? "bg-primary/15 text-primary" : k.importance === "medium" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{importanceLabel}</span>
+                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${k.importance === "high" ? "bg-primary/15 text-primary" : k.importance === "medium" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{importanceLabel}</span>
                         </div>
                         <div className="text-xs text-muted-foreground tabular-nums shrink-0">
                           Resume: <span className="font-semibold text-foreground">{k.resume_count}</span> · JD: <span className="font-semibold text-foreground">{k.jd_count}</span>
@@ -763,11 +642,11 @@ export default function Results() {
           </TabsContent>
 
           {/* COVER LETTER */}
-          <TabsContent value="cover" className="mt-6">
+          <TabsContent value="cover" className="mt-8">
             {!proOnly ? (
-              <ProGate title="Cover Letter Generator" desc="Generate tailored cover letters for every application." onUpgrade={() => navigate("/pricing")} />
+              <ProGate title="Cover letter" desc="A letter for each job, written from your own resume." onUpgrade={() => navigate("/pricing")} />
             ) : (
-            <Card icon={Mail} title="Cover letter" right={opt.cover_letter ? (
+            <Card title="Cover letter" right={opt.cover_letter ? (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => downloadCoverLetterPdf(opt, opt.cover_letter!)}>
                   <Download className="h-3.5 w-3.5 mr-1" /> PDF
@@ -785,7 +664,7 @@ export default function Results() {
                 <div className="text-center py-8">
                   <p className="text-sm text-muted-foreground mb-4">Generate a tailored cover letter using your resume + this job description.</p>
                   <Button onClick={generateCoverLetter} disabled={coverLoading} className="bg-gradient-primary text-primary-foreground hover:opacity-90">
-                    {coverLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Writing...</> : <><Mail className="h-4 w-4 mr-2" /> Generate cover letter</>}
+                    {coverLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Writing...</> : <>Generate cover letter</>}
                   </Button>
                 </div>
               )}
@@ -794,11 +673,11 @@ export default function Results() {
           </TabsContent>
 
           {/* COMPANY BRIEF */}
-          <TabsContent value="company" className="mt-6">
+          <TabsContent value="company" className="mt-8">
             {!proOnly ? (
-              <ProGate title="Company Research Brief" desc="Get an AI dossier on the company, role, and smart questions to ask." onUpgrade={() => navigate("/pricing")} />
+              <ProGate title="Company brief" desc="What the company does, what the role needs, and questions to ask them." onUpgrade={() => navigate("/pricing")} />
             ) : (
-            <Card icon={Building2} title="Company research brief">
+            <Card title="Company research brief">
               {brief ? (
                 <div className="space-y-5">
                   {(brief.basis === "memory" || brief.basis === "unknown") && (
@@ -855,7 +734,7 @@ export default function Results() {
                     <Input id="brief-url" value={briefUrl} onChange={e => setBriefUrl(e.target.value)} placeholder="https://company.com/about" className="mt-1" />
                   </div>
                   <Button onClick={generateBrief} disabled={briefLoading} className="bg-gradient-primary text-primary-foreground hover:opacity-90">
-                    {briefLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Researching...</> : <><Building2 className="h-4 w-4 mr-2" /> Generate brief</>}
+                    {briefLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Researching...</> : <>Generate brief</>}
                   </Button>
                 </div>
               )}
@@ -864,11 +743,11 @@ export default function Results() {
           </TabsContent>
 
           {/* SKILL GAPS */}
-          <TabsContent value="gaps" className="mt-6">
+          <TabsContent value="gaps" className="mt-8">
             {!proOnly ? (
-              <ProGate title="Skill Gap Analysis" desc="See exactly which skills to learn — and where — to close the gap to your target role." onUpgrade={() => navigate("/pricing")} />
+              <ProGate title="Skill gaps" desc="Which skills to learn for this job, and where to learn them." onUpgrade={() => navigate("/pricing")} />
             ) : (
-            <Card icon={GraduationCap} title="Skill gap analysis">
+            <Card title="Skill gap analysis">
               {skillGaps.length ? (
                 <div className="space-y-4">
                   {skillGaps.map((g, i) => {
@@ -882,7 +761,7 @@ export default function Results() {
                             <p className="text-xs text-muted-foreground mt-0.5">{g.why}</p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className={`text-[10px] uppercase tracking-wide font-bold px-2 py-1 rounded ${priBadge}`}>{g.priority}</span>
+                            <span className={`text-xs font-bold px-2 py-1 rounded ${priBadge}`}>{g.priority}</span>
                             {g.time_to_learn && <span className="text-xs text-muted-foreground">~{g.time_to_learn}</span>}
                           </div>
                         </div>
@@ -908,7 +787,7 @@ export default function Results() {
                 <div className="text-center py-8">
                   <p className="text-sm text-muted-foreground mb-4">Find what skills to learn (and where) to close the gap to your target role.</p>
                   <Button onClick={generateGaps} disabled={gapsLoading} className="bg-gradient-primary text-primary-foreground hover:opacity-90">
-                    {gapsLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Analyzing...</> : <><GraduationCap className="h-4 w-4 mr-2" /> Analyze skill gaps</>}
+                    {gapsLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Analyzing...</> : <>Analyze skill gaps</>}
                   </Button>
                 </div>
               )}
@@ -917,22 +796,58 @@ export default function Results() {
           </TabsContent>
         </Tabs>
       </div>
+      </div>
     </div>
   );
 }
 
-function Card({ icon: Icon, title, children, right, className = "" }: { icon: any; title: string; children: React.ReactNode; right?: React.ReactNode; className?: string }) {
+const ROW_LABELS: Record<string, string> = { keywords: "Keywords", skills: "Skills", experience: "Experience", structure: "Layout", impact: "Results with numbers", readability: "Easy to read" };
+const REWRITE_LABELS: Record<string, string> = { light: "light", balanced: "balanced", aggressive: "strong" };
+
+/** Adds skills the user confirmed having, unless the resume already lists them. */
+function withSkills(data: ResumeData, extra: string[]): ResumeData {
+  const listed = new Set((data.skills ?? []).flatMap((s) => s.items ?? []).map((s) => s.toLowerCase()));
+  const items = extra.filter((s) => !listed.has(s.toLowerCase()));
+  if (!items.length) return data;
+  const [first, ...rest] = data.skills ?? [];
+  return { ...data, skills: first ? [{ ...first, items: [...(first.items ?? []), ...items] }, ...rest] : [{ category: "Skills", items }] };
+}
+
+/** One part of the score. Opens to say what it measures. */
+function ScoreRow({ label, detail, score, max }: { label: string; detail: string; score: number; max: number }) {
   return (
-    <div className={`rounded-2xl border border-border bg-gradient-card p-6 shadow-card ${className}`}>
-      <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-        <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-accent flex items-center justify-center text-accent-foreground"><Icon className="h-4 w-4" /></div>
-          <h3 className="font-display font-semibold">{title}</h3>
-        </div>
+    <details>
+      <summary className="grid min-h-[34px] cursor-pointer list-none grid-cols-[minmax(0,9.5rem)_1fr_4rem] items-center gap-3 text-[15px] [&::-webkit-details-marker]:hidden">
+        <span>{label}</span>
+        <span className="h-2 bg-muted"><span className="block h-full bg-primary" style={{ width: `${max ? Math.min(100, (score / max) * 100) : 0}%` }} /></span>
+        <span className="text-right font-semibold tabular-nums">{score}/{max}</span>
+      </summary>
+      <p className="pb-2 text-sm text-muted-foreground">{detail}</p>
+    </details>
+  );
+}
+
+function NextStep({ title, text, action, onClick }: { title: string; text: string; action: string; onClick: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-4">
+      <div>
+        <h3 className="font-sans text-[17px] font-semibold tracking-normal">{title}</h3>
+        <p className="text-muted-foreground">{text}</p>
+      </div>
+      <Button variant="outline" onClick={onClick} className="shrink-0">{action}</Button>
+    </div>
+  );
+}
+
+function Card({ title, children, right, className = "" }: { title: string; children: React.ReactNode; right?: React.ReactNode; className?: string }) {
+  return (
+    <section className={className}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-xl font-bold">{title}</h2>
         {right}
       </div>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -947,11 +862,8 @@ function LockedLines() {
 
 function ProGate({ title, desc, onUpgrade }: { title: string; desc: string; onUpgrade: () => void }) {
   return (
-    <div className="rounded-2xl border border-primary/30 bg-gradient-card p-10 shadow-card text-center">
-      <div className="h-14 w-14 mx-auto rounded-full bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow mb-4">
-        <Lock className="h-6 w-6" />
-      </div>
-      <h3 className="font-display text-xl font-bold">{title} — Pro feature</h3>
+    <div className="rounded-lg bg-background p-10 text-center">
+      <h3 className="font-display text-xl font-bold">{title} comes with Pro</h3>
       <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">{desc}</p>
       <Button onClick={onUpgrade} className="mt-5 bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
         Upgrade to Pro
@@ -963,7 +875,7 @@ function ProGate({ title, desc, onUpgrade }: { title: string; desc: string; onUp
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide text-primary font-semibold mb-2">{title}</div>
+      <div className="text-xs text-primary font-semibold mb-2">{title}</div>
       {children}
     </div>
   );
@@ -981,7 +893,7 @@ function JdMap({ text, missing, present }: { text: string; missing: string[]; pr
     .filter((k) => k && k.trim().length > 1)
     .sort((a, b) => b.length - a.length);
   if (all.length === 0) {
-    return <pre className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90 font-sans">{text}</pre>;
+    return <pre className="whitespace-pre-wrap text-base leading-relaxed font-[inherit]">{text}</pre>;
   }
   const pattern = new RegExp(`(${all.map(escapeRegex).join("|")})`, "gi");
   const parts: { value: string; kind: "none" | "miss" | "pres" }[] = [];
@@ -997,12 +909,12 @@ function JdMap({ text, missing, present }: { text: string; missing: string[]; pr
   }
   if (last < text.length) parts.push({ value: text.slice(last), kind: "none" });
   return (
-    <pre className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90 font-sans">
+    <pre className="whitespace-pre-wrap text-base leading-relaxed font-[inherit]">
       {parts.map((p, i) => {
         if (p.kind === "miss")
-          return <mark key={i} className="bg-warning/25 text-foreground border-b-2 border-warning font-semibold rounded-sm px-0.5">{p.value}</mark>;
+          return <mark key={i} className="bg-warning/15 px-0.5 font-medium text-warning">{p.value}</mark>;
         if (p.kind === "pres")
-          return <mark key={i} className="bg-primary/15 text-primary border-b-2 border-primary/60 font-semibold rounded-sm px-0.5">{p.value}</mark>;
+          return <mark key={i} className="bg-mark px-0.5 text-mark-foreground">{p.value}</mark>;
         return <span key={i}>{p.value}</span>;
       })}
     </pre>

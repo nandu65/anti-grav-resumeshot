@@ -97,8 +97,8 @@ export function NotificationPopup({ notification: n, alreadyShown, onShown, onSk
   if (!showing) return null;
 
   const Icon = n.severity === "warn" ? AlertTriangle : n.severity === "success" ? CheckCircle2 : Info;
-  const tone = n.severity === "warn" ? "text-amber-600 dark:text-amber-400"
-    : n.severity === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-primary";
+  const tone = n.severity === "warn" ? "text-warning"
+    : n.severity === "success" ? "text-primary" : "text-primary";
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-20 z-[60] flex justify-center px-4">
@@ -110,7 +110,7 @@ export function NotificationPopup({ notification: n, alreadyShown, onShown, onSk
         onPointerLeave={() => setHeld(false)}
         onFocus={() => setHeld(true)}
         onBlur={() => setHeld(false)}
-        className="pointer-events-auto w-full max-w-md rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl p-4"
+        className="pointer-events-auto w-full max-w-md rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl p-4"
       >
         <div className="flex gap-3">
           <Icon className={`h-6 w-6 shrink-0 ${tone}`} aria-hidden="true" />

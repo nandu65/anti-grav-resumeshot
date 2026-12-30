@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Upload, FileText, Loader2, Sparkles, History, Building2, AlertTriangle, X, Link2, Download, RefreshCw, ArrowRight } from "lucide-react";
+import { AlertTriangle, ChevronDown, FileText, Loader2, Plus, RefreshCw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,14 @@ import { PlanStatusNotice } from "@/components/PlanStatusNotice";
 import { toast } from "sonner";
 
 type RewriteLevel = "light" | "balanced" | "aggressive";
+
+const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text.trim());
+
+const daysAgo = (iso: string | null) => {
+  if (!iso) return "";
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  return days < 1 ? "today" : days === 1 ? "yesterday" : days < 31 ? `${days} days ago` : `on ${new Date(iso).toLocaleDateString()}`;
+};
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -47,7 +55,7 @@ export default function Dashboard() {
   const [history, setHistory] = useState<any[]>([]);
   const [cancelling, setCancelling] = useState(false);
   const { refresh: refreshNotifications } = useNotifications();
-  const [jdUrl, setJdUrl] = useState("");
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [importingUrl, setImportingUrl] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -99,20 +107,18 @@ export default function Dashboard() {
   }, [resumeText, jobDescription, filename, title, rewriteLevel]);
 
   const handleImportUrl = async () => {
-    const url = jdUrl.trim();
-    if (!url) return toast.error("Paste a job posting URL");
-    if (!/^https?:\/\//i.test(url)) return toast.error("URL must start with http:// or https://");
+    const url = jobDescription.trim();
     setImportingUrl(true);
     try {
       const { data, error } = await supabase.functions.invoke("jd-from-url", { body: { url } });
       if (error || (data as any)?.error) {
-        toast.error((data as any)?.error || (await getFunctionErrorMessage(error, "Could not fetch URL")));
+        toast.error((data as any)?.error || (await getFunctionErrorMessage(error, "We couldn't read that link. Paste the job description instead.")));
         return;
       }
       const d = data as { jobDescription: string; title?: string | null; company?: string | null };
       setJobDescription(d.jobDescription);
       if (d.title && !title) setTitle([d.company, d.title].filter(Boolean).join(" – "));
-      toast.success("Job description imported");
+      toast.success("Job added. Have a quick look, then check your match.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Import failed");
     } finally {
@@ -147,7 +153,7 @@ export default function Dashboard() {
       total: rows.length,
       interviews: has("interview") + has("offer"),
       offers: has("offer"),
-      recent: rows.slice(0, 3),
+      recent: rows.slice(0, 4),
     });
   };
 
@@ -204,6 +210,7 @@ export default function Dashboard() {
   const handleAnalyze = async () => {
     if (!resumeText.trim()) return toast.error("Add your resume first");
     if (!jobDescription.trim()) return toast.error("Paste the job description");
+    if (isLink(jobDescription)) return handleImportUrl();
 
     setLastError(null);
     setAnalyzing(true);
@@ -238,276 +245,221 @@ export default function Dashboard() {
   const isPaid = plan === "basic" || plan === "pro";
 
   const levels: { value: RewriteLevel; label: string; desc: string }[] = [
-    { value: "light", label: "Light polish", desc: "Minimal edits, keep voice" },
-    { value: "balanced", label: "Balanced", desc: "Strong rewrite + keywords" },
-    { value: "aggressive", label: "Strategic", desc: "Max ATS match with authentic titles & facts" },
+    { value: "light", label: "Light", desc: "Small fixes, your own voice" },
+    { value: "balanced", label: "Balanced", desc: "Clearer lines with the job's words" },
+    { value: "aggressive", label: "Strong", desc: "Closest to the job, same facts" },
   ];
 
   return (
-    <div className="min-h-screen bg-[#090b0e] text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-200">
-      <Navbar />
-      <div className="container py-10 max-w-6xl">
-        <div className="mb-4"><AnnouncementBanner /></div>
+    <div className="min-h-screen bg-background text-foreground">
+      <Navbar note={profile ? `${used} of ${limit} scans used` : undefined} />
+      <main className="container max-w-[1240px] pb-20 pt-8 lg:pt-10">
+        <AnnouncementBanner />
         <CustomOffers onPaid={loadProfile} />
         <PlanStatusNotice profile={profile} />
-
         {profile?.pending_plan && profile.pending_plan !== plan && (
-          <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm">
-            You'll keep <span className="capitalize font-semibold text-emerald-400">{plan}</span> access until{" "}
+          <div className="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+            You'll keep <span className="capitalize font-semibold text-primary">{plan}</span> access until{" "}
             <span className="font-semibold">{profile.current_period_end ? new Date(profile.current_period_end).toLocaleDateString() : "the end of this cycle"}</span>.{" "}
-            <span className="capitalize font-semibold text-emerald-400">{profile.pending_plan}</span> plan starts from next billing cycle.
+            <span className="capitalize font-semibold text-primary">{profile.pending_plan}</span> plan starts from next billing cycle.
           </div>
         )}
 
-        <div className="flex items-end justify-between flex-wrap gap-4 mb-8">
-          <div>
-            <h1 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-white">Tailor your resume</h1>
-            <p className="text-zinc-400 mt-1 text-sm">Upload your resume and paste a job description to get a tailored ATS-optimized version.</p>
-            <Link to="/notifications" className="text-xs text-emerald-400 underline mt-1 inline-block">View your notifications & messages</Link>
-          </div>
-          <div className="rounded-xl border border-white/[0.08] bg-[#11141b] px-4 py-3 text-sm shadow-xl min-w-[240px]">
-            <div className="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Plan · <span className="text-emerald-400">{profile ? plan : "…"}</span></div>
-            <div className="font-display font-bold text-white mt-0.5">{profile ? `${used}/${limit} scans used` : "Loading…"}</div>
-            {bonus > 0 && (
-              <div className="text-xs text-emerald-400 mt-0.5">
-                + {bonus} bonus scan{bonus === 1 ? "" : "s"}{left === 0 ? " left to use" : ", used after your monthly scans"}
-              </div>
-            )}
-            {left <= 2 && left > 0 && isPaid && bonus === 0 && (
-              <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Only {left} scan{left === 1 ? "" : "s"} left this month</div>
-            )}
-            {profile && left === 0 && plan === "free" && bonus === 0 && (
-              <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
-                You've used your free scan.{" "}
-                <Link to="/pricing" className="underline text-primary">Upgrade for ₹49/month</Link>
-              </div>
-            )}
-            {isPaid && profile?.subscription_status !== "cancelled" && (
-              <div className="mt-2">
-                <Button onClick={handleCancel} variant="outline" size="sm" disabled={cancelling} className="h-7 text-xs">
-                  {cancelling ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <X className="h-3 w-3 mr-1" />}
-                  Cancel subscription
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
+        <h1 className="mb-6 font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Which job are you going for?</h1>
 
-        {/* Applications widget */}
-        <div className="mb-6 rounded-2xl border border-white/[0.08] bg-[#11141b] p-5 shadow-xl">
-          <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+        <section aria-label="Check a resume against a job" className="rounded-lg bg-card p-4 sm:p-6">
+          <div className="grid gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.7fr)_220px]">
             <div>
-              <h2 className="font-display font-semibold text-lg text-white">Your Job Search</h2>
-              <p className="text-xs text-zinc-400">Track every application, interview, and offer in one place.</p>
-            </div>
-            <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm" className="border-white/10 bg-[#161922] text-zinc-200 hover:text-white"><Link to="/applications">View all</Link></Button>
-              <Button asChild size="sm" className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-md"><Link to="/applications?new=1"><Sparkles className="h-3.5 w-3.5 mr-1" /> Add Application</Link></Button>
-            </div>
-          </div>
-          {appStats && appStats.total > 0 ? (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-                <div className="rounded-xl border border-white/[0.06] bg-[#161922] p-3"><div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Total</div><div className="font-display text-xl font-bold text-white">{appStats.total}</div></div>
-                <div className="rounded-xl border border-white/[0.06] bg-[#161922] p-3"><div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Interviews</div><div className="font-display text-xl font-bold text-emerald-400">{appStats.interviews}</div></div>
-                <div className="rounded-xl border border-white/[0.06] bg-[#161922] p-3"><div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Offers</div><div className="font-display text-xl font-bold text-emerald-400">{appStats.offers}</div></div>
-                <div className="rounded-xl border border-white/[0.06] bg-[#161922] p-3"><div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Active</div><div className="font-display text-xl font-bold text-white">{appStats.total - appStats.recent.filter((r: any) => r.status === "rejected" || r.status === "withdrawn").length}</div></div>
+              <h2 className="mb-2.5 text-lg font-semibold">Your resume</h2>
+              <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" className="hidden"
+                onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label="Upload resume file. Drag and drop or click to browse."
+                onClick={() => fileRef.current?.click()}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
+                onDragEnter={(e) => { e.preventDefault(); setDragActive(true); }}
+                onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+                onDragLeave={(e) => { e.preventDefault(); setDragActive(false); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragActive(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) handleFile(f);
+                }}
+                className={`flex min-h-[132px] cursor-pointer items-center gap-4 rounded-[8px] border p-4 transition-colors ${
+                  dragActive ? "border-primary bg-mark-soft" : fileError ? "border-destructive" : resumeText ? "border-primary" : "border-dashed border-input hover:border-primary"
+                } ${extracting ? "pointer-events-none opacity-70" : ""}`}
+              >
+                {extracting ? <Loader2 className="h-7 w-7 shrink-0 animate-spin text-leaf" /> : resumeText ? <FileText className="h-7 w-7 shrink-0 text-leaf" aria-hidden="true" /> : <Upload className="h-7 w-7 shrink-0" aria-hidden="true" />}
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{extracting ? "Reading your file" : resumeText ? filename ?? "Pasted resume" : dragActive ? "Drop it here" : "Choose your resume"}</div>
+                  <div className="text-sm text-muted-foreground">{resumeText ? `${resumeText.trim().split(/\s+/).length} words` : "PDF, Word or text, up to 5 MB"}</div>
+                  {resumeText && <div className="mt-1.5 text-sm font-semibold text-leaf">Change resume</div>}
+                </div>
               </div>
-              <div className="grid gap-2">
-                {appStats.recent.map((r: any) => {
-                  if (!r) return null;
-                  return (
-                    <Link key={r.id} to="/applications" className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#161922] px-3.5 py-2.5 text-sm hover:border-emerald-500/30 transition-all">
-                      <div className="min-w-0"><div className="font-medium text-zinc-100 truncate">{r.company_name}</div><div className="text-xs text-zinc-400 truncate">{r.job_title}</div></div>
-                      <span className="text-xs capitalize text-emerald-400 font-semibold shrink-0 ml-3">{r.status}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="text-sm text-zinc-400 py-2">No applications yet — <Link to="/applications?new=1" className="text-emerald-400 underline">add your first</Link>.</div>
-          )}
-        </div>
-
-        <div className="grid lg:grid-cols-2 gap-6">
-          {/* Resume card */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-6 shadow-xl">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center"><FileText className="h-4 w-4" /></div>
-              <div>
-                <h2 className="font-display font-semibold text-white">Your Resume</h2>
-                <p className="text-xs text-zinc-400">Upload PDF / DOCX / TXT or paste text</p>
-              </div>
+              {fileError && <p role="alert" className="mt-2 text-sm text-destructive">{fileError}</p>}
+              <button type="button" aria-expanded={pasteOpen} onClick={() => setPasteOpen((v) => !v)} className="mt-2 min-h-9 text-sm font-semibold text-leaf hover:underline">
+                {pasteOpen ? "Hide the text" : resumeText ? "See or edit the text" : "Or paste the text"}
+              </button>
             </div>
 
-            <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" className="hidden"
-              onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
-
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label="Upload resume file. Drag and drop or click to browse."
-              onClick={() => fileRef.current?.click()}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
-              onDragEnter={(e) => { e.preventDefault(); setDragActive(true); }}
-              onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
-              onDragLeave={(e) => { e.preventDefault(); setDragActive(false); }}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragActive(false);
-                const f = e.dataTransfer.files?.[0];
-                if (f) handleFile(f);
-              }}
-              className={`w-full rounded-xl border-2 border-dashed p-8 text-center group cursor-pointer transition-colors ${
-                dragActive ? "border-emerald-400 bg-emerald-500/10" : fileError ? "border-destructive/50 bg-destructive/5" : "border-white/10 hover:border-emerald-500/50 hover:bg-[#161922]"
-              } ${extracting ? "opacity-70 pointer-events-none" : ""}`}
-            >
-              {extracting ? (
-                <Loader2 className="h-6 w-6 mx-auto animate-spin text-emerald-400" />
-              ) : (
-                <>
-                  <Upload className={`h-6 w-6 mx-auto transition-colors ${dragActive ? "text-emerald-400" : "text-zinc-400 group-hover:text-emerald-400"}`} />
-                  <div className="mt-2 text-sm font-medium text-zinc-200">{filename ?? (dragActive ? "Drop your resume here" : "Drag & drop, or click to upload")}</div>
-                  <div className="text-xs text-zinc-500">PDF, DOCX, or TXT · max 5 MB</div>
-                </>
+            <div>
+              <label htmlFor="job" className="mb-2.5 block text-lg font-semibold">The job</label>
+              <Textarea id="job" value={jobDescription} onChange={(e) => setJobDescription(e.target.value)}
+                placeholder="Paste a link from a company site or job board, or paste the whole description"
+                className="min-h-[132px] resize-y rounded-[8px] border-input bg-card p-4 text-base leading-normal" />
+              {isLink(jobDescription) && (
+                <p className="mt-2 text-sm text-muted-foreground">We'll read the job from this link first, so you can check it.</p>
               )}
             </div>
-            {fileError && (
-              <div role="alert" className="mt-2 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
-                <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                <span>{fileError}</span>
-              </div>
-            )}
 
-            <div className="mt-4">
-              <Label htmlFor="resume" className="text-xs text-zinc-300">Or paste resume text</Label>
-              <Textarea id="resume" value={resumeText} onChange={(e) => setResumeText(e.target.value)}
-                placeholder="Paste your resume contents here..." className="mt-1.5 min-h-[200px] font-mono text-xs bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500" />
-            </div>
-          </div>
-
-          {/* JD card */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-6 shadow-xl">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center"><Sparkles className="h-4 w-4" /></div>
-              <div>
-                <h2 className="font-display font-semibold text-white">Job Description</h2>
-                <p className="text-xs text-zinc-400">Paste text or import from a URL</p>
-              </div>
-            </div>
-
-            <div className="mb-3 flex gap-2">
-              <div className="relative flex-1">
-                <Link2 className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-                <Input
-                  value={jdUrl}
-                  onChange={(e) => setJdUrl(e.target.value)}
-                  placeholder="Paste job URL (LinkedIn, company site…)"
-                  className="pl-8 h-9 text-sm bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500"
-                  onKeyDown={(e) => e.key === "Enter" && handleImportUrl()}
-                />
-              </div>
-              <Button onClick={handleImportUrl} disabled={importingUrl} size="sm" variant="outline" className="h-9 border-white/10 bg-[#161922] text-zinc-200 hover:text-white">
-                {importingUrl ? <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" /> : <><Download className="h-3.5 w-3.5 mr-1 text-emerald-400" /> Import</>}
+            <div className="lg:pt-[52px]">
+              <Button onClick={handleAnalyze} disabled={analyzing || importingUrl} size="lg" className="h-[54px] w-full text-[17px]">
+                {analyzing ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Checking</> : importingUrl ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Reading the job</> : isLink(jobDescription) ? "Read this job" : "Check my match"}
               </Button>
-            </div>
-            <Textarea value={jobDescription} onChange={(e) => setJobDescription(e.target.value)}
-              placeholder="Paste the full job description here — the more detail, the better the tailoring..."
-              className="min-h-[240px] bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500" />
-
-            <div className="mt-4">
-              <Label htmlFor="title" className="text-xs text-zinc-300">Version name (optional)</Label>
-              <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Acme – Senior Engineer" className="mt-1.5 bg-[#161922] border-white/10 text-zinc-100 placeholder:text-zinc-500" />
+              <p className="mt-2.5 text-center text-sm text-muted-foreground">{isLink(jobDescription) ? "Doesn't use a scan" : "Uses 1 scan, about 5 seconds"}</p>
+              {v2Enabled && (
+                <Button onClick={handleAnalyzeV2} disabled={analyzing} variant="outline" className="mt-2 w-full">
+                  {jobDescription.trim() ? "Run ATS Engine 2.0" : "General audit (2.0)"}
+                </Button>
+              )}
             </div>
           </div>
-        </div>
 
-        {/* Rewrite level selector */}
-        <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#11141b] p-6 shadow-xl">
-          <div className="flex items-center gap-2 mb-3">
-            <Sparkles className="h-4 w-4 text-emerald-400" />
-            <h3 className="font-display font-semibold text-white">Rewrite intensity</h3>
-          </div>
-          <div className="grid sm:grid-cols-3 gap-3">
-            {levels.map(l => (
-              <button key={l.value}
-                onClick={() => setRewriteLevel(l.value)}
-                type="button"
-                className={`text-left rounded-xl border-2 p-4 transition-all ${rewriteLevel === l.value ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/10" : "border-white/10 bg-[#161922] hover:border-emerald-500/40 text-zinc-300"}`}>
-                <div className="font-display font-semibold text-sm text-white">{l.label}</div>
-                <div className="text-xs text-zinc-400 mt-0.5">{l.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
+          {pasteOpen && (
+            <Textarea id="resume" aria-label="Resume text" value={resumeText} onChange={(e) => { setResumeText(e.target.value); if (!e.target.value) setFilename(null); }}
+              placeholder="Paste your resume here" className="mt-3 min-h-[220px] rounded-[8px] border-input bg-card p-4 text-[15px] leading-relaxed" />
+          )}
+
+          <details className="group mt-4 border-t border-border pt-4">
+            <summary className="flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+              Rewriting: {levels.find((l) => l.value === rewriteLevel)?.label.toLowerCase()}{title ? `, saved as "${title}"` : ""} <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">How much should we reword?</legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {levels.map((l) => (
+                    <label key={l.value} className={`cursor-pointer rounded-[8px] border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${rewriteLevel === l.value ? "border-primary bg-surface-selected" : "border-input hover:border-primary"}`}>
+                      <input type="radio" name="rewrite-level" className="sr-only" checked={rewriteLevel === l.value} onChange={() => setRewriteLevel(l.value)} />
+                      <span className="block font-semibold">{l.label}</span>
+                      <span className="block text-sm text-muted-foreground">{l.desc}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <Label htmlFor="title" className="mb-2 block text-sm font-medium">Name for this version (optional)</Label>
+                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Acme, Senior Engineer" className="h-11 rounded-[8px] border-input bg-card" />
+              </div>
+            </div>
+          </details>
+        </section>
+
+        {profile && (bonus > 0 || left <= 2) && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {bonus > 0
+              ? `You also have ${bonus} bonus scan${bonus === 1 ? "" : "s"}${left === 0 ? " left to use." : ", used after your monthly scans."}`
+              : left === 0 && plan === "free" ? <>You've used your free scan. <Link to="/pricing" className="font-semibold text-leaf underline">Get more from ₹49 a month</Link></>
+              : left === 0 ? "You've used all your scans this month."
+              : isPaid ? `Only ${left} scan${left === 1 ? "" : "s"} left this month.` : null}
+          </p>
+        )}
 
         {lastError && !analyzing && (
-          <div className="mt-6 rounded-xl border border-destructive/40 bg-destructive/10 p-4 flex items-start gap-3">
+          <div className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-4 flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
             <div className="flex-1 text-sm min-w-0">
-              <div className="font-semibold text-destructive">Analysis failed</div>
-              <div className="text-zinc-400 mt-0.5 break-words">{lastError}</div>
-              <div className="text-xs text-zinc-500 mt-1">Your resume and job description are still loaded — no need to re-upload.</div>
+              <div className="font-semibold text-destructive">The check didn't work</div>
+              <div className="text-muted-foreground mt-0.5 break-words">{lastError}</div>
+              <div className="text-xs text-muted-foreground mt-1">Your resume and job description are still loaded — no need to re-upload.</div>
             </div>
-            <Button onClick={handleAnalyze} size="sm" variant="outline" className="shrink-0 border-white/10 bg-[#161922] text-zinc-200">
+            <Button onClick={handleAnalyze} size="sm" variant="outline" className="shrink-0 border-border bg-surface text-foreground">
               <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Retry
             </Button>
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          {v2Enabled && (
-            <Button onClick={handleAnalyzeV2} disabled={analyzing} size="lg" variant="outline"
-              className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 h-12 px-6 text-sm rounded-xl cursor-pointer">
-              {analyzing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-              {jobDescription.trim() ? "Run ATS Engine 2.0" : "General Audit (v2.0)"}
-            </Button>
-          )}
-          <Button onClick={handleAnalyze} disabled={analyzing} size="lg"
-            className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/20 h-12 px-8 text-base rounded-xl cursor-pointer">
-            {analyzing ? <><Loader2 className="h-4 w-4 mr-2 animate-spin text-slate-950" /> Tailoring...</> : <><Sparkles className="h-4 w-4 mr-2" /> Analyze & Tailor</>}
-          </Button>
-        </div>
-
         <AnalyzeProgress open={analyzing} />
 
-        {history.length > 0 && (
-          <div className="mt-12">
-            <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-              <div className="flex items-center gap-2">
-                <History className="h-4 w-4 text-emerald-400" />
-                <h3 className="font-display font-semibold text-white">Your tailored versions</h3>
-              </div>
-              <Button asChild variant="ghost" size="sm" className="text-zinc-400 hover:text-white">
-                <Link to="/history">View all history <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link>
-              </Button>
+        <div className="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <section>
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold">Your resumes</h2>
+              {history.length > 0 && <Link to="/history" className="font-semibold text-leaf hover:underline">See all</Link>}
             </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {history.map((h) => {
-                if (!h) return null;
-                return (
-                <button key={h.id} onClick={() => navigate(`/results/${h.id}`)}
-                  className="text-left rounded-xl border border-white/[0.08] bg-[#11141b] hover:bg-[#161922] p-4 shadow-lg hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all">
-                  <div className="font-display font-semibold truncate text-white">{h.title || "Untitled"}</div>
-                  {(h.company || h.role) && (
-                    <div className="text-xs text-zinc-400 mt-1 flex items-center gap-1 truncate">
-                      <Building2 className="h-3 w-3 shrink-0 text-emerald-400" />
-                      {[h.company, h.role].filter(Boolean).join(" · ")}
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between mt-3">
-                    <div className="text-xs text-zinc-500 font-mono">{new Date(h.created_at).toLocaleDateString()}</div>
-                    <div className="text-sm font-display font-semibold text-zinc-200">Score <span className="text-emerald-400 font-bold">{h.ats_score ?? "—"}</span></div>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4">
+              {history.filter(Boolean).slice(0, 7).map((h) => (
+                <Link key={h.id} to={`/results/${h.id}`} className="group block min-w-0">
+                  <PageThumb name={h.title || h.company || "Untitled"} />
+                  <div className="mt-3 truncate font-semibold group-hover:underline">{h.title || h.company || "Untitled"}</div>
+                  <div className="truncate text-sm text-muted-foreground">{h.role || new Date(h.created_at).toLocaleDateString()}</div>
+                  <div className="mt-1.5 flex items-center gap-2.5">
+                    <span className="h-1.5 flex-1 bg-muted"><span className="block h-full bg-primary" style={{ width: `${h.ats_score ?? 0}%` }} /></span>
+                    <span className="text-sm font-semibold tabular-nums" aria-label={`Match score ${h.ats_score ?? "not available"}`}>{h.ats_score ?? "–"}</span>
                   </div>
-                </button>
-                );
-              })}
+                </Link>
+              ))}
+              <Link to="/tools/resume-builder" className="flex aspect-[1/1.3] flex-col items-center justify-center gap-2 rounded-[4px] border border-dashed border-input text-center font-semibold transition-colors hover:border-primary hover:bg-card">
+                <Plus className="h-6 w-6" aria-hidden="true" /> Open the builder
+              </Link>
             </div>
-          </div>
+          </section>
+
+          <section>
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold">Applications</h2>
+              <Link to="/applications?new=1" className="font-semibold text-leaf hover:underline">Add one</Link>
+            </div>
+            <div className="rounded-lg bg-card px-5 py-1">
+              {appStats && appStats.total > 0 ? (
+                <>
+                  {appStats.recent.filter(Boolean).map((r: any) => (
+                    <Link key={r.id} to="/applications" className="group flex items-center justify-between gap-4 border-b border-border py-4 last:border-b-0">
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold group-hover:underline">{r.company_name}</span>
+                        <span className="block truncate text-sm text-muted-foreground">{[r.job_title, daysAgo(r.application_date)].filter(Boolean).join(", ")}</span>
+                      </span>
+                      <span className={`shrink-0 text-sm font-medium capitalize ${r.status === "interview" || r.status === "offer" ? "bg-mark px-2 py-1 text-mark-foreground" : "text-muted-foreground"}`}>{r.status}</span>
+                    </Link>
+                  ))}
+                  {appStats.total > appStats.recent.length && <Link to="/applications" className="block border-t border-border py-4 text-sm font-semibold text-leaf hover:underline">See all {appStats.total}</Link>}
+                </>
+              ) : (
+                <p className="py-6 text-muted-foreground">Keep track of where you applied and what happens next. Add your first one when you send it.</p>
+              )}
+            </div>
+          </section>
+        </div>
+
+        {profile && (
+          <footer className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border pt-5 text-sm text-muted-foreground">
+            <span>You're on the <span className="font-semibold capitalize text-foreground">{plan}</span> plan.</span>
+            <Link to="/pricing" className="flex min-h-9 items-center underline underline-offset-4 hover:text-foreground">Plans</Link>
+            {isPaid && profile.subscription_status !== "cancelled" && (
+              <button type="button" onClick={handleCancel} disabled={cancelling} className="min-h-9 underline underline-offset-4 hover:text-foreground disabled:opacity-60">
+                {cancelling ? "Cancelling" : "Cancel subscription"}
+              </button>
+            )}
+          </footer>
         )}
-      </div>
+      </main>
+    </div>
+  );
+}
+
+/** Small drawing of a page, standing in for a saved resume. */
+function PageThumb({ name }: { name: string }) {
+  return (
+    <div aria-hidden="true" className="aspect-[1/1.3] overflow-hidden rounded-[2px] bg-white p-[11%] shadow-md transition-transform duration-200 group-hover:-translate-y-1">
+      <div className="truncate text-[11px] font-bold text-[#13211c]">{name}</div>
+      {[[100, 40, 0], [92, 0, 0], [70, 24, 30], [96, 0, 0], [58, 30, 0], [88, 18, 52], [78, 0, 0]].map(([w, m, at], i) => (
+        <div key={i} className={`relative h-[4px] bg-[#dde4e0] ${i % 3 === 0 ? "mt-[13%]" : "mt-[6%]"}`} style={{ width: `${w}%` }}>
+          {m > 0 && <span className="absolute -inset-y-[2px] bg-[#ffe04a]" style={{ left: `${at}%`, width: `${m}%` }} />}
+        </div>
+      ))}
     </div>
   );
 }

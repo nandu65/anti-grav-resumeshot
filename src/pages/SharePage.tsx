@@ -1,8 +1,9 @@
+import { Logo } from "@/components/Logo";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Sparkles, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 
 interface Share {
   ats_score: number | null;
@@ -53,73 +54,38 @@ export default function SharePage() {
 
   const score = share.ats_score ?? 0;
   const pct = Math.max(0, Math.min(100, score));
-  const dash = (pct / 100) * 283;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white">
-      <div className="container max-w-3xl py-10 sm:py-16">
-        <Link to="/" className="flex items-center gap-2 font-display font-bold text-lg mb-8">
-          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center shadow-glow">
-            <Sparkles className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span>ResumeShot <span className="text-primary">AI</span></span>
-        </Link>
+    <div className="min-h-screen bg-background">
+      <div className="container max-w-2xl py-8 sm:py-14">
+        <Link to="/" aria-label="ResumeShot home" className="mb-8 inline-block"><Logo /></Link>
 
-        <div className="rounded-3xl border border-white/10 bg-white/5 backdrop-blur p-6 sm:p-10 shadow-2xl">
-          <div className="text-xs uppercase tracking-widest text-indigo-300 font-semibold">Resume Score</div>
-          <div className="mt-6 flex flex-col sm:flex-row items-center gap-8">
-            <div className="relative h-44 w-44 shrink-0">
-              <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-                <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="8" />
-                <circle cx="50" cy="50" r="45" fill="none" stroke="#6366f1" strokeWidth="8"
-                  strokeDasharray={`${dash} 283`} strokeLinecap="round" />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <div className="text-5xl font-display font-bold">{score}</div>
-                <div className="text-xs text-slate-400">/ 100 ATS</div>
-              </div>
-            </div>
-            <div className="text-center sm:text-left flex-1">
-              <div className="inline-block rounded-full bg-emerald-500/20 text-emerald-300 px-3 py-1 text-xs font-semibold">
-                {share.score_label || "Analyzed"}
-              </div>
-              {(share.company || share.role) && (
-                <div className="mt-3 text-slate-300 text-sm">
-                  {[share.role, share.company].filter(Boolean).join(" @ ")}
-                </div>
-              )}
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                {share.recruiter_score != null && (
-                  <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                    <div className="text-[11px] uppercase text-slate-400">Recruiter Appeal</div>
-                    <div className="text-2xl font-display font-bold">{share.recruiter_score}</div>
-                  </div>
-                )}
-                {share.job_match_score != null && (
-                  <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                    <div className="text-[11px] uppercase text-slate-400">Job Match</div>
-                    <div className="text-2xl font-display font-bold">{share.job_match_score}</div>
-                  </div>
-                )}
-                <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                  <div className="text-[11px] uppercase text-slate-400">ATS Compatibility</div>
-                  <div className="text-2xl font-display font-bold">{score}</div>
-                </div>
-              </div>
-            </div>
+        <div className="rounded-lg border border-border bg-card p-6 sm:p-10">
+          <h1 className="text-lg font-semibold">
+            Resume match{(share.company || share.role) && <span className="font-normal text-muted-foreground"> for {[share.role, share.company].filter(Boolean).join(", ")}</span>}
+          </h1>
+          <div className="mt-4 flex items-end gap-3">
+            <span className="font-display text-[clamp(4.5rem,18vw,7rem)] font-bold leading-[.85] tracking-tighter">{score}</span>
+            <span className="pb-1 text-muted-foreground">out of 100</span>
           </div>
+          <div className="mt-6 h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-leaf" style={{ width: `${pct}%` }} /></div>
+          <p className="mt-5"><span className="bg-mark px-1.5 py-0.5 font-semibold text-mark-foreground">{share.score_label || "Checked"}</span></p>
+          {(share.recruiter_score != null || share.job_match_score != null) && (
+            <dl className="mt-7 grid grid-cols-2 gap-6 border-t border-border pt-6">
+              {share.job_match_score != null && <div><dt className="text-muted-foreground">Fits the job</dt><dd className="font-display text-3xl font-bold">{share.job_match_score}</dd></div>}
+              {share.recruiter_score != null && <div><dt className="text-muted-foreground">Reads well to a recruiter</dt><dd className="font-display text-3xl font-bold">{share.recruiter_score}</dd></div>}
+            </dl>
+          )}
 
-          <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-xs text-slate-400">Analyzed with ResumeShot · {new Date(share.created_at).toLocaleDateString()}</div>
+          <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="text-sm text-muted-foreground">Checked with ResumeShot on {new Date(share.created_at).toLocaleDateString()}</div>
             <Button asChild size="lg" className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
               <Link to="/">Check your resume <ArrowRight className="h-4 w-4 ml-1.5" /></Link>
             </Button>
           </div>
         </div>
 
-        <p className="text-center text-slate-400 text-xs mt-6">
-          Tailor your resume to any job in 30 seconds — <Link to="/" className="text-indigo-300 underline">ResumeShot.in</Link>
-        </p>
+        <p className="mt-6 text-sm text-muted-foreground">See what your own resume is missing at <Link to="/" className="text-leaf underline">resumeshot.in</Link>.</p>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Play, RotateCcw, Timer, AlertTriangle, CheckCircle2, Briefcase } from "lucide-react";
+import { Play, RotateCcw, Timer, AlertTriangle, CheckCircle2, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Navbar } from "@/components/Navbar";
@@ -134,10 +134,10 @@ export default function RecruiterViewTool() {
   }, [scored]);
 
   const heatColor = (h: number) => {
-    if (h >= 0.7) return "bg-red-500/40 dark:bg-red-500/50";
-    if (h >= 0.45) return "bg-orange-400/35 dark:bg-orange-400/45";
-    if (h >= 0.25) return "bg-yellow-300/30 dark:bg-yellow-300/40";
-    if (h >= 0.1) return "bg-blue-300/20 dark:bg-blue-300/25";
+    if (h >= 0.7) return "bg-destructive/40";
+    if (h >= 0.45) return "bg-warning/35";
+    if (h >= 0.25) return "bg-warning/30";
+    if (h >= 0.1) return "bg-information/20";
     return "";
   };
 
@@ -146,10 +146,7 @@ export default function RecruiterViewTool() {
       <Navbar />
       <div className="container py-10 max-w-6xl">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 text-sm text-primary font-semibold mb-2">
-            <Eye className="h-4 w-4" /> Recruiter view · 6 seconds
-          </div>
-          <h1 className="font-display text-4xl font-bold mb-2">See your resume like a recruiter does</h1>
+          <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight mb-2">See your resume like a recruiter does</h1>
           <p className="text-muted-foreground max-w-2xl">
             Recruiters spend ~6 seconds on first pass, following an F-pattern down the page. We simulate that skim and
             show which lines actually land.
@@ -157,7 +154,7 @@ export default function RecruiterViewTool() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <div className="rounded-xl border border-border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-semibold">Your resume</h2>
               <Button size="sm" variant="ghost" onClick={() => setResume(SAMPLE)}>Use sample</Button>
@@ -166,7 +163,7 @@ export default function RecruiterViewTool() {
               value={resume}
               onChange={(e) => { setResume(e.target.value); setFinished(false); }}
               placeholder="Paste your resume text..."
-              className="min-h-[420px] text-sm font-mono"
+              className="min-h-[420px] text-sm tabular-nums"
             />
             <div className="mt-4 flex gap-2">
               <Button
@@ -184,16 +181,16 @@ export default function RecruiterViewTool() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <div className="rounded-xl border border-border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-semibold">Heatmap · what a recruiter fixates on</h2>
               <div className="flex items-center gap-1 text-xs">
-                <span className="inline-block w-3 h-3 rounded-sm bg-red-500/40" /> hot
-                <span className="inline-block w-3 h-3 rounded-sm bg-orange-400/35 ml-2" /> warm
-                <span className="inline-block w-3 h-3 rounded-sm bg-blue-300/20 ml-2" /> cold
+                <span className="inline-block w-3 h-3 rounded-sm bg-destructive/40" /> hot
+                <span className="inline-block w-3 h-3 rounded-sm bg-warning/35 ml-2" /> warm
+                <span className="inline-block w-3 h-3 rounded-sm bg-information/20 ml-2" /> cold
               </div>
             </div>
-            <div className="relative rounded-lg border border-border bg-background/60 p-4 min-h-[420px] font-mono text-xs leading-relaxed overflow-auto">
+            <div className="relative rounded-lg border border-border bg-background/60 p-4 min-h-[420px] tabular-nums text-xs leading-relaxed overflow-auto">
               {scored.length === 0 && (
                 <p className="text-muted-foreground text-sm">Paste a resume and press start.</p>
               )}
@@ -222,15 +219,15 @@ export default function RecruiterViewTool() {
 
         {(finished || (scored.length > 0 && !playing)) && resume.trim() && (
           <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-primary/30 bg-gradient-card p-5 shadow-glow">
-              <div className="text-xs uppercase font-semibold text-muted-foreground mb-1">First-Impression Visibility</div>
+            <div className="rounded-xl border border-primary/30 bg-gradient-card p-5 shadow-glow">
+              <div className="text-xs font-semibold text-muted-foreground mb-1">First-Impression Visibility</div>
               <div className="text-5xl font-bold text-primary">{overallGrade.grade}</div>
               <p className="text-sm text-muted-foreground mt-2">{overallGrade.note}</p>
-              <p className="text-[11px] text-muted-foreground mt-2 pt-2 border-t border-border/60">
+              <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-border/60">
                 Heuristic F-pattern layout simulation (distinct from Score C Recruiter Quality, which evaluates full content &amp; writing depth). Does not reproduce actual recruiter eye movements.
               </p>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+            <div className="rounded-xl border border-border bg-card p-5 shadow-card">
               <div className="flex items-center gap-2 text-sm font-semibold mb-3">
                 <CheckCircle2 className="h-4 w-4 text-primary" /> Lines they'll read
               </div>
@@ -240,7 +237,7 @@ export default function RecruiterViewTool() {
                 )) : <li className="text-muted-foreground">Nothing pops in the first few lines.</li>}
               </ul>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+            <div className="rounded-xl border border-border bg-card p-5 shadow-card">
               <div className="flex items-center gap-2 text-sm font-semibold mb-3">
                 <AlertTriangle className="h-4 w-4 text-warning" /> Buried achievements
               </div>
@@ -254,12 +251,12 @@ export default function RecruiterViewTool() {
         )}
 
         {v2Summary && (
-          <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card space-y-4" data-testid="v2-recruiter-summary">
+          <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-card space-y-4" data-testid="v2-recruiter-summary">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-display font-semibold text-base">
                 <Briefcase className="h-4 w-4 text-primary" /> ATS Engine 2.0 Recruiter Quality Summary
               </div>
-              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+              <span className="text-xs tabular-nums px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                 Score C: {v2Summary.recruiterQualityScore !== null ? `${v2Summary.recruiterQualityScore}/100` : "Unavailable"}
               </span>
             </div>
@@ -278,11 +275,11 @@ export default function RecruiterViewTool() {
               </div>
             </div>
             {v2Summary.potentialConcerns.length > 0 && (
-              <div className="text-xs text-amber-600 dark:text-amber-300">
+              <div className="text-xs text-warning">
                 Potential concerns: {v2Summary.potentialConcerns.join(" · ")}
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Structured presentation assessment only — does not predict actual recruiter decisions or guarantee interviews.
             </p>
           </div>

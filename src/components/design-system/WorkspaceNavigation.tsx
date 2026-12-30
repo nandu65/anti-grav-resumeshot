@@ -21,7 +21,7 @@ export function WorkspaceSidebarNav({
       {groups.map((group) => (
         <div key={group.id} className="space-y-1">
           {!compact && (
-            <div className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="px-2.5 text-xs font-semibold text-muted-foreground">
               {group.label}
             </div>
           )}

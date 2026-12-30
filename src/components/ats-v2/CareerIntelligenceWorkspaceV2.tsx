@@ -29,10 +29,10 @@ interface CareerIntelligenceWorkspaceV2Props {
 type CareerTab = "roles" | "compare" | "transitions" | "roadmap" | "profile";
 
 const TIER_META: Record<CareerPathTier, { label: string; className: string }> = {
-  directly_aligned: { label: "Directly Aligned", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
-  adjacent: { label: "Adjacent Role", className: "bg-sky-500/15 text-sky-400 border-sky-500/30" },
-  transferable_skill: { label: "Transferable Skill", className: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30" },
-  requires_additional_preparation: { label: "Requires Preparation / Qualification", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
+  directly_aligned: { label: "Directly Aligned", className: "bg-primary/15 text-primary border-primary/30" },
+  adjacent: { label: "Adjacent Role", className: "bg-information/15 text-information border-information/30" },
+  transferable_skill: { label: "Transferable Skill", className: "bg-information/15 text-information border-information/30" },
+  requires_additional_preparation: { label: "Requires Preparation / Qualification", className: "bg-warning/15 text-warning border-warning/30" },
   longer_term_aspirational: { label: "Longer-Term Aspirational", className: "bg-muted text-muted-foreground border-border" },
 };
 
@@ -91,8 +91,8 @@ export function CareerIntelligenceWorkspaceV2({
       </div>
 
       {report.insufficientEvidenceNotice && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+        <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
           <span>{report.insufficientEvidenceNotice}</span>
         </div>
       )}
@@ -143,12 +143,12 @@ export function CareerIntelligenceWorkspaceV2({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">{role.title}</span>
-                    <Badge variant="outline" className={`text-[10px] ${tier.className}`}>{tier.label}</Badge>
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className={`text-xs ${tier.className}`}>{tier.label}</Badge>
+                    <Badge variant="outline" className="text-xs">
                       Evidence coverage: {Math.round(role.evidenceCoverageRatio * 100)}%
                     </Badge>
                     {role.isRegulated && (
-                      <Badge variant="outline" className="text-[10px] border-amber-500/40 text-amber-300">
+                      <Badge variant="outline" className="text-xs border-warning/40 text-warning">
                         Regulated
                       </Badge>
                     )}
@@ -158,7 +158,7 @@ export function CareerIntelligenceWorkspaceV2({
                       type="button"
                       size="sm"
                       variant={compareIds.includes(role.occupationId) ? "secondary" : "outline"}
-                      className="h-7 px-2.5 text-[11px]"
+                      className="h-7 px-2.5 text-xs"
                       onClick={() => toggleCompare(role.occupationId)}
                     >
                       {compareIds.includes(role.occupationId) ? "Comparing" : "Compare"}
@@ -167,7 +167,7 @@ export function CareerIntelligenceWorkspaceV2({
                       type="button"
                       size="sm"
                       variant={isTarget ? "default" : "outline"}
-                      className="h-7 px-2.5 text-[11px]"
+                      className="h-7 px-2.5 text-xs"
                       onClick={() => {
                         onSelectTargetRole?.(role.occupationId);
                         setActiveTab("roadmap");
@@ -200,23 +200,23 @@ export function CareerIntelligenceWorkspaceV2({
                 </div>
 
                 {role.limitations.length > 0 && (
-                  <div className="rounded bg-muted/40 p-2 text-[11px] text-muted-foreground">
+                  <div className="rounded bg-muted/40 p-2 text-xs text-muted-foreground">
                     {role.limitations.join(" ")}
                   </div>
                 )}
 
                 {/* Cross-tool actions */}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => navigate("/tools/cover-letter")}>
+                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => navigate("/tools/cover-letter")}>
                     Cover Letter Studio
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => navigate("/tools/company-brief")}>
+                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => navigate("/tools/company-brief")}>
                     Company Intelligence
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => navigate("/tools/resume-builder")}>
+                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => navigate("/tools/resume-builder")}>
                     Resume Builder
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => navigate("/tools/skill-gap")}>
+                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => navigate("/tools/skill-gap")}>
                     Skill Gap Tool
                   </Button>
                 </div>
@@ -280,7 +280,7 @@ export function CareerIntelligenceWorkspaceV2({
                 <div><strong>Transferable Evidence:</strong> {tr.transferableEvidence.join("; ") || "None"}</div>
                 <div><strong>Missing Domain Experience:</strong> {tr.missingDomainExperience.join(", ") || "None"}</div>
                 <div><strong>Intermediate Bridge Roles:</strong> {tr.intermediateRoles.join(", ") || "Direct preparation"}</div>
-                <div className="text-[11px] text-muted-foreground">{tr.disclaimer}</div>
+                <div className="text-xs text-muted-foreground">{tr.disclaimer}</div>
               </div>
             ))
           )}
@@ -300,7 +300,7 @@ export function CareerIntelligenceWorkspaceV2({
               <div key={i} className="rounded-lg border border-border p-3 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-foreground">{m.targetCompetency}</span>
-                  <Badge variant="outline" className="text-[10px]">{m.horizon.replace("_", " ")} • {m.planningTimeEstimate}</Badge>
+                  <Badge variant="outline" className="text-xs">{m.horizon.replace("_", " ")} • {m.planningTimeEstimate}</Badge>
                 </div>
                 <div className="text-muted-foreground">{m.learningObjective}</div>
                 <div><strong>Project:</strong> {m.practicalProjectIdea}</div>
@@ -314,7 +314,7 @@ export function CareerIntelligenceWorkspaceV2({
       {/* Career Profile Tab */}
       {activeTab === "profile" && (
         <div className="space-y-3 text-xs">
-          <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-[11px] text-muted-foreground">
+          <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-xs text-muted-foreground">
             {report.candidateProfile.separationNotice}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

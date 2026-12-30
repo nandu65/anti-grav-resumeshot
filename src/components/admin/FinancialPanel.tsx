@@ -104,14 +104,14 @@ export function FinancialPanel() {
                       <TableCell className="text-xs">{p.email ?? "—"}</TableCell>
                       <TableCell className="text-xs whitespace-nowrap">
                         <span className="font-semibold">₹{(p.amount_paise / 100).toFixed(0)}</span>
-                        {p.discount_paise > 0 && <span className="text-emerald-600 ml-1">−₹{(p.discount_paise / 100).toFixed(0)}</span>}
+                        {p.discount_paise > 0 && <span className="text-primary ml-1">−₹{(p.discount_paise / 100).toFixed(0)}</span>}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={p.status === "paid" ? "default" : p.status === "created" ? "secondary" : "destructive"} className="text-[10px]">{p.status}</Badge>
+                        <Badge variant={p.status === "paid" ? "default" : p.status === "created" ? "secondary" : "destructive"} className="text-xs">{p.status}</Badge>
                       </TableCell>
                       <TableCell className="text-xs">{p.coupon_code ?? "—"}</TableCell>
                       <TableCell className="text-xs">{p.tier ?? "—"} {p.variant && <span className="text-muted-foreground">/ {p.variant}</span>}</TableCell>
-                      <TableCell className="text-[10px] font-mono text-muted-foreground">{p.order_id?.slice(-10) ?? "—"}</TableCell>
+                      <TableCell className="text-xs tabular-nums text-muted-foreground">{p.order_id?.slice(-10) ?? "—"}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
                           {p.status !== "paid" && p.order_id && (
@@ -159,7 +159,7 @@ export function FinancialPanel() {
                     const st = couponStats[c.code];
                     return (
                       <TableRow key={c.id}>
-                        <TableCell className="font-mono font-semibold">{c.code}</TableCell>
+                        <TableCell className="tabular-nums font-semibold">{c.code}</TableCell>
                         <TableCell>{c.discount_type === "percent" ? `${c.discount_value}%` : `₹${c.discount_value}`}</TableCell>
                         <TableCell><Badge variant="outline">{c.applies_to}</Badge></TableCell>
                         <TableCell className="text-xs">{c.used_count}{c.max_uses ? ` / ${c.max_uses}` : ""}</TableCell>
@@ -208,7 +208,7 @@ export function FinancialPanel() {
 function Mini({ label, value }: { label: string; value: any }) {
   return (
     <div className="rounded-lg border p-3">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="text-xl font-semibold mt-1">{value}</div>
     </div>
   );
@@ -217,7 +217,7 @@ function Mini({ label, value }: { label: string; value: any }) {
 function BreakdownChart({ title, data, icon }: { title: string; data: any[]; icon?: React.ReactNode }) {
   return (
     <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-xs flex items-center gap-1.5 uppercase tracking-wide text-muted-foreground">{icon}{title}</CardTitle></CardHeader>
+      <CardHeader className="pb-2"><CardTitle className="text-xs flex items-center gap-1.5 text-muted-foreground">{icon}{title}</CardTitle></CardHeader>
       <CardContent>
         {data.length === 0 ? <div className="text-xs text-muted-foreground text-center py-4">No data</div> : (
           <ResponsiveContainer width="100%" height={180}>

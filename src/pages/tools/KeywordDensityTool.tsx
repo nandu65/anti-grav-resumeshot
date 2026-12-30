@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Gauge, Target, Wand2, Sparkles, Loader2, TrendingUp, TrendingDown, Minus, Lock, Zap, Wand } from "lucide-react";
+import { Target, Wand2, Sparkles, Loader2, TrendingUp, TrendingDown, Minus, Lock, Zap, Wand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -136,11 +136,8 @@ export default function KeywordDensityTool() {
       <div className="container py-10 max-w-5xl">
         <div className="flex items-start justify-between gap-4 mb-8 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-xl bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
-              <Gauge className="h-6 w-6" />
-            </div>
             <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight">ATS Score & Keyword Meter</h1>
+              <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">ATS Score & Keyword Meter</h1>
               <p className="text-muted-foreground text-sm mt-1">
                 The same resume and job always get the same score, so you can see your progress
               </p>
@@ -161,17 +158,17 @@ export default function KeywordDensityTool() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-border bg-gradient-card p-6 shadow-card">
-            <Label className="text-xs">Resume</Label>
+          <div className="rounded-xl border border-border bg-gradient-card p-6 shadow-card">
+            <Label className="text-sm font-semibold">Resume</Label>
             <Textarea
               value={resume}
               onChange={(e) => setResume(e.target.value)}
               placeholder="Paste your resume..."
-              className="mt-1.5 min-h-[240px] font-mono text-xs"
+              className="mt-1.5 min-h-[240px] tabular-nums text-xs"
             />
           </div>
-          <div className="rounded-2xl border border-border bg-gradient-card p-6 shadow-card">
-            <Label className="text-xs">Job description</Label>
+          <div className="rounded-xl border border-border bg-gradient-card p-6 shadow-card">
+            <Label className="text-sm font-semibold">Job description</Label>
             <Textarea
               value={jd}
               onChange={(e) => setJd(e.target.value)}
@@ -201,7 +198,7 @@ export default function KeywordDensityTool() {
         {result && (
           <>
             <div className="mt-8 grid lg:grid-cols-5 gap-5">
-              <div className="lg:col-span-3 rounded-2xl border border-border bg-gradient-card p-7 shadow-card flex items-center gap-7">
+              <div className="lg:col-span-3 rounded-xl border border-border bg-gradient-card p-7 shadow-card flex items-center gap-7">
                 <div className="relative h-32 w-32 shrink-0">
                   <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="42" stroke="hsl(var(--muted))" strokeWidth="8" fill="none" />
@@ -217,14 +214,14 @@ export default function KeywordDensityTool() {
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <div className={`font-display text-4xl font-extrabold ${scoreColor}`}>{score}</div>
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                    <div className={`font-display text-4xl font-bold ${scoreColor}`}>{score}</div>
+                    <div className="text-xs text-muted-foreground font-semibold">
                       / 100
                     </div>
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
                     <Target className="h-3.5 w-3.5" /> ATS Match Score
                   </div>
                   <h2 className="font-display text-2xl font-bold mt-2">
@@ -258,8 +255,8 @@ export default function KeywordDensityTool() {
                 </div>
               </div>
 
-              <div className="lg:col-span-2 rounded-2xl border border-border bg-gradient-card p-7 shadow-card">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+              <div className="lg:col-span-2 rounded-xl border border-border bg-gradient-card p-7 shadow-card">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
                   <Sparkles className="h-3.5 w-3.5" /> How it's scored
                 </div>
                 <div className="font-display text-xl font-bold mt-2">Compared with the job</div>
@@ -270,8 +267,8 @@ export default function KeywordDensityTool() {
             </div>
 
             <div className="mt-6 grid md:grid-cols-2 gap-5">
-              <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
-                <div className="text-xs font-semibold uppercase tracking-wide text-primary mb-3">
+              <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+                <div className="text-xs font-semibold text-primary mb-3">
                   Matched keywords ({result.matched_keywords.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -288,8 +285,8 @@ export default function KeywordDensityTool() {
                   )}
                 </div>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
-                <div className="text-xs font-semibold uppercase tracking-wide text-destructive mb-3">
+              <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+                <div className="text-xs font-semibold text-destructive mb-3">
                   Missing keywords ({result.missing_keywords.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -318,7 +315,7 @@ export default function KeywordDensityTool() {
             </div>
 
             {(result.improvements.length > 0 || result.missing_keywords.length > shownKeywords) && (
-              <div className="mt-6 rounded-2xl border border-primary/40 bg-gradient-card p-6 shadow-card relative overflow-hidden">
+              <div className="mt-6 rounded-xl border border-primary/40 bg-gradient-card p-6 shadow-card relative overflow-hidden">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="h-8 w-8 rounded-lg bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
                     <Wand2 className="h-4 w-4" />
@@ -380,7 +377,7 @@ export default function KeywordDensityTool() {
               </div>
             )}
             {v2Mapping && v2Mapping.length > 0 && (
-              <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card space-y-3" data-testid="v2-keyword-mapping">
+              <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-card space-y-3" data-testid="v2-keyword-mapping">
                 <div>
                   <h3 className="font-display font-semibold text-base">
                     How each job requirement matches your resume ({v2Mapping.length})
@@ -394,19 +391,19 @@ export default function KeywordDensityTool() {
                     <div key={idx} className="p-3 bg-background/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div className="space-y-0.5">
                         <div className="font-medium text-foreground">{row.requirementText}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           Canonical: {row.canonicalTerms.join(", ")} · Sections: {row.sections.length ? row.sections.join(", ") : "None"}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-muted">
+                        <span className="tabular-nums text-xs px-2 py-0.5 rounded bg-muted">
                           {row.literalOccurrences} literal hit(s)
                         </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded border border-border capitalize">
+                        <span className="text-xs px-2 py-0.5 rounded border border-border capitalize">
                           {row.classification.replace(/_/g, " ")}
                         </span>
                         {row.stuffingRisk && (
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                          <span className="text-xs px-2 py-0.5 rounded bg-warning/15 text-warning border border-warning/30">
                             Mentioned without experience
                           </span>
                         )}

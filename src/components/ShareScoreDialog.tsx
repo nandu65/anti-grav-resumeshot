@@ -176,8 +176,8 @@ export function ShareScoreDialog({ score, previousScore, recruiterScore, jobMatc
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="lg" className="border-primary/40 hover:bg-accent">
-          <Share2 className="h-4 w-4 mr-2" /> Share My Score
+        <Button variant="outline" size="lg">
+          <Share2 className="h-4 w-4 mr-2" /> Share my score
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl max-h-[92vh] overflow-y-auto">
@@ -198,7 +198,7 @@ export function ShareScoreDialog({ score, previousScore, recruiterScore, jobMatc
                   <input readOnly value={publicUrl} className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs" />
                   <Button size="sm" variant="outline" onClick={copyLink}><Link2 className="h-3.5 w-3.5 mr-1" /> Copy</Button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">Only your score is shown publicly — resume text, JD, and personal info are private.</p>
+                <p className="text-xs text-muted-foreground">Only your score is shown publicly — resume text, JD, and personal info are private.</p>
               </>
             ) : (
               <Button onClick={createPublicLink} disabled={creating} className="w-full bg-gradient-primary text-primary-foreground hover:opacity-90">

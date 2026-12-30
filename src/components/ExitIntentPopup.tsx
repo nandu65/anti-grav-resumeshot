@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Gift, Sparkles } from "lucide-react";
+
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -49,7 +49,7 @@ export function ExitIntentPopup() {
       toast.error(error.message);
       return;
     }
-    toast.success("Locked in! Your bonus scan is waiting — just sign up with this email.");
+    toast.success("Saved. Sign up with this email to get your extra scan.");
     setOpen(false);
     // Redirect to auth so they convert
     setTimeout(() => { window.location.href = `/auth?email=${encodeURIComponent(trimmed)}`; }, 400);
@@ -59,12 +59,9 @@ export function ExitIntentPopup() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="mx-auto mb-2 h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center shadow-glow">
-            <Gift className="h-6 w-6 text-primary-foreground" />
-          </div>
-          <DialogTitle className="text-center font-display text-2xl">Wait! Don't leave yet</DialogTitle>
-          <DialogDescription className="text-center">
-            Get <span className="font-semibold text-foreground">1 extra free scan</span> on us when you sign up with this email.
+          <DialogTitle className="text-2xl">Take a free scan with you</DialogTitle>
+          <DialogDescription className="text-base">
+            Sign up with this email and you get <span className="bg-mark px-1 font-semibold text-mark-foreground">1 extra scan</span>, free.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
@@ -77,11 +74,10 @@ export function ExitIntentPopup() {
             autoFocus
           />
           <Button type="submit" disabled={loading} className="w-full bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
-            <Sparkles className="h-4 w-4 mr-1.5" />
-            {loading ? "Claiming…" : "Claim My Free Scan"}
+            {loading ? "Saving" : "Get my free scan"}
           </Button>
-          <button type="button" onClick={() => setOpen(false)} className="block mx-auto text-xs text-muted-foreground hover:text-foreground">
-            No thanks, I'll pass
+          <button type="button" onClick={() => setOpen(false)} className="mx-auto block min-h-10 text-sm text-muted-foreground hover:text-foreground">
+            No thanks
           </button>
         </form>
       </DialogContent>

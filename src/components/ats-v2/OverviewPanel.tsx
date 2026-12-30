@@ -18,21 +18,21 @@ const ELIGIBILITY_META: Record<
   eligible: {
     title: "Mandatory Requirements Evidenced",
     badge: "Eligible",
-    toneClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    toneClass: "border-primary/30 bg-primary/10 text-primary",
     summary: "All identified mandatory qualifications have supporting evidence in your resume.",
     icon: <CheckCircle2 className="h-4 w-4 shrink-0" />,
   },
   missing_mandatory: {
     title: "Missing Mandatory Requirement Evidence",
     badge: "Action Needed",
-    toneClass: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    toneClass: "border-destructive/30 bg-destructive/10 text-destructive",
     summary: "One or more mandatory JD requirements lack supporting evidence in your resume. Missing evidence does not necessarily mean you lack the qualification — confirm whether it was omitted.",
     icon: <ShieldAlert className="h-4 w-4 shrink-0" />,
   },
   unconfirmed: {
     title: "Eligibility Requires User Confirmation",
     badge: "Unconfirmed",
-    toneClass: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    toneClass: "border-warning/30 bg-warning/10 text-warning",
     summary: "Explicit eligibility conditions (e.g., work authorization or ambiguous mandatory items) are not explicitly confirmed in the resume text.",
     icon: <HelpCircle className="h-4 w-4 shrink-0" />,
   },
@@ -78,7 +78,7 @@ export function MandatoryEligibilityPanel({ result }: { result: AtsEngineV2Resul
               <div key={m.requirementId} className="p-3 bg-background/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div className="space-y-0.5">
                   <div className="font-medium text-foreground">{m.requirement.originalText}</div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {m.resumeEvidence.length > 0
                       ? `Evidence (${m.resumeEvidence[0].sourceSection}): "${m.resumeEvidence[0].text}"`
                       : m.explanation}
@@ -86,11 +86,11 @@ export function MandatoryEligibilityPanel({ result }: { result: AtsEngineV2Resul
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {needsConfirm && (
-                    <span className="text-[11px] px-2 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                    <span className="text-xs px-2 py-0.5 rounded border border-warning/30 bg-warning/10 text-warning">
                       Confirm with candidate
                     </span>
                   )}
-                  <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${cMeta.badgeClass}`}>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded border ${cMeta.badgeClass}`}>
                     {cMeta.label}
                   </span>
                 </div>
@@ -100,7 +100,7 @@ export function MandatoryEligibilityPanel({ result }: { result: AtsEngineV2Resul
         </div>
       )}
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         ResumeShot provides automated qualification mapping for your review — this is not an employer hiring decision.
       </p>
     </div>
@@ -161,7 +161,7 @@ export function RequirementCoveragePanel({
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-medium text-foreground">{sub.label}</span>
                     {!sub.applicable && (
-                      <span className="text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
                         Not Applicable
                       </span>
                     )}
@@ -172,8 +172,8 @@ export function RequirementCoveragePanel({
                 <div className="flex items-center gap-3 shrink-0">
                   {pct !== null ? (
                     <div className="text-right">
-                      <div className="text-sm font-semibold font-mono text-foreground">{pct}%</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">
+                      <div className="text-sm font-semibold tabular-nums text-foreground">{pct}%</div>
+                      <div className="text-xs text-muted-foreground tabular-nums">
                         {sub.earned.toFixed(1)} / {sub.max.toFixed(1)} pts
                       </div>
                     </div>
@@ -192,17 +192,17 @@ export function RequirementCoveragePanel({
                       <div key={m.requirementId} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <div className="space-y-0.5">
                           <div className="font-medium text-foreground">{m.requirement.originalText}</div>
-                          <div className="text-[11px] text-muted-foreground">{m.explanation}</div>
+                          <div className="text-xs text-muted-foreground">{m.explanation}</div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className={`text-[11px] px-2 py-0.5 rounded border ${cMeta.badgeClass}`}>
+                          <span className={`text-xs px-2 py-0.5 rounded border ${cMeta.badgeClass}`}>
                             {cMeta.label}
                           </span>
                           {onSelectRequirement && (
                             <button
                               type="button"
                               onClick={() => onSelectRequirement(m)}
-                              className="text-[11px] font-medium text-primary hover:underline"
+                              className="text-xs font-medium text-primary hover:underline"
                             >
                               Inspect evidence
                             </button>
@@ -219,7 +219,7 @@ export function RequirementCoveragePanel({
       </div>
 
       {result.limitations.length > 0 && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
+        <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 flex items-start gap-2 text-xs text-warning">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="font-semibold">Analysis Confidence & Limitations</div>

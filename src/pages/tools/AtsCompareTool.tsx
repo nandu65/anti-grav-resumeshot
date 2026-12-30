@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, X, Trophy, Loader2, Sparkles, TrendingUp } from "lucide-react";
+import { Plus, X, Trophy, Loader2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -87,16 +87,13 @@ export default function AtsCompareTool() {
       <Navbar />
       <div className="container py-10 max-w-6xl">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 text-sm text-primary font-semibold mb-2">
-            <Trophy className="h-4 w-4" /> Side-by-side
-          </div>
-          <h1 className="font-display text-4xl font-bold mb-2">ATS score comparison</h1>
+          <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight mb-2">ATS score comparison</h1>
           <p className="text-muted-foreground max-w-2xl">
             Compare multiple resumes against the same job description. Ship the version most likely to get past the bots.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-card mb-6">
+        <div className="rounded-xl border border-border bg-card p-6 shadow-card mb-6">
           <Label className="text-sm font-semibold">Job description</Label>
           <Textarea
             value={jd}
@@ -108,7 +105,7 @@ export default function AtsCompareTool() {
 
         <div className="grid gap-4 md:grid-cols-2 mb-6">
           {rows.map((row, i) => (
-            <div key={row.id} className="rounded-2xl border border-border bg-card p-5 shadow-card">
+            <div key={row.id} className="rounded-xl border border-border bg-card p-5 shadow-card">
               <div className="flex items-center gap-2 mb-3">
                 <Input
                   value={row.label}
@@ -157,37 +154,37 @@ export default function AtsCompareTool() {
             <Plus className="h-4 w-4 mr-1" /> Add resume
           </Button>
           <Button onClick={runAll} className="bg-gradient-primary text-primary-foreground shadow-md">
-            <Sparkles className="h-4 w-4 mr-1" /> Score & compare
+            Score and compare
           </Button>
         </div>
 
         {v2Compare && (
-          <div className="mb-6 rounded-2xl border border-border bg-card p-6 shadow-card space-y-4" data-testid="v2-compare-summary">
+          <div className="mb-6 rounded-xl border border-border bg-card p-6 shadow-card space-y-4" data-testid="v2-compare-summary">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold">
                 ATS Engine {v2Compare.engineVersion} Three-Score Comparison (Config v{v2Compare.scoringConfigVersion})
               </h2>
-              <span className="text-xs font-mono text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 Same JD & Scoring Config Guaranteed
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="rounded-xl border border-border p-3.5">
                 <div className="text-muted-foreground">Job Compatibility Delta</div>
-                <div className="text-xl font-bold mt-1 font-mono">
+                <div className="text-xl font-bold mt-1 tabular-nums">
                   {v2Compare.versionA.scores.jobCompatibility?.score ?? "—"} → {v2Compare.versionB.scores.jobCompatibility?.score ?? "—"}
                   {v2Compare.deltas.jobCompatibility !== null && ` (${v2Compare.deltas.jobCompatibility >= 0 ? "+" : ""}${v2Compare.deltas.jobCompatibility})`}
                 </div>
               </div>
               <div className="rounded-xl border border-border p-3.5">
                 <div className="text-muted-foreground">ATS Readiness Delta</div>
-                <div className="text-xl font-bold mt-1 font-mono">
+                <div className="text-xl font-bold mt-1 tabular-nums">
                   {v2Compare.versionA.scores.atsReadiness.score} → {v2Compare.versionB.scores.atsReadiness.score} ({v2Compare.deltas.atsReadiness >= 0 ? "+" : ""}{v2Compare.deltas.atsReadiness})
                 </div>
               </div>
               <div className="rounded-xl border border-border p-3.5">
                 <div className="text-muted-foreground">Recruiter Quality Delta</div>
-                <div className="text-xl font-bold mt-1 font-mono">
+                <div className="text-xl font-bold mt-1 tabular-nums">
                   {v2Compare.versionA.scores.recruiterQuality?.score ?? "—"} → {v2Compare.versionB.scores.recruiterQuality?.score ?? "—"}
                   {v2Compare.deltas.recruiterQuality !== null && ` (${v2Compare.deltas.recruiterQuality >= 0 ? "+" : ""}${v2Compare.deltas.recruiterQuality})`}
                 </div>
@@ -207,7 +204,7 @@ export default function AtsCompareTool() {
         )}
 
         {scored.length >= 2 && (
-          <div className="rounded-2xl border border-primary/30 bg-gradient-card p-6 shadow-glow">
+          <div className="rounded-xl border border-primary/30 bg-gradient-card p-6 shadow-glow">
             <div className="flex items-center gap-2 mb-4">
               <TrendingUp className="h-5 w-5 text-primary" />
               <h2 className="font-display text-xl font-bold">Leaderboard</h2>

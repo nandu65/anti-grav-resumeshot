@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
+import { Logo } from "@/components/Logo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { NotificationsProvider } from "./components/NotificationsProvider";
@@ -57,13 +58,7 @@ const DesignSystemShowcase = IS_DEV_MODE ? lazy(() => import("./pages/dev/Design
 
 function PageFallback() {
   return (
-    <div className="min-h-screen bg-[#090b0e] flex flex-col items-center justify-center p-6 text-center select-none">
-      <div className="relative flex items-center justify-center mb-4">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-500/10">
-          <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-        </div>
-      </div>
-      <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Loading ResumeShot...</p>
+    <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground"><Logo /><p>Loading</p>
     </div>
   );
 }

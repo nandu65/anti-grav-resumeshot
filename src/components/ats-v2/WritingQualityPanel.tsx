@@ -52,7 +52,7 @@ export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
         </div>
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="text-xs text-muted-foreground">Quantified / Qualitative Impact</div>
-          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="text-2xl font-bold text-primary mt-1">
             {Math.round(writing.quantifiedOrQualitativeImpactRatio * 100)}%
           </div>
         </div>
@@ -66,9 +66,9 @@ export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
       <div className="rounded-xl border border-border bg-card p-5 space-y-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-sm text-foreground flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-sky-500" /> Style, Currencies & Qualitative Recognition
+            <Sparkles className="h-4 w-4 text-information" /> Style, Currencies & Qualitative Recognition
           </span>
-          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+          <span className="tabular-nums text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
             Tense: {writing.tenseConsistency}
           </span>
         </div>
@@ -76,12 +76,12 @@ export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
           Evaluates both quantified outcomes (including INR ₹/Lakhs/Crores, USD $, EUR €, %, hours saved) and concrete qualitative achievements. Metrics are not required in every bullet.
         </p>
         {writing.repeatedActionVerbs.length > 0 && (
-          <p className="text-amber-700 dark:text-amber-300">
+          <p className="text-warning">
             Repeated opening verbs: {writing.repeatedActionVerbs.map((r) => `"${r.verb}" (${r.count}x)`).join(", ")}
           </p>
         )}
         {writing.buzzwordsFound.length > 0 && (
-          <p className="text-amber-700 dark:text-amber-300">
+          <p className="text-warning">
             Buzzwords flagged: {writing.buzzwordsFound.join(", ")}
           </p>
         )}
@@ -114,12 +114,12 @@ export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
               return (
                 <div key={idx} className="rounded-lg border border-border bg-background/50 p-4 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+                    <span className="text-xs font-semibold text-muted-foreground">
                       Section: {bf.section}
                     </span>
                     <div className="flex flex-wrap gap-1">
                       {bf.issues.map((iss) => (
-                        <span key={iss} className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                        <span key={iss} className="text-xs px-2 py-0.5 rounded bg-warning/15 text-warning border border-warning/20">
                           {iss.replace(/_/g, " ")}
                         </span>
                       ))}
@@ -127,20 +127,20 @@ export function WritingQualityPanel({ result }: { result: AtsEngineV2Result }) {
                   </div>
 
                   <div>
-                    <div className="text-[11px] text-muted-foreground mb-0.5">Original Bullet</div>
+                    <div className="text-xs text-muted-foreground mb-0.5">Original Bullet</div>
                     <div className="text-foreground bg-muted/40 rounded p-2.5 leading-relaxed">{bf.originalBullet}</div>
                   </div>
 
                   {workingVal !== undefined && (
                     <div>
-                      <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mb-0.5">
+                      <div className="text-xs text-primary font-medium mb-0.5">
                         Working Copy Preview (Editable — Confirm Truthfulness)
                       </div>
                       <textarea
                         value={workingVal}
                         onChange={(e) => setWorkingEdits((prev) => ({ ...prev, [idx]: e.target.value }))}
                         rows={2}
-                        className="w-full rounded border border-emerald-500/40 bg-emerald-500/5 p-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="w-full rounded border border-primary/40 bg-primary/5 p-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                       />
                     </div>
                   )}

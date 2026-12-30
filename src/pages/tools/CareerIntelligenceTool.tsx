@@ -82,11 +82,8 @@ export default function CareerIntelligenceTool() {
       <Navbar />
       <div className="container py-8 sm:py-10 max-w-6xl space-y-6">
         <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-xl bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
-            <Compass className="h-6 w-6" />
-          </div>
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">
               Career Intelligence Studio
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
@@ -95,25 +92,25 @@ export default function CareerIntelligenceTool() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-gradient-card p-5 shadow-card space-y-4">
+        <div className="rounded-xl border border-border bg-gradient-card p-5 shadow-card space-y-4">
           <div>
-            <Label className="text-xs">Your Resume *</Label>
+            <Label className="text-sm font-semibold">Your Resume *</Label>
             <Textarea
               value={resume}
               onChange={(e) => setResume(e.target.value)}
               placeholder="Paste your resume (structured or paragraph-style)..."
-              className="mt-1 min-h-[160px] font-mono text-xs"
+              className="mt-1 min-h-[160px] tabular-nums text-xs"
             />
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="ci-fn" className="text-xs">Preferred Function (optional)</Label>
+              <Label htmlFor="ci-fn" className="text-sm">Preferred Function (optional)</Label>
               <select
                 id="ci-fn"
                 value={targetFunction}
                 onChange={(e) => setTargetFunction(e.target.value)}
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
+                className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-xs"
               >
                 <option value="">Any / Based on Resume</option>
                 <option value="finance">Finance &amp; Accounting</option>
@@ -130,7 +127,7 @@ export default function CareerIntelligenceTool() {
               </select>
             </div>
             <div>
-              <Label htmlFor="ci-hrs" className="text-xs">Weekly Learning Hours (planning estimate)</Label>
+              <Label htmlFor="ci-hrs" className="text-sm">Weekly Learning Hours (planning estimate)</Label>
               <Input
                 id="ci-hrs"
                 type="number"

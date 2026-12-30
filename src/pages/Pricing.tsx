@@ -1,4 +1,4 @@
-import { Check, Zap, Sparkles, ArrowLeft, Loader2, Lock, ShieldCheck, X, ArrowDown, HelpCircle } from "lucide-react";
+import { Check, ArrowLeft, Loader2, X, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { Link, useNavigate } from "react-router-dom";
@@ -212,7 +212,7 @@ export default function Pricing() {
     }
   };
   return (
-    <div className="min-h-screen bg-[#090b0e] text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-primary">
       <Navbar />
       <PaymentThanksDialog
         tier={paidTier}
@@ -221,43 +221,32 @@ export default function Pricing() {
         onStart={() => navigate("/dashboard")}
       />
       <div className="container py-12 max-w-6xl">
-        <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-6 -ml-2 text-zinc-400 hover:text-white hover:bg-white/5">
+        <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-6 -ml-2 text-muted-foreground hover:text-foreground hover:bg-surface-hover">
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
 
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-400 mb-4 shadow-sm">
-            <Sparkles className="h-3.5 w-3.5" /> Cancel anytime · Secure UPI/Card autopay
-          </div>
-          <h1 className="font-display text-4xl md:text-5xl font-extrabold tracking-tight text-white">
-            Pick the plan that fits your job hunt
-          </h1>
-          <p className="text-zinc-400 mt-3 max-w-xl mx-auto text-sm sm:text-base">
-            Monthly autopay via Razorpay. One job offer pays for this{" "}
-            <span className="font-semibold text-white">1000x over.</span>
-          </p>
+        <div className="mb-10">
+          <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Pick a plan</h1>
+          <p className="mt-2 max-w-[38em] text-[1.05rem] text-muted-foreground">Building and downloading a resume is free. Paid plans add more job scans and AI writing. Monthly autopay by UPI or card, cancel anytime.</p>
         </div>
 
         {/* Current subscription banner */}
         {user && isActive && (
-          <div className="mb-8 rounded-2xl border border-emerald-500/30 bg-[#11141b] p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+          <div className="mb-8 rounded-lg border border-border bg-card p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 flex items-center justify-center shadow-md">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
               <div>
-                <div className="font-display font-semibold text-base text-white">
-                  You're on the <span className="capitalize text-emerald-400 font-bold">{currentPlan}</span> plan
+                <div className="font-display font-semibold text-base text-foreground">
+                  You're on the <span className="bg-mark px-1 capitalize text-mark-foreground">{currentPlan}</span> plan
                 </div>
-                <div className="text-xs text-zinc-400">
+                <div className="mt-0.5 text-sm text-muted-foreground">
                   {profile?.scans_used_month ?? 0} scans used this month
                   {(profile?.bonus_scans ?? 0) > 0 && ` · ${profile?.bonus_scans} bonus left`}
                   {profile?.current_period_end && !profile.plan_ends_at && ` · renews ${new Date(profile.current_period_end).toLocaleDateString()}`}
                 </div>
               </div>
             </div>
-            <Button onClick={handleCancel} variant="outline" size="sm" disabled={cancelling} className="border-white/10 bg-[#161922] text-zinc-200 hover:text-white">
-              {cancelling ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-emerald-400" /> : <X className="h-3.5 w-3.5 mr-1.5" />}
+            <Button onClick={handleCancel} variant="outline" size="sm" disabled={cancelling} className="border-border bg-surface text-foreground hover:text-foreground">
+              {cancelling ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-primary" /> : <X className="h-3.5 w-3.5 mr-1.5" />}
               Cancel subscription
             </Button>
           </div>
@@ -266,10 +255,10 @@ export default function Pricing() {
         <PlanStatusNotice profile={profile} />
 
         {profile?.pending_plan && profile.pending_plan !== currentPlan && (
-          <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
-            You'll keep <span className="capitalize font-semibold text-emerald-400">{currentPlan}</span> access until{" "}
+          <div className="mb-6 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm">
+            You'll keep <span className="capitalize font-semibold text-primary">{currentPlan}</span> access until{" "}
             <span className="font-semibold">{profile.current_period_end ? new Date(profile.current_period_end).toLocaleDateString() : "the end of this cycle"}</span>.{" "}
-            <span className="capitalize font-semibold text-emerald-400">{profile.pending_plan}</span> plan starts from next billing cycle.
+            <span className="capitalize font-semibold text-primary">{profile.pending_plan}</span> plan starts from next billing cycle.
           </div>
         )}
 
@@ -277,71 +266,41 @@ export default function Pricing() {
           {PLANS.map((plan) => {
             const isLoading = loadingTier === plan.tier;
             const isCurrent = user && !planLoading && plan.tier === currentPlan;
-            const isBlurred = false;
 
             return (
               <div key={plan.tier} className="relative">
-                {isCurrent && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 text-[10px] font-bold uppercase tracking-wider px-3 py-1 shadow-md">
-                    Your plan
-                  </div>
-                )}
                 <div
-                  className={`rounded-3xl border p-7 flex flex-col relative overflow-hidden transition-all h-full ${
-                    isCurrent
-                      ? "border-emerald-500/50 bg-[#11141b] shadow-2xl ring-2 ring-emerald-500/30"
-                      : plan.highlight
-                        ? "border-emerald-500/40 bg-[#11141b] shadow-2xl shadow-emerald-500/10 hover:border-emerald-400"
-                        : "border-white/[0.08] bg-[#11141b] hover:border-white/20"
-                  } ${isBlurred ? "opacity-60" : ""}`}
+                  className={`flex h-full flex-col rounded-lg border bg-card p-7 ${isCurrent || (plan.highlight && !isCurrent) ? "border-primary" : "border-border"}`}
                 >
-                  <div className={isBlurred ? "blur-[2px] pointer-events-none select-none" : ""}>
-                    {plan.highlight && !isCurrent && (
-                      <div className="absolute top-0 right-0 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 text-[10px] font-bold px-3 py-1 rounded-bl-2xl tracking-wider shadow-sm">
-                        MOST POPULAR
-                      </div>
-                    )}
-
-                    <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2">
-                      {plan.tagline}
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-display text-xl font-bold">{plan.name}</h2>
+                      {isCurrent ? <span className="bg-mark px-1.5 py-0.5 text-sm font-semibold text-mark-foreground">Your plan</span>
+                        : plan.highlight && <span className="bg-mark px-1.5 py-0.5 text-sm font-semibold text-mark-foreground">Most popular</span>}
                     </div>
-                    <div className="font-display text-2xl font-bold mb-1 text-white">{plan.name}</div>
-                    <div className="flex items-baseline gap-1.5 mb-5">
-                      <span className="font-display text-4xl font-extrabold text-white">{plan.tier === "pro" ? proPrice : plan.price}</span>
-                      <span className="text-sm text-zinc-400">{plan.cadence}</span>
+                    <div className="mb-5 mt-2 flex items-baseline gap-1.5">
+                      <span className="font-display text-4xl font-bold text-foreground">{plan.tier === "pro" ? proPrice : plan.price}</span>
+                      <span className="text-sm text-muted-foreground">{plan.cadence}</span>
                     </div>
 
                     <ul className="space-y-2.5 mb-7 flex-1">
                       {plan.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-300">
-                          <span className="h-5 w-5 shrink-0 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mt-0.5">
-                            <Check className="h-3 w-3" />
-                          </span>
+                        <li key={f} className="flex items-start gap-2.5 leading-snug">
+                          {f.startsWith("No ") ? <X className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" />}
                           <span>{f}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  {/* Lock overlay for blurred plans */}
-                  {isBlurred && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 z-10 bg-black/70 backdrop-blur-xs">
-                      <div className="h-12 w-12 rounded-full bg-[#161922] border border-white/10 flex items-center justify-center mb-3 shadow-md">
-                        <Lock className="h-5 w-5 text-zinc-400" />
-                      </div>
-                      <div className="text-sm font-semibold text-white">Not your current plan</div>
-                      <div className="text-xs text-zinc-400 mt-1">Cancel your active plan to switch</div>
-                    </div>
-                  )}
-
                   {/* Action button */}
                   <div className="mt-auto pt-2">
                     {isCurrent ? (
-                      <Button variant="outline" disabled className="w-full border-white/10 bg-[#161922] text-zinc-400">
-                        <Check className="h-4 w-4 mr-2 text-emerald-400" /> Current plan
+                      <Button variant="outline" disabled className="h-12 w-full text-base">
+                        <Check className="h-4 w-4 mr-2 text-primary" /> Current plan
                       </Button>
                     ) : plan.tier === "free" ? (
-                      <Button variant="outline" onClick={() => navigate(user ? "/dashboard" : "/auth")} className="w-full" disabled={isBlurred}>
+                      <Button variant="outline" onClick={() => navigate(user ? "/dashboard" : "/auth")} className="h-12 w-full text-base">
                         {user ? "Go to dashboard" : "Get started"}
                       </Button>
                     ) : currentPlan === "pro" && plan.tier === "basic" && isActive ? (
@@ -361,21 +320,15 @@ export default function Pricing() {
                     ) : (
                       <Button
                         onClick={() => handleSubscribe(plan.tier as "basic" | "pro")}
-                        disabled={isLoading || authLoading || planLoading || waitingForPlan || isBlurred}
+                        disabled={isLoading || authLoading || planLoading || waitingForPlan}
                         className={
-                          plan.highlight
-                            ? "w-full bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow h-12 text-base font-semibold"
-                            : "w-full h-12 text-base font-semibold"
+                          "h-12 w-full text-base font-semibold"
                         }
                       >
                         {isLoading ? (
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        ) : user ? (
-                          <Zap className="h-4 w-4 mr-2" />
-                        ) : (
-                          <Lock className="h-4 w-4 mr-2" />
-                        )}
-                        {isLoading ? "Opening checkout…" : user ? (currentPlan === "basic" && plan.tier === "pro" ? `Upgrade to Pro – ${plan.tier === "pro" ? proPrice : plan.price}/mo` : `Subscribe for ${plan.tier === "pro" ? proPrice : plan.price}/mo`) : "Sign in to subscribe"}
+                        ) : null}
+                        {isLoading ? "Opening checkout…" : user ? (currentPlan === "basic" && plan.tier === "pro" ? `Upgrade to Pro, ${plan.tier === "pro" ? proPrice : plan.price}/mo` : `Subscribe for ${plan.tier === "pro" ? proPrice : plan.price}/mo`) : "Sign in to subscribe"}
                       </Button>
                     )}
                   </div>
@@ -386,12 +339,9 @@ export default function Pricing() {
         </div>
 
         {/* FAQ */}
-        <section className="mt-20 max-w-3xl mx-auto">
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <HelpCircle className="h-5 w-5 text-primary" />
-            <h2 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-center">Frequently asked questions</h2>
-          </div>
-          <Accordion type="single" collapsible className="rounded-2xl border border-border bg-card divide-y">
+        <section className="mt-16 max-w-3xl">
+          <h2 className="mb-5 font-display text-2xl font-bold md:text-3xl">Questions</h2>
+          <Accordion type="single" collapsible className="rounded-lg border border-border bg-card divide-y">
             <AccordionItem value="ats" className="px-5">
               <AccordionTrigger className="text-left">What is an ATS score?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
@@ -438,7 +388,7 @@ export default function Pricing() {
           </Accordion>
         </section>
 
-        <p className="text-center text-xs text-muted-foreground mt-10">
+        <p className="mt-10 text-sm text-muted-foreground">
           Secure UPI / Card autopay via Razorpay · Cancel anytime · GST included ·{" "}
           <Link to="/terms-of-service" className="underline hover:text-primary">Terms</Link> ·{" "}
           <Link to="/privacy-policy" className="underline hover:text-primary">Privacy</Link> ·{" "}

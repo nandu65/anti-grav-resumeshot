@@ -23,12 +23,12 @@ import type {
 
 const LIFECYCLE_LABELS: Record<CoverLetterLifecycleState, { label: string; className: string }> = {
   draft: { label: "Draft", className: "bg-muted text-muted-foreground border-border" },
-  partially_verified: { label: "Partially Verified", className: "bg-sky-500/15 text-sky-400 border-sky-500/30" },
-  requires_confirmation: { label: "Requires Confirmation", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
+  partially_verified: { label: "Partially Verified", className: "bg-information/15 text-information border-information/30" },
+  requires_confirmation: { label: "Requires Confirmation", className: "bg-warning/15 text-warning border-warning/30" },
   contains_unsupported_claims: { label: "Contains Unsupported Claims", className: "bg-destructive/15 text-destructive border-destructive/30" },
-  verified: { label: "Verified", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
-  user_approved: { label: "User-Approved", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
-  exported: { label: "Exported", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
+  verified: { label: "Verified", className: "bg-primary/15 text-primary border-primary/30" },
+  user_approved: { label: "User-Approved", className: "bg-primary/15 text-primary border-primary/30" },
+  exported: { label: "Exported", className: "bg-primary/15 text-primary border-primary/30" },
 };
 
 interface CoverLetterStudioV2Props {
@@ -50,17 +50,17 @@ const PARA_STATUS_META: Record<
 > = {
   verified: {
     label: "Verified",
-    badgeClass: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+    badgeClass: "bg-primary/15 text-primary border-primary/30",
     icon: CheckCircle2,
   },
   supported_clarification: {
     label: "Supported Clarification",
-    badgeClass: "bg-sky-500/15 text-sky-400 border-sky-500/30",
+    badgeClass: "bg-information/15 text-information border-information/30",
     icon: FileCheck,
   },
   requires_confirmation: {
     label: "Requires Confirmation",
-    badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    badgeClass: "bg-warning/15 text-warning border-warning/30",
     icon: AlertTriangle,
   },
   unsupported: {
@@ -116,10 +116,10 @@ export function CoverLetterStudioV2({
             <h2 className="text-base sm:text-lg font-semibold text-foreground">
               Cover Letter Studio
             </h2>
-            <Badge variant="outline" className={`text-[11px] ${lifecycleMeta.className}`} data-testid="cover-letter-lifecycle-badge">
+            <Badge variant="outline" className={`text-xs ${lifecycleMeta.className}`} data-testid="cover-letter-lifecycle-badge">
               {lifecycleMeta.label}
             </Badge>
-            <Badge variant="outline" className="text-[11px]">
+            <Badge variant="outline" className="text-xs">
               {session.source === "ai_live" ? session.modelUsed : "Deterministic Role-Specific"}
             </Badge>
           </div>
@@ -156,8 +156,8 @@ export function CoverLetterStudioV2({
       </div>
 
       {session.companyResearchDisclaimer && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+        <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
           <span>{session.companyResearchDisclaimer}</span>
         </div>
       )}
@@ -182,10 +182,10 @@ export function CoverLetterStudioV2({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {p.paragraphType.replace("_", " ")}
                     </span>
-                    <Badge variant="outline" className={`text-[10px] inline-flex items-center gap-1 ${meta.badgeClass}`}>
+                    <Badge variant="outline" className={`text-xs inline-flex items-center gap-1 ${meta.badgeClass}`}>
                       <Icon className="h-3 w-3" /> {meta.label}
                     </Badge>
                   </div>
@@ -241,7 +241,7 @@ export function CoverLetterStudioV2({
                 )}
 
                 {p.verificationStatus !== "verified" && (
-                  <div className="text-[11px] text-amber-300 bg-amber-500/10 rounded p-2">
+                  <div className="text-xs text-warning bg-warning/10 rounded p-2">
                     {p.explanation}
                   </div>
                 )}
@@ -269,7 +269,7 @@ export function CoverLetterStudioV2({
                 {selectedPara.candidateFactRefs.length > 0 ? (
                   <div className="flex flex-wrap gap-1">
                     {selectedPara.candidateFactRefs.map((ref) => (
-                      <Badge key={ref} variant="secondary" className="text-[10px]">{ref}</Badge>
+                      <Badge key={ref} variant="secondary" className="text-xs">{ref}</Badge>
                     ))}
                   </div>
                 ) : (
@@ -283,7 +283,7 @@ export function CoverLetterStudioV2({
                 {selectedPara.companyClaimRefs.length > 0 ? (
                   <div className="flex flex-wrap gap-1">
                     {selectedPara.companyClaimRefs.map((ref) => (
-                      <Badge key={ref} variant="outline" className="text-[10px]">{ref}</Badge>
+                      <Badge key={ref} variant="outline" className="text-xs">{ref}</Badge>
                     ))}
                   </div>
                 ) : (
@@ -291,9 +291,9 @@ export function CoverLetterStudioV2({
                 )}
               </div>
               {selectedPara.confirmationRequirements.length > 0 && (
-                <div className="rounded border border-amber-500/30 bg-amber-500/10 p-2 space-y-1">
-                  <div className="font-medium text-amber-300">Confirmation Needed</div>
-                  <ul className="list-disc pl-4 space-y-1 text-amber-200">
+                <div className="rounded border border-warning/30 bg-warning/10 p-2 space-y-1">
+                  <div className="font-medium text-warning">Confirmation Needed</div>
+                  <ul className="list-disc pl-4 space-y-1 text-warning">
                     {selectedPara.confirmationRequirements.map((q, i) => <li key={i}>{q}</li>)}
                   </ul>
                 </div>

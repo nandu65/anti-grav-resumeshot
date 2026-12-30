@@ -48,9 +48,9 @@ interface Detail {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  active: "bg-green-500/15 text-green-700 dark:text-green-400",
-  suspended: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  banned: "bg-red-500/15 text-red-700 dark:text-red-400",
+  active: "bg-primary/15 text-primary",
+  suspended: "bg-warning/15 text-warning",
+  banned: "bg-destructive/15 text-destructive",
 };
 
 export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
@@ -375,7 +375,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                       <div className="border rounded p-2"><p className="text-muted-foreground">Output tokens</p><p className="font-semibold text-sm">{d.ai_totals.output.toLocaleString()}</p></div>
                       <div className="border rounded p-2"><p className="text-muted-foreground">Total cost</p><p className="font-semibold text-sm">₹{d.ai_totals.cost.toFixed(4)}</p></div>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Avg ₹{d.ai_totals.avgCost.toFixed(4)}/call · {d.ai_totals.exactPct.toFixed(0)}% exact provider token counts · {d.ai_totals.errors} errors · 1 USD = ₹{d.ai_totals.usdToInr}
                     </p>
                     <div className="border rounded divide-y">
@@ -394,7 +394,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <h4 className="font-semibold text-sm">AI totals ({rangePreset === "custom" ? `${rFrom} → ${rTo}` : `last ${rangePreset} days`})</h4>
-                  <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={exportLedgerCsv} disabled={!d.ai_totals}>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={exportLedgerCsv} disabled={!d.ai_totals}>
                     <Download className="h-3.5 w-3.5 mr-1" /> Export range CSV
                   </Button>
                 </div>
@@ -404,7 +404,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                       key={days}
                       size="sm"
                       variant={rangePreset === String(days) ? "default" : "outline"}
-                      className="h-7 text-[11px]"
+                      className="h-7 text-xs"
                       onClick={() => {
                         const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
                         const to = new Date().toISOString().slice(0, 10);
@@ -414,28 +414,28 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                       Last {days}d
                     </Button>
                   ))}
-                  <Input type="date" value={rFrom} max={rTo} onChange={(e) => { setRFrom(e.target.value); setRangePreset("custom"); }} className="h-7 w-[132px] text-[11px]" />
-                  <span className="text-[11px] text-muted-foreground">to</span>
-                  <Input type="date" value={rTo} min={rFrom} onChange={(e) => { setRTo(e.target.value); setRangePreset("custom"); }} className="h-7 w-[132px] text-[11px]" />
-                  <Button size="sm" variant="secondary" className="h-7 text-[11px]" onClick={() => load()}>Apply</Button>
+                  <Input type="date" value={rFrom} max={rTo} onChange={(e) => { setRFrom(e.target.value); setRangePreset("custom"); }} className="h-7 w-[132px] text-xs" />
+                  <span className="text-xs text-muted-foreground">to</span>
+                  <Input type="date" value={rTo} min={rFrom} onChange={(e) => { setRTo(e.target.value); setRangePreset("custom"); }} className="h-7 w-[132px] text-xs" />
+                  <Button size="sm" variant="secondary" className="h-7 text-xs" onClick={() => load()}>Apply</Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <Select value={fFeature} onValueChange={(v) => { setFFeature(v); load({ feature: v }); }}>
-                    <SelectTrigger className="h-7 w-[180px] text-[11px]"><SelectValue placeholder="All features" /></SelectTrigger>
+                    <SelectTrigger className="h-7 w-[180px] text-xs"><SelectValue placeholder="All features" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All features</SelectItem>
                       {(d.ai_filters?.features ?? []).map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <Select value={fModel} onValueChange={(v) => { setFModel(v); load({ model: v }); }}>
-                    <SelectTrigger className="h-7 w-[200px] text-[11px]"><SelectValue placeholder="All models" /></SelectTrigger>
+                    <SelectTrigger className="h-7 w-[200px] text-xs"><SelectValue placeholder="All models" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All models</SelectItem>
                       {(d.ai_filters?.models ?? []).map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   {(fFeature !== "all" || fModel !== "all") && (
-                    <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => { setFFeature("all"); setFModel("all"); load({ feature: "all", model: "all" }); }}>
+                    <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setFFeature("all"); setFModel("all"); load({ feature: "all", model: "all" }); }}>
                       Clear filters
                     </Button>
                   )}
@@ -448,7 +448,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                       <div className="border rounded p-2"><p className="text-muted-foreground">Output tokens</p><p className="font-semibold text-sm">{d.ai_range.output.toLocaleString()}</p></div>
                       <div className="border rounded p-2"><p className="text-muted-foreground">Cost</p><p className="font-semibold text-sm">₹{d.ai_range.cost.toFixed(4)}</p></div>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Avg ₹{d.ai_range.avgCost.toFixed(4)}/call · {d.ai_range.exactPct.toFixed(0)}% exact provider token counts · {d.ai_range.errors} errors
                     </p>
                     <div className="border rounded divide-y">
@@ -462,7 +462,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                     </div>
                     {(d.ai_range.byModel ?? []).length > 0 && (
                       <div className="border rounded divide-y">
-                        <p className="p-2 text-[11px] text-muted-foreground bg-muted/40">By model</p>
+                        <p className="p-2 text-xs text-muted-foreground bg-muted/40">By model</p>
                         {(d.ai_range.byModel ?? []).map((m) => (
                           <div key={m.feature} className="p-2 text-xs flex justify-between">
                             <span className="font-medium">{m.feature}</span>
@@ -538,7 +538,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-7 text-[11px]"
+                            className="h-7 text-xs"
                             disabled={busy === "cancel_custom_offer"}
                             onClick={() => call("cancel_custom_offer", { offer_id: o.id }, "Cancel this offer?")}
                           >
@@ -550,7 +550,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-7 text-[11px]"
+                              className="h-7 text-xs"
                               disabled={busy === "refund_custom_offer"}
                               onClick={() => refundOffer(o, false)}
                             >
@@ -559,7 +559,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-7 text-[11px]"
+                              className="h-7 text-xs"
                               disabled={busy === "refund_custom_offer"}
                               onClick={() => refundOffer(o, true)}
                             >
@@ -614,7 +614,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                       <span className="text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
                     </div>
                     {r.details && Object.keys(r.details).length > 0 && (
-                      <pre className="mt-1 text-[10px] text-muted-foreground whitespace-pre-wrap">{JSON.stringify(r.details, null, 0)}</pre>
+                      <pre className="mt-1 text-xs text-muted-foreground whitespace-pre-wrap">{JSON.stringify(r.details, null, 0)}</pre>
                     )}
                   </div>
                 ))}
@@ -630,7 +630,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="text-sm flex items-center gap-1">{children}</div>
     </div>
   );
@@ -639,7 +639,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Section({ title, children, tone }: { title: string; children: React.ReactNode; tone?: "danger" }) {
   return (
     <div className={`rounded-lg border p-3 ${tone === "danger" ? "border-destructive/40 bg-destructive/5" : ""}`}>
-      <div className="text-xs font-semibold uppercase tracking-wide mb-2">{title}</div>
+      <div className="text-xs font-semibold mb-2">{title}</div>
       {children}
     </div>
   );

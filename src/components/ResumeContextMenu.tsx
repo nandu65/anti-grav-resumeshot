@@ -517,7 +517,7 @@ export function ResumeContextMenu({
         zIndex: 99999,
         maxHeight: "calc(100vh - 28px)",
       }}
-      className="w-[340px] max-w-[calc(100vw-28px)] max-h-[calc(100vh-28px)] overflow-y-auto overscroll-contain bg-popover/95 text-popover-foreground backdrop-blur-md border border-border shadow-2xl rounded-2xl p-2.5 font-sans text-xs animate-in fade-in-50 zoom-in-95 duration-100 select-none ring-1 ring-border/50"
+      className="w-[340px] max-w-[calc(100vw-28px)] max-h-[calc(100vh-28px)] overflow-y-auto overscroll-contain bg-popover/95 text-popover-foreground backdrop-blur-md border border-border shadow-2xl rounded-xl p-2.5 font-sans text-xs animate-in fade-in-50 zoom-in-95 duration-100 select-none ring-1 ring-border/50"
       onContextMenu={e => e.preventDefault()}
       onMouseDown={e => {
         // Prevent clicking context menu from de-selecting or blurring editable text
@@ -606,7 +606,7 @@ export function ResumeContextMenu({
               setShowOpacityPicker(false);
             }}
             title="Change font family of selected text"
-            className={`h-7 px-1.5 flex items-center gap-1 rounded-md text-[10px] font-semibold hover:bg-accent transition-colors ${showFontPicker ? "bg-accent text-primary" : "text-foreground"}`}
+            className={`h-7 px-1.5 flex items-center gap-1 rounded-md text-xs font-semibold hover:bg-accent transition-colors ${showFontPicker ? "bg-accent text-primary" : "text-foreground"}`}
           >
             <Baseline className="w-3.5 h-3.5 text-primary" />
             <span>Font</span>
@@ -711,9 +711,9 @@ export function ResumeContextMenu({
       {/* --- Font Family dropdown --- */}
       {showFontPicker && (
         <div className="p-2 mb-2 bg-muted/60 rounded-xl border border-border/60 animate-in fade-in-50 duration-75 max-h-52 overflow-y-auto overscroll-contain">
-          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center justify-between">
+          <div className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center justify-between">
             <span>Font Family</span>
-            <span className="text-[9px] font-normal text-muted-foreground">Selected text</span>
+            <span className="text-xs font-normal text-muted-foreground">Selected text</span>
           </div>
           <div className="grid grid-cols-2 gap-1">
             {RESUME_FONTS.map(f => (
@@ -727,10 +727,10 @@ export function ResumeContextMenu({
                 className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-background/80 hover:bg-accent text-left transition-colors border border-border/40 shadow-xs group"
                 title={f.label}
               >
-                <span className="text-[11px] truncate font-medium group-hover:text-primary" style={{ fontFamily: f.value }}>
+                <span className="text-xs truncate font-medium group-hover:text-primary" style={{ fontFamily: f.value }}>
                   {f.label}
                 </span>
-                <span className="text-[8px] text-muted-foreground uppercase shrink-0 ml-1 opacity-70">
+                <span className="text-xs text-muted-foreground shrink-0 ml-1 opacity-70">
                   {f.category === "serif" ? "Serif" : f.category === "monospace" ? "Mono" : "Sans"}
                 </span>
               </button>
@@ -742,7 +742,7 @@ export function ResumeContextMenu({
       {/* --- Palette dropdown (Text Color) --- */}
       {showColorPicker && (
         <div className="p-2 mb-2 bg-muted/60 rounded-xl border border-border/60 animate-in fade-in-50 duration-75">
-          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+          <div className="text-xs font-semibold text-muted-foreground mb-1.5">
             Text Color
           </div>
           <div className="grid grid-cols-4 gap-1.5">
@@ -758,7 +758,7 @@ export function ResumeContextMenu({
                 title={c.label}
               >
                 <span className="w-3 h-3 rounded-full border shadow-xs inline-block shrink-0" style={{ backgroundColor: c.color }} />
-                <span className="text-[9px] truncate">{c.label}</span>
+                <span className="text-xs truncate">{c.label}</span>
               </button>
             ))}
           </div>
@@ -768,7 +768,7 @@ export function ResumeContextMenu({
       {/* --- Highlight dropdown --- */}
       {showHighlightPicker && (
         <div className="p-2 mb-2 bg-muted/60 rounded-xl border border-border/60 animate-in fade-in-50 duration-75">
-          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+          <div className="text-xs font-semibold text-muted-foreground mb-1.5">
             Highlight Color
           </div>
           <div className="grid grid-cols-3 gap-1.5">
@@ -784,7 +784,7 @@ export function ResumeContextMenu({
                 title={c.label}
               >
                 <span className="w-3 h-3 rounded border shadow-xs inline-block shrink-0" style={{ backgroundColor: c.color === "transparent" ? "#fff" : c.color }} />
-                <span className="text-[9px] truncate">{c.label}</span>
+                <span className="text-xs truncate">{c.label}</span>
               </button>
             ))}
           </div>
@@ -794,7 +794,7 @@ export function ResumeContextMenu({
       {/* --- Opacity dropdown --- */}
       {showOpacityPicker && (
         <div className="p-2 mb-2 bg-muted/60 rounded-xl border border-border/60 animate-in fade-in-50 duration-75">
-          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center justify-between">
+          <div className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center justify-between">
             <span>Selected Text Opacity</span>
           </div>
           <div className="grid grid-cols-5 gap-1">
@@ -809,7 +809,7 @@ export function ResumeContextMenu({
                 key={op.label}
                 type="button"
                 onClick={() => applyOpacity(op.val)}
-                className="py-1 px-1.5 rounded-lg bg-background/80 hover:bg-accent text-center font-mono text-[10px] font-semibold transition-colors border shadow-xs"
+                className="py-1 px-1.5 rounded-lg bg-background/80 hover:bg-accent text-center tabular-nums text-xs font-semibold transition-colors border shadow-xs"
               >
                 {op.label}
               </button>
@@ -821,7 +821,7 @@ export function ResumeContextMenu({
       {/* --- Section 2: Line Movement & Actions --- */}
       {hasLineActions && (
         <div className="py-1 mb-1 border-b border-border/70 space-y-0.5">
-          <div className="px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+          <div className="px-2 py-0.5 text-xs font-semibold text-muted-foreground flex items-center gap-1">
             <MoveVertical className="w-3 h-3" />
             <span>Line & Position</span>
           </div>
@@ -838,7 +838,7 @@ export function ResumeContextMenu({
                 <ArrowUp className="w-3.5 h-3.5 text-primary" />
                 <span>Move Line Up</span>
               </span>
-              <kbd className="text-[9px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border">Alt+↑</kbd>
+              <kbd className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded border">Alt+↑</kbd>
             </button>
           )}
           {onMoveLineDown && (
@@ -854,7 +854,7 @@ export function ResumeContextMenu({
                 <ArrowDown className="w-3.5 h-3.5 text-primary" />
                 <span>Move Line Down</span>
               </span>
-              <kbd className="text-[9px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border">Alt+↓</kbd>
+              <kbd className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded border">Alt+↓</kbd>
             </button>
           )}
           {onAddLineBelow && (
@@ -866,7 +866,7 @@ export function ResumeContextMenu({
               }}
               className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-accent hover:text-accent-foreground text-left transition-colors"
             >
-              <Plus className="w-3.5 h-3.5 text-emerald-600" />
+              <Plus className="w-3.5 h-3.5 text-primary" />
               <span>Insert Line Below</span>
             </button>
           )}
@@ -879,7 +879,7 @@ export function ResumeContextMenu({
               }}
               className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-accent hover:text-accent-foreground text-left transition-colors"
             >
-              <Copy className="w-3.5 h-3.5 text-indigo-500" />
+              <Copy className="w-3.5 h-3.5 text-information" />
               <span>Duplicate Line</span>
             </button>
           )}
@@ -897,7 +897,7 @@ export function ResumeContextMenu({
                 <Trash2 className="w-3.5 h-3.5 text-destructive" />
                 <span>Delete Row / Line</span>
               </span>
-              <kbd className="text-[9px] text-destructive/80 bg-destructive/10 px-1.5 py-0.5 rounded border border-destructive/20">Backspace</kbd>
+              <kbd className="text-xs text-destructive/80 bg-destructive/10 px-1.5 py-0.5 rounded border border-destructive/20">Backspace</kbd>
             </button>
           )}
         </div>
@@ -905,7 +905,7 @@ export function ResumeContextMenu({
 
       {/* --- Section 3: Text Transformations & Alignment --- */}
       <div className="py-1 space-y-0.5">
-        <div className="px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+        <div className="px-2 py-0.5 text-xs font-semibold text-muted-foreground flex items-center gap-1">
           <Type className="w-3 h-3" />
           <span>Transform & Align</span>
         </div>
@@ -914,7 +914,7 @@ export function ResumeContextMenu({
             type="button"
             onClick={() => transformCase("upper")}
             title="UPPERCASE"
-            className="px-2 py-1 rounded-lg bg-muted/60 hover:bg-accent text-center text-[10px] font-semibold transition-colors"
+            className="px-2 py-1 rounded-lg bg-muted/60 hover:bg-accent text-center text-xs font-semibold transition-colors"
           >
             ABC
           </button>
@@ -922,7 +922,7 @@ export function ResumeContextMenu({
             type="button"
             onClick={() => transformCase("lower")}
             title="lowercase"
-            className="px-2 py-1 rounded-lg bg-muted/60 hover:bg-accent text-center text-[10px] font-semibold transition-colors"
+            className="px-2 py-1 rounded-lg bg-muted/60 hover:bg-accent text-center text-xs font-semibold transition-colors"
           >
             abc
           </button>
@@ -930,7 +930,7 @@ export function ResumeContextMenu({
             type="button"
             onClick={() => transformCase("title")}
             title="Title Case"
-            className="px-2 py-1 rounded-lg bg-muted/60 hover:bg-accent text-center text-[10px] font-semibold transition-colors"
+            className="px-2 py-1 rounded-lg bg-muted/60 hover:bg-accent text-center text-xs font-semibold transition-colors"
           >
             Abc
           </button>
@@ -985,7 +985,7 @@ export function ResumeContextMenu({
 
         {/* Nudge & Move Position */}
         <div className="pt-1.5 px-1 border-t border-border/50">
-          <div className="text-[9.5px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center justify-between">
+          <div className="text-xs font-semibold text-muted-foreground mb-1 flex items-center justify-between">
             <span className="flex items-center gap-1">
               <Move className="w-3 h-3" />
               <span>Nudge & Move Position</span>
@@ -994,7 +994,7 @@ export function ResumeContextMenu({
               type="button"
               onClick={() => nudge("reset")}
               title="Reset Position to Default"
-              className="text-[9px] text-muted-foreground hover:text-primary flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-muted transition-colors"
+              className="text-xs text-muted-foreground hover:text-primary flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-muted transition-colors"
             >
               <RotateCcw className="w-2.5 h-2.5" />
               <span>Reset</span>
@@ -1005,7 +1005,7 @@ export function ResumeContextMenu({
               type="button"
               onClick={() => nudge("left")}
               title="Move / Nudge Left (←)"
-              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-xs font-medium transition-colors"
             >
               <ArrowLeft className="w-3 h-3 text-primary" />
               <span>Left</span>
@@ -1014,7 +1014,7 @@ export function ResumeContextMenu({
               type="button"
               onClick={() => nudge("right")}
               title="Move / Nudge Right (→)"
-              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-xs font-medium transition-colors"
             >
               <ArrowRight className="w-3 h-3 text-primary" />
               <span>Right</span>
@@ -1023,7 +1023,7 @@ export function ResumeContextMenu({
               type="button"
               onClick={() => nudge("up")}
               title="Nudge Up (↑)"
-              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-xs font-medium transition-colors"
             >
               <ArrowUp className="w-3 h-3 text-primary" />
               <span>Up</span>
@@ -1032,7 +1032,7 @@ export function ResumeContextMenu({
               type="button"
               onClick={() => nudge("down")}
               title="Nudge Down (↓)"
-              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+              className="py-1 px-1 rounded-lg bg-muted/60 hover:bg-accent flex items-center justify-center gap-1 text-xs font-medium transition-colors"
             >
               <ArrowDown className="w-3 h-3 text-primary" />
               <span>Down</span>
@@ -1049,13 +1049,13 @@ export function ResumeContextMenu({
                 onClose();
               }}
               title="Add a new bullet point line below"
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors text-xs font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20"
             >
               <span className="flex items-center gap-2">
-                <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                <Plus className="w-3.5 h-3.5 text-primary" />
                 <span>Add Bullet Point Below</span>
               </span>
-              <kbd className="text-[9px] text-emerald-400/80 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">+ Line</kbd>
+              <kbd className="text-xs text-primary/80 bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">+ Line</kbd>
             </button>
           )}
 
@@ -1065,17 +1065,17 @@ export function ResumeContextMenu({
             title={`${hasBullet ? "Remove" : "Insert"} Bullet Point (•) (Alt+B)`}
             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors text-xs font-medium ${
               hasBullet
-                ? "bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30"
+                ? "bg-destructive/15 hover:bg-destructive/25 text-destructive border border-destructive/30"
                 : "bg-muted/40 hover:bg-accent text-foreground"
             }`}
           >
             <span className="flex items-center gap-2">
-              <List className={`w-3.5 h-3.5 ${hasBullet ? "text-red-400" : "text-primary"}`} />
-              <span className={hasBullet ? "font-semibold text-red-200" : ""}>
+              <List className={`w-3.5 h-3.5 ${hasBullet ? "text-destructive" : "text-primary"}`} />
+              <span className={hasBullet ? "font-semibold text-destructive" : ""}>
                 {hasBullet ? "Remove Bullet Point (•)" : "Insert Bullet Point (•)"}
               </span>
             </span>
-            <kbd className="text-[9px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border">Alt+B</kbd>
+            <kbd className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded border">Alt+B</kbd>
           </button>
         </div>
       </div>

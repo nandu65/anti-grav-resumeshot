@@ -16,9 +16,9 @@ interface ScoreCardProps {
 }
 
 function getScoreColor(score: number): string {
-  if (score >= 75) return "text-emerald-600 dark:text-emerald-400";
-  if (score >= 50) return "text-amber-600 dark:text-amber-400";
-  return "text-rose-600 dark:text-rose-400";
+  if (score >= 75) return "text-primary";
+  if (score >= 50) return "text-warning";
+  return "text-destructive";
 }
 
 function getScoreInterpretation(score: number, title: string): string {
@@ -49,7 +49,7 @@ function SingleScoreCard({
               {icon}
               <span>{title}</span>
             </div>
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-border bg-muted text-muted-foreground">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full border border-border bg-muted text-muted-foreground">
               {unavailableLabel || "Unavailable"}
             </span>
           </div>
@@ -80,7 +80,7 @@ function SingleScoreCard({
             <span>{title}</span>
           </div>
           <span
-            className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-border bg-muted/60 text-muted-foreground"
+            className="text-xs font-medium px-2 py-0.5 rounded-full border border-border bg-muted/60 text-muted-foreground"
             title="Uncalibrated heuristic confidence estimate"
           >
             Est. {confidencePct}% conf.
@@ -100,7 +100,7 @@ function SingleScoreCard({
         </p>
 
         {scoreObj.limitations.length > 0 && (
-          <div className="mt-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-1.5">
+          <div className="mt-2.5 rounded-lg bg-warning/10 border border-warning/20 px-2.5 py-1.5 text-xs text-warning flex items-start gap-1.5">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <span>{scoreObj.limitations[0]}</span>
           </div>
@@ -137,7 +137,7 @@ function SingleScoreCard({
                   <span className={sub.applicable ? "text-foreground font-medium" : "text-muted-foreground"}>
                     {sub.label}
                   </span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="tabular-nums text-xs text-muted-foreground">
                     {sub.applicable ? `${sub.earned.toFixed(1)} / ${sub.max.toFixed(1)}` : "N/A"}
                   </span>
                 </div>
@@ -149,12 +149,12 @@ function SingleScoreCard({
                     />
                   </div>
                 )}
-                <p className="text-[11px] text-muted-foreground mt-0.5">{sub.detail}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{sub.detail}</p>
               </div>
             ))}
-            <div className="pt-1.5 border-t border-border/50 flex justify-between text-[11px] text-muted-foreground">
+            <div className="pt-1.5 border-t border-border/50 flex justify-between text-xs text-muted-foreground">
               <span>Config v{scoreObj.configVersion} (reconciled sum)</span>
-              <span className="font-mono font-semibold text-foreground">{reconciledSum} / 100</span>
+              <span className="tabular-nums font-semibold text-foreground">{reconciledSum} / 100</span>
             </div>
           </div>
         )}
@@ -203,7 +203,7 @@ export function ThreeScoreCards({ result, onAddJd, onSelectTab }: ThreeScoreCard
         <SingleScoreCard
           title="ATS Readiness"
           subtitle="Text layer integrity, reading order, sections, contact & date parsing."
-          icon={<FileCheck2 className="h-4 w-4 text-emerald-500" />}
+          icon={<FileCheck2 className="h-4 w-4 text-primary" />}
           scoreObj={result.scores.atsReadiness}
           onNavigateTab={() => onSelectTab("ats-readiness")}
           actionLabel="Diagnostics"
@@ -212,7 +212,7 @@ export function ThreeScoreCards({ result, onAddJd, onSelectTab }: ThreeScoreCard
         <SingleScoreCard
           title="Recruiter Quality"
           subtitle="Clarity, achievement outcomes, action verbs, consistency & level fit."
-          icon={<Sparkles className="h-4 w-4 text-sky-500" />}
+          icon={<Sparkles className="h-4 w-4 text-information" />}
           scoreObj={result.scores.recruiterQuality}
           unavailableLabel="Unavailable"
           unavailableDetail="Document text could not be parsed reliably; writing quality cannot be evaluated without readable bullets."
@@ -221,7 +221,7 @@ export function ThreeScoreCards({ result, onAddJd, onSelectTab }: ThreeScoreCard
         />
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Scores measure structured alignment, parseability, and writing quality in ATS Engine {result.engineVersion}. Confidence percentages are uncalibrated heuristic estimates, and scores are not proprietary employer ATS scores or interview probabilities.
       </p>
     </section>

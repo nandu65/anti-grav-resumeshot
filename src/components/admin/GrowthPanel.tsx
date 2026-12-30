@@ -69,8 +69,8 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
                   {broadcasts.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-6">No broadcasts yet.</TableCell></TableRow>}
                   {broadcasts.map((b) => (
                     <TableRow key={b.id}>
-                      <TableCell className="max-w-[240px]"><div className="font-medium truncate">{b.subject}</div><div className="text-[10px] text-muted-foreground truncate">{b.body}</div></TableCell>
-                      <TableCell className="text-xs"><code className="text-[10px]">{JSON.stringify(b.segment)}</code></TableCell>
+                      <TableCell className="max-w-[240px]"><div className="font-medium truncate">{b.subject}</div><div className="text-xs text-muted-foreground truncate">{b.body}</div></TableCell>
+                      <TableCell className="text-xs"><code className="text-xs">{JSON.stringify(b.segment)}</code></TableCell>
                       <TableCell className="text-xs">{b.audience_count}</TableCell>
                       <TableCell><Badge variant={b.status === "sent" ? "default" : "secondary"}>{b.status}</Badge></TableCell>
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(b.created_at).toLocaleString()}</TableCell>
@@ -101,7 +101,7 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
                         <td className="p-2">{c.size}</td>
                         {cohorts.weeks.map((_, i) => {
                           const v = c[`w${i}`];
-                          const bg = v == null ? "bg-transparent" : v >= 60 ? "bg-emerald-500/40" : v >= 30 ? "bg-emerald-500/25" : v > 0 ? "bg-emerald-500/10" : "bg-muted/30";
+                          const bg = v == null ? "bg-transparent" : v >= 60 ? "bg-primary/40" : v >= 30 ? "bg-primary/25" : v > 0 ? "bg-primary/10" : "bg-muted/30";
                           return <td key={i} className={`p-2 text-center ${bg}`}>{v == null ? "" : `${v}%`}</td>;
                         })}
                       </tr>
@@ -118,7 +118,7 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
             {!refs ? <div className="text-sm text-muted-foreground text-center py-6">Loading…</div> : (
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
-                  <div className="text-xs font-semibold uppercase text-muted-foreground mb-1">Leaderboard</div>
+                  <div className="text-xs font-semibold text-muted-foreground mb-1">Leaderboard</div>
                   <div className="border rounded overflow-hidden">
                     <Table>
                       <TableHeader><TableRow><TableHead>Referrer</TableHead><TableHead>Invites</TableHead><TableHead>Paid</TableHead></TableRow></TableHeader>
@@ -128,7 +128,7 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
                           <TableRow key={r.user_id} className="cursor-pointer" onClick={() => selectUser(r.user_id)}>
                             <TableCell className="text-xs">{r.email ?? r.user_id.slice(0, 8)}</TableCell>
                             <TableCell className="text-xs font-semibold">{r.invites}</TableCell>
-                            <TableCell className="text-xs text-emerald-600 font-semibold">{r.paid}</TableCell>
+                            <TableCell className="text-xs text-primary font-semibold">{r.paid}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -136,7 +136,7 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase text-muted-foreground mb-1">Recent invites</div>
+                  <div className="text-xs font-semibold text-muted-foreground mb-1">Recent invites</div>
                   <div className="border rounded max-h-[380px] overflow-y-auto">
                     <Table>
                       <TableHeader><TableRow><TableHead>Referrer</TableHead><TableHead>New user</TableHead><TableHead>Plan</TableHead><TableHead>Code</TableHead></TableRow></TableHeader>
@@ -145,8 +145,8 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
                           <TableRow key={r.id}>
                             <TableCell className="text-xs">{r.referrer_email ?? r.referrer_user_id.slice(0, 8)}</TableCell>
                             <TableCell className="text-xs">{r.referred_email ?? r.referred_user_id.slice(0, 8)}</TableCell>
-                            <TableCell><Badge variant={r.referred_plan === "free" || !r.referred_plan ? "secondary" : "default"} className="text-[10px]">{r.referred_plan ?? "—"}</Badge></TableCell>
-                            <TableCell className="font-mono text-[10px]">{r.code}</TableCell>
+                            <TableCell><Badge variant={r.referred_plan === "free" || !r.referred_plan ? "secondary" : "default"} className="text-xs">{r.referred_plan ?? "—"}</Badge></TableCell>
+                            <TableCell className="tabular-nums text-xs">{r.code}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -169,12 +169,12 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
                 <TableBody>
                   {flags.map((f) => (
                     <TableRow key={f.id}>
-                      <TableCell className="font-mono text-xs font-semibold">{f.key}</TableCell>
+                      <TableCell className="tabular-nums text-xs font-semibold">{f.key}</TableCell>
                       <TableCell className="text-xs text-muted-foreground max-w-[220px] truncate">{f.description ?? "—"}</TableCell>
                       <TableCell>
                         <Switch checked={f.enabled} onCheckedChange={async (v) => { await call("upsert_flag", { ...f, enabled: v }); load.flags(); bustFlagCache(); }} />
                       </TableCell>
-                      <TableCell className="text-xs">{f.plans.map((p: string) => <Badge key={p} variant="outline" className="mr-1 text-[10px]">{p}</Badge>)}</TableCell>
+                      <TableCell className="text-xs">{f.plans.map((p: string) => <Badge key={p} variant="outline" className="mr-1 text-xs">{p}</Badge>)}</TableCell>
                       <TableCell className="text-xs">{f.rollout_percent}%</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
@@ -265,7 +265,7 @@ function BroadcastForm({ onSent }: { onSent: () => void }) {
             <div><Label>CTA URL</Label><Input value={form.cta_url} onChange={(e) => setForm({ ...form, cta_url: e.target.value })} /></div>
           </div>
           <div className="pt-2 border-t">
-            <div className="text-xs uppercase font-semibold text-muted-foreground mb-2">Segment</div>
+            <div className="text-xs font-semibold text-muted-foreground mb-2">Segment</div>
             <div className="grid grid-cols-4 gap-2">
               <div><Label className="text-xs">Plan</Label>
                 <Select value={form.segment.plan} onValueChange={(v) => setForm({ ...form, segment: { ...form.segment, plan: v } })}>

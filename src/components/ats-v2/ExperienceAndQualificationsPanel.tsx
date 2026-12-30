@@ -42,7 +42,7 @@ export function ExperienceIntelligencePanel({ result }: { result: AtsEngineV2Res
 
       {/* Overlapping / Incomplete Date / Inflation Notes */}
       {(exp.overlappingMonthsDeduplicated > 0 || exp.roleTitleInflationDetected || exp.notes.length > 0 || !result.documentDiagnostics.dateFormatConsistency.consistent) && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200 space-y-1.5">
+        <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-xs text-warning space-y-1.5">
           <div className="font-semibold flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4" /> Timeline & Tenure Notes
           </div>
@@ -77,10 +77,10 @@ export function ExperienceIntelligencePanel({ result }: { result: AtsEngineV2Res
                     <span className="text-sm font-semibold text-foreground">{w.role.value}</span>
                     <span className="text-xs text-muted-foreground"> · {w.company.value}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
                     <span>{w.dates.rawStart || "?"} – {w.dates.rawEnd || (w.dates.isCurrent ? "Present" : "?")}</span>
                     {w.dates.startPrecision === "year" && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-warning/15 text-warning">
                         Year-only date
                       </span>
                     )}
@@ -103,7 +103,7 @@ export function ExperienceIntelligencePanel({ result }: { result: AtsEngineV2Res
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="rounded-xl border border-border bg-card p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-sky-500" />
+            <Layers className="h-4 w-4 text-information" />
             <h3 className="text-sm font-semibold text-foreground">Internships & Projects (Non-Full-Time)</h3>
           </div>
           {internships.length === 0 && projects.length === 0 ? (
@@ -113,13 +113,13 @@ export function ExperienceIntelligencePanel({ result }: { result: AtsEngineV2Res
               {internships.map((it) => (
                 <div key={it.id} className="rounded-lg border border-border p-2.5">
                   <div className="font-medium text-foreground">{it.role.value} · {it.company.value}</div>
-                  <div className="text-[11px] text-muted-foreground font-mono">{it.dates.rawStart} – {it.dates.rawEnd}</div>
+                  <div className="text-xs text-muted-foreground tabular-nums">{it.dates.rawStart} – {it.dates.rawEnd}</div>
                 </div>
               ))}
               {projects.map((p) => (
                 <div key={p.id} className="rounded-lg border border-border p-2.5">
                   <div className="font-medium text-foreground">
-                    {p.name.value} {p.isAcademic && <span className="text-[10px] text-muted-foreground">(Academic)</span>}
+                    {p.name.value} {p.isAcademic && <span className="text-xs text-muted-foreground">(Academic)</span>}
                   </div>
                 </div>
               ))}
@@ -129,7 +129,7 @@ export function ExperienceIntelligencePanel({ result }: { result: AtsEngineV2Res
 
         <div className="rounded-xl border border-border bg-card p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-emerald-500" />
+            <Users className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">Leadership & Extracurriculars</h3>
           </div>
           {leadership.length === 0 ? (
@@ -139,7 +139,7 @@ export function ExperienceIntelligencePanel({ result }: { result: AtsEngineV2Res
               {leadership.map((l) => (
                 <div key={l.id} className="rounded-lg border border-border p-2.5">
                   <div className="font-medium text-foreground">{l.role.value}</div>
-                  <div className="text-[11px] text-muted-foreground">{l.organization.value}</div>
+                  <div className="text-xs text-muted-foreground">{l.organization.value}</div>
                 </div>
               ))}
             </div>
@@ -189,24 +189,24 @@ export function QualificationsPanel({ result }: { result: AtsEngineV2Result }) {
                 <div key={m.requirementId} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div className="space-y-0.5">
                     <div className="font-medium text-foreground flex items-center gap-1.5">
-                      {ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> : <HelpCircle className="h-3.5 w-3.5 text-amber-500" />}
+                      {ok ? <CheckCircle2 className="h-3.5 w-3.5 text-primary" /> : <HelpCircle className="h-3.5 w-3.5 text-warning" />}
                       {m.requirement.originalText}
                     </div>
                     {m.requirement.alternatives.length > 0 && (
-                      <div className="text-[11px] text-primary">
+                      <div className="text-xs text-primary">
                         Logical OR alternatives: {m.requirement.alternatives.join(" OR ")}
                       </div>
                     )}
-                    <div className="text-[11px] text-muted-foreground">{m.explanation}</div>
+                    <div className="text-xs text-muted-foreground">{m.explanation}</div>
                   </div>
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-border bg-muted/50 shrink-0">
+                  <span className="text-xs tabular-nums px-2 py-0.5 rounded border border-border bg-muted/50 shrink-0">
                     {m.classification.replace(/_/g, " ")}
                   </span>
                 </div>
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Only add degrees, certifications, or licenses that you genuinely hold.
           </p>
         </div>
@@ -235,7 +235,7 @@ export function QualificationsPanel({ result }: { result: AtsEngineV2Result }) {
 
         <div className="rounded-xl border border-border bg-card p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Award className="h-4 w-4 text-emerald-500" />
+            <Award className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">Certifications, Licenses & Languages</h3>
           </div>
           {certifications.length === 0 && professionalLicenses.length === 0 && languages.length === 0 ? (

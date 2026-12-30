@@ -11,7 +11,7 @@ export default function Refund() {
         <Button asChild variant="ghost" size="sm" className="mb-6 -ml-2">
           <Link to="/"><ArrowLeft className="h-4 w-4 mr-1" /> Home</Link>
         </Button>
-        <h1 className="font-display text-4xl font-bold tracking-tight mb-2">Refund & Cancellation Policy</h1>
+        <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight mb-2">Refund & Cancellation Policy</h1>
         <p className="text-sm text-muted-foreground mb-8">Last updated: 3 May 2026</p>
 
         <section className="space-y-6 text-foreground/90 leading-relaxed text-sm">

@@ -88,7 +88,7 @@ export function CustomOffers({ onPaid }: Props) {
       {offers.map((o) => (
         <div
           key={o.id}
-          className="rounded-2xl border border-primary/40 bg-primary/5 p-5 shadow-card flex flex-wrap items-center justify-between gap-4"
+          className="rounded-xl border border-primary/40 bg-primary/5 p-5 shadow-card flex flex-wrap items-center justify-between gap-4"
         >
           <div className="flex items-start gap-3 min-w-[220px] flex-1">
             <div className="rounded-lg bg-primary/15 p-2 shrink-0">
@@ -97,7 +97,7 @@ export function CustomOffers({ onPaid }: Props) {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-display font-semibold">{o.title}</h3>
-                <Badge variant="secondary" className="text-[10px]">Personal offer</Badge>
+                <Badge variant="secondary" className="text-xs">Personal offer</Badge>
               </div>
               {o.description && (
                 <p className="text-sm text-muted-foreground mt-0.5">{o.description}</p>
@@ -115,7 +115,7 @@ export function CustomOffers({ onPaid }: Props) {
               <div className="font-display text-2xl font-bold">
                 ₹{(o.amount_paise / 100).toLocaleString("en-IN")}
               </div>
-              <div className="text-[11px] text-muted-foreground">one-time</div>
+              <div className="text-xs text-muted-foreground">one-time</div>
             </div>
             <Button onClick={() => pay(o)} disabled={paying === o.id}>
               {paying === o.id

@@ -43,7 +43,7 @@ function highlightExcerptInText(rawText: string, excerpt: string): React.ReactNo
     <span>
       {prefix}
       {before}
-      <mark className="bg-emerald-500/25 text-foreground px-1 rounded font-medium">{match}</mark>
+      <mark className="bg-primary/25 text-foreground px-1 rounded font-medium">{match}</mark>
       {after}
       {suffix}
     </span>
@@ -170,9 +170,9 @@ export function SkillIntelligencePanel({
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-medium text-foreground">{m.requirement.originalText}</span>
-                        <span className={`text-[10px] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded ${
+                        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${
                           m.requirement.priority === "mandatory"
-                            ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                            ? "bg-destructive/15 text-destructive"
                             : "bg-muted text-muted-foreground"
                         }`}>
                           {m.requirement.priority}
@@ -182,10 +182,10 @@ export function SkillIntelligencePanel({
                     </div>
 
                     <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${cMeta.badgeClass}`}>
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded border ${cMeta.badgeClass}`}>
                         {cMeta.label}
                       </span>
-                      <span className="text-[11px] font-mono text-muted-foreground">
+                      <span className="text-xs tabular-nums text-muted-foreground">
                         {m.scoreContribution.toFixed(1)} / {m.maxContribution} pts · {Math.round(m.confidence * 100)}%
                       </span>
                       {isSelected ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
@@ -213,28 +213,28 @@ export function SkillIntelligencePanel({
           ) : (
             <div className="space-y-4 text-xs">
               <div>
-                <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">
+                <div className="text-xs font-semibold text-muted-foreground mb-1">
                   Original JD Requirement ({activeMatch.requirement.category.replace(/_/g, " ")})
                 </div>
                 <div className="rounded-lg border border-border bg-background/60 p-3 text-foreground font-medium">
                   {activeMatch.requirement.originalText}
                 </div>
                 {activeMatch.requirement.alternatives.length > 0 && (
-                  <p className="text-[11px] text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Logical alternatives accepted: {activeMatch.requirement.alternatives.join(" OR ")}
                   </p>
                 )}
               </div>
 
               <div>
-                <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">
+                <div className="text-xs font-semibold text-muted-foreground mb-1">
                   Match Assessment
                 </div>
                 <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                  <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${(MATCH_CLASSIFICATION_META[activeMatch.classification] || MATCH_CLASSIFICATION_META.uncertain).badgeClass}`}>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded border ${(MATCH_CLASSIFICATION_META[activeMatch.classification] || MATCH_CLASSIFICATION_META.uncertain).badgeClass}`}>
                     {(MATCH_CLASSIFICATION_META[activeMatch.classification] || MATCH_CLASSIFICATION_META.uncertain).label}
                   </span>
-                  <span className="text-[11px] font-mono text-muted-foreground">
+                  <span className="text-xs tabular-nums text-muted-foreground">
                     {Math.round(activeMatch.confidence * 100)}% confidence
                   </span>
                 </div>
@@ -242,7 +242,7 @@ export function SkillIntelligencePanel({
               </div>
 
               <div>
-                <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">
+                <div className="text-xs font-semibold text-muted-foreground mb-1.5">
                   Supporting Resume Evidence
                 </div>
                 {activeMatch.resumeEvidence.length === 0 ? (
@@ -260,18 +260,18 @@ export function SkillIntelligencePanel({
                       )
                       .map((ev, idx) => (
                       <div key={idx} className="rounded-lg border border-border bg-background/60 p-3 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                           <span className="inline-flex items-center gap-1 font-medium text-foreground">
                             <MapPin className="h-3 w-3 text-primary" />
                             Section: {ev.sourceSection}
                           </span>
-                          <span className="font-mono">{ev.matchLayer.replace(/_/g, " ")}</span>
+                          <span className="tabular-nums">{ev.matchLayer.replace(/_/g, " ")}</span>
                         </div>
                         <div className="text-foreground/90 leading-relaxed whitespace-pre-wrap">
                           {highlightExcerptInText(result.canonicalResume.rawText, ev.text)}
                         </div>
                         {result.canonicalResume.metadata.pageCount && (
-                          <div className="text-[10px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             Document pages: {result.canonicalResume.metadata.pageCount} (line/page coordinates shown only when extracted)
                           </div>
                         )}

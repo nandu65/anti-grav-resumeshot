@@ -299,7 +299,7 @@ export function UserMessagesPanel() {
 
                 {(title || body) && (
                   <div className="rounded-md border p-3 bg-background">
-                    <p className="text-[0.65rem] uppercase tracking-wide text-muted-foreground mb-1">Preview</p>
+                    <p className="text-[0.65rem] text-muted-foreground mb-1">Preview</p>
                     <div className="text-xs font-semibold">{title || "(no title)"}</div>
                     <p className="text-[0.7rem] text-muted-foreground whitespace-pre-wrap mt-0.5">{body || "(empty message)"}</p>
                   </div>

@@ -5,7 +5,8 @@ import { ensureResumeFontLoaded } from "@/lib/fonts";
 /**
  * Renders a lightweight placeholder until the template card nears the viewport
  * (or is in the initial visible batch), avoiding mounting all 35 full DOM
- * resume previews simultaneously on initial builder load.
+ * resume previews simultaneously on initial builder load. The page is scaled to
+ * fill the card's width; `scale` is only the size before the card is measured.
  */
 export function LazyTemplateMiniPreview({
   template,
@@ -22,6 +23,17 @@ export function LazyTemplateMiniPreview({
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(eager);
+  const [fitted, setFitted] = useState<number | null>(null);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => { if (el.clientWidth > 0) setFitted(el.clientWidth / 794); };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -49,7 +61,7 @@ export function LazyTemplateMiniPreview({
   return (
     <div ref={hostRef} className="w-full h-full flex items-start justify-center">
       {visible ? (
-        <TemplateMiniPreview template={template} scale={scale} className={className} />
+        <TemplateMiniPreview template={template} scale={fitted ?? scale} className={className} />
       ) : (
         <div
           aria-hidden="true"
