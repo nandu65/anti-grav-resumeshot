@@ -1745,7 +1745,7 @@ export default function ResumeBuilder() {
                                     isOverflowing={sheetHeight > activePaperDims.heightPx + 25}
                                   />
                                 ) : resumeData ? (
-                                  <div className="w-full flex justify-center overflow-auto">
+                                  <div className="min-w-full w-fit flex justify-center">
                                     <div
                                       style={{
                                         width: `${Math.round(activePaperDims.widthPx * (mobileZoom / 100))}px`,
