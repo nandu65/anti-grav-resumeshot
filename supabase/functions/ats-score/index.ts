@@ -77,17 +77,21 @@ ${resume}
 
 Apply the rubric strictly and return the JSON.`;
 
+    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3-flash-preview";
     const geminiUrl =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=" +
+      `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=` +
       GEMINI_API_KEY;
 
     const startedAt = Date.now();
     let parsed: any = null;
 
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       const geminiRes = await fetch(geminiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents: [{ role: "user", parts: [{ text: userPrompt }] }],
@@ -109,6 +113,7 @@ Apply the rubric strictly and return the JSON.`;
           },
         }),
       });
+      clearTimeout(timeoutId);
 
       if (geminiRes.ok) {
         const data = await geminiRes.json();
@@ -131,7 +136,7 @@ Apply the rubric strictly and return the JSON.`;
         logAiUsage({
           userId: callerId,
           feature: "ats-score",
-          model: "gemini-flash-latest",
+          model: geminiModel,
           inputTokens, outputTokens,
           tokenSource: usage.promptTokenCount != null ? "exact" : "estimated",
           durationMs: Date.now() - startedAt,
