@@ -35,3 +35,7 @@ verify_jwt = false
 
 [functions.share-view]
 verify_jwt = false
+
+[functions.ats-score-v2]
+verify_jwt = true
+import_map = "./functions/deno.json"
