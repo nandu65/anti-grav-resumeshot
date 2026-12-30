@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import { payWithRazorpay } from "@/lib/razorpay";
 import { toast } from "sonner";
 
@@ -25,6 +26,7 @@ interface Props {
 
 export function CustomOffers({ onPaid }: Props) {
   const { user } = useAuth();
+  const { refresh: refreshNotifications, recordCheckout } = useNotifications();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [paying, setPaying] = useState<string | null>(null);
 
@@ -56,7 +58,8 @@ export function CustomOffers({ onPaid }: Props) {
         prefill: { email: user?.email ?? undefined },
       });
       if (!res.success) {
-        if (res.error !== "Payment cancelled") toast.error(res.error || "Payment failed");
+        const saved = res.outcome ? await recordCheckout("offer", res.outcome) : false;
+        if (!saved && res.outcome !== "closed") toast.error(res.error || "Payment failed");
         return;
       }
       if (!res.recorded) {
@@ -64,11 +67,13 @@ export function CustomOffers({ onPaid }: Props) {
         setOffers((current) => current.filter((o) => o.id !== offer.id));
         return;
       }
-      toast.success(
-        offer.scans > 0
-          ? `Payment successful — ${offer.scans} extra scan${offer.scans === 1 ? "" : "s"} added`
-          : "Payment successful",
-      );
+      if (!(await refreshNotifications())) {
+        toast.success(
+          offer.scans > 0
+            ? `Payment successful — ${offer.scans} extra scan${offer.scans === 1 ? "" : "s"} added`
+            : "Payment successful",
+        );
+      }
       await load();
       onPaid?.();
     } finally {

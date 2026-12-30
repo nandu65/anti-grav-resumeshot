@@ -16,6 +16,8 @@ import { validateResumeFile } from "@/lib/fileValidation";
 import { AnalyzeProgress } from "@/components/AnalyzeProgress";
 import { useFeatureFlag } from "@/lib/featureFlags";
 import { invokeAtsScoreV2 } from "@/components/ats-v2/apiClient";
+import { useNotifications } from "@/hooks/useNotifications";
+import { PlanStatusNotice } from "@/components/PlanStatusNotice";
 import { toast } from "sonner";
 
 type RewriteLevel = "light" | "balanced" | "aggressive";
@@ -39,10 +41,12 @@ export default function Dashboard() {
     subscription_status: string;
     current_period_end: string | null;
     payment_failed: boolean;
+    plan_ends_at: string | null;
     pending_plan: string | null;
   } | null>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [cancelling, setCancelling] = useState(false);
+  const { refresh: refreshNotifications } = useNotifications();
   const [jdUrl, setJdUrl] = useState("");
   const [importingUrl, setImportingUrl] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -120,7 +124,7 @@ export default function Dashboard() {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("plan, optimizations_used, scans_used_month, bonus_scans, subscription_status, current_period_end, payment_failed, pending_plan")
+      .select("plan, optimizations_used, scans_used_month, bonus_scans, subscription_status, current_period_end, payment_failed, pending_plan, plan_ends_at")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => setProfile(data as any));
@@ -163,7 +167,7 @@ export default function Dashboard() {
         toast.error((data as any)?.error || (await getFunctionErrorMessage(error, "Could not cancel")));
         return;
       }
-      toast.success("Subscription cancelled. Access continues until the cycle ends.");
+      if (!(await refreshNotifications())) toast.success("Subscription cancelled. Access continues until the cycle ends.");
       loadProfile();
     } finally {
       setCancelling(false);
@@ -245,20 +249,7 @@ export default function Dashboard() {
       <div className="container py-10 max-w-6xl">
         <div className="mb-4"><AnnouncementBanner /></div>
         <CustomOffers onPaid={loadProfile} />
-        {profile?.payment_failed && (
-          <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-4 flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-            <div className="flex-1 text-sm">
-              <div className="font-semibold text-destructive">Payment failed — please update your payment method</div>
-              <div className="text-zinc-400 mt-1">
-                Your latest autopay charge didn't go through. Update your card/UPI from the{" "}
-                <Link to="/pricing" className="underline text-emerald-400">Pricing page</Link> or email{" "}
-                <a className="underline text-emerald-400" href="mailto:support.resumeshot@gmail.com">support.resumeshot@gmail.com</a>{" "}
-                if you need help.
-              </div>
-            </div>
-          </div>
-        )}
+        <PlanStatusNotice profile={profile} />
 
         {profile?.pending_plan && profile.pending_plan !== plan && (
           <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm">
@@ -297,11 +288,6 @@ export default function Dashboard() {
                   {cancelling ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <X className="h-3 w-3 mr-1" />}
                   Cancel subscription
                 </Button>
-              </div>
-            )}
-            {profile?.subscription_status === "cancelled" && profile?.current_period_end && (
-              <div className="text-xs text-muted-foreground mt-1">
-                Your subscription will end on {new Date(profile.current_period_end).toLocaleDateString()}
               </div>
             )}
           </div>

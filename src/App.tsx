@@ -5,6 +5,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./components/ThemeProvider";
+import { NotificationsProvider } from "./components/NotificationsProvider";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { usePresence } from "./hooks/usePresence";
 
@@ -171,7 +172,9 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <AppRoutes />
+            <NotificationsProvider>
+              <AppRoutes />
+            </NotificationsProvider>
           </BrowserRouter>
         </TooltipProvider>
       </QueryClientProvider>

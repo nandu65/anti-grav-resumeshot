@@ -35,6 +35,9 @@ function tierFromNotes(notes: any, planAmount?: number): "basic" | "pro" | null 
   return null;
 }
 
+// How long a plan keeps working after a renewal fails, while Razorpay retries it.
+const GRACE_MS = 3 * 24 * 60 * 60 * 1000;
+
 async function cancelSubscription(id: string) {
   try {
     const auth = btoa(`${Deno.env.get("RAZORPAY_KEY_ID")}:${Deno.env.get("RAZORPAY_KEY_SECRET")}`);
@@ -130,14 +133,14 @@ Deno.serve(async (req) => {
     // an abandoned checkout, or the old plan after an upgrade.
     const { data: current, error: currentErr } = await admin
       .from("profiles")
-      .select("plan, subscription_status, razorpay_subscription_id")
+      .select("plan, subscription_status, razorpay_subscription_id, current_period_end, plan_ends_at")
       .eq("user_id", userId)
       .maybeSingle();
     if (currentErr) throw new Error(currentErr.message);
     const currentId: string | null = current?.razorpay_subscription_id ?? null;
     const isOther = Boolean(currentId) && currentId !== subscriptionId;
-    const hasLivePlan = Boolean(current) && current!.plan !== "free" &&
-      ["active", "pending", "halted"].includes(current!.subscription_status);
+    const canStillCharge = ["active", "pending", "halted", "paused"].includes(current?.subscription_status);
+    const hasLivePlan = canStillCharge && current!.plan !== "free";
     const startsPlan = hasLivePlan
       ? eventType === "subscription.activated"
       : ["subscription.activated", "subscription.charged", "subscription.resumed"].includes(eventType);
@@ -150,15 +153,37 @@ Deno.serve(async (req) => {
 
     const tier = tierFromNotes(sub?.notes, sub?.plan?.item?.amount);
 
+    const now = Date.now();
+    const paidUntil = current?.current_period_end ? Date.parse(current.current_period_end) : 0;
+    // The database moves the user to free at plan_ends_at, and clears it when the
+    // subscription is active again.
+    const endPlanAt = (ms: number) => current?.plan_ends_at ?? new Date(ms).toISOString();
+
     const updates: Record<string, unknown> = {
       razorpay_subscription_id: subscriptionId,
     };
 
     switch (eventType) {
+      case "subscription.resumed": {
+        // Resuming takes no payment. If the paid month is over, the plan comes
+        // back with the next charge.
+        updates.plan = paidUntil > now ? tier ?? current?.plan : "free";
+        updates.subscription_status = "active";
+        updates.payment_failed = false;
+        break;
+      }
       case "subscription.activated":
       case "subscription.charged":
-      case "subscription.resumed":
       case "subscription.updated": {
+        if (
+          eventType === "subscription.updated" &&
+          ((sub?.status && sub.status !== "active") || current?.subscription_status === "cancelled")
+        ) {
+          return new Response(JSON.stringify({ ok: true, ignored: true }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
         if (tier) updates.plan = tier;
         updates.subscription_status = "active";
         updates.payment_failed = false;
@@ -172,15 +197,21 @@ Deno.serve(async (req) => {
         }
         break;
       }
-      case "subscription.authenticated":
-      case "subscription.pending": {
+      case "subscription.authenticated": {
         updates.subscription_status = "pending";
         break;
       }
-      case "subscription.halted":
-      case "subscription.paused": {
-        updates.subscription_status = "halted";
+      case "subscription.pending":
+      case "subscription.halted": {
+        updates.subscription_status = eventType === "subscription.halted" ? "halted" : "pending";
         updates.payment_failed = true;
+        updates.plan_ends_at = endPlanAt(Math.max(paidUntil, now) + GRACE_MS);
+        break;
+      }
+      case "subscription.paused": {
+        updates.subscription_status = "paused";
+        updates.payment_failed = false;
+        updates.plan_ends_at = endPlanAt(paidUntil || now);
         break;
       }
       case "payment.failed": {
@@ -190,8 +221,11 @@ Deno.serve(async (req) => {
       case "subscription.cancelled":
       case "subscription.completed": {
         updates.subscription_status = "cancelled";
-        updates.plan = "free";
+        updates.payment_failed = false;
         updates.pending_plan = null;
+        // Whatever was paid for stays until the end of that month.
+        if (paidUntil > now) updates.plan_ends_at = new Date(paidUntil).toISOString();
+        else updates.plan = "free";
         break;
       }
       default:
@@ -203,8 +237,16 @@ Deno.serve(async (req) => {
     }
 
     let update = admin.from("profiles").update(updates).eq("user_id", userId);
-    // Events can arrive out of order: "authenticated" must not undo "activated".
-    if (eventType === "subscription.authenticated") update = update.neq("subscription_status", "active");
+    // Events can arrive out of order: "authenticated" must not undo later ones.
+    if (eventType === "subscription.authenticated") {
+      if (!isOther && currentId && canStillCharge) {
+        return new Response(JSON.stringify({ ok: true, ignored: true }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      update = update.neq("subscription_status", "active");
+    }
     const { error: updErr } = await update;
     if (updErr) {
       console.error("Profile update failed", updErr);
@@ -214,8 +256,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // After an upgrade, stop the old subscription so the user isn't charged for both.
-    if (isOther && hasLivePlan) await cancelSubscription(currentId!);
+    // Stop a subscription that was replaced, so the user isn't charged for both.
+    if (isOther && canStillCharge) await cancelSubscription(currentId!);
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,

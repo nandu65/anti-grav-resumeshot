@@ -54,6 +54,8 @@ export interface PayOptions {
 
 export interface PayResult {
   success: boolean;
+  /** Why the payment window ended without a payment. */
+  outcome?: "failed" | "closed";
   razorpay_payment_id?: string;
   razorpay_order_id?: string;
   /** False when the payment went through but is still waiting to be recorded. */
@@ -108,7 +110,7 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
       theme: opts.theme ?? { color: "#6366f1" },
       modal: {
         ondismiss: () => {
-          if (!paid) resolve({ success: false, error: lastFailure ?? "Payment cancelled" });
+          if (!paid) resolve({ success: false, error: lastFailure ?? "Payment cancelled", outcome: lastFailure ? "failed" : "closed" });
         },
       },
       handler: async (response: {
@@ -159,6 +161,8 @@ export interface SubscribeOptions {
 
 export interface SubscribeResult {
   success: boolean;
+  /** Why the payment window ended without a payment. */
+  outcome?: "failed" | "closed";
   razorpay_payment_id?: string;
   razorpay_subscription_id?: string;
   error?: string;
@@ -197,7 +201,7 @@ export async function subscribeWithRazorpay(
       theme: opts.theme ?? { color: "#6366f1" },
       modal: {
         ondismiss: () =>
-          resolve({ success: false, error: lastFailure ?? "Checkout cancelled" }),
+          resolve({ success: false, error: lastFailure ?? "Checkout cancelled", outcome: lastFailure ? "failed" : "closed" }),
       },
       handler: (response: {
         razorpay_payment_id: string;

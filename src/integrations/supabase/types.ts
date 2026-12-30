@@ -803,6 +803,7 @@ export type Database = {
           optimizations_used: number
           payment_failed: boolean
           pending_plan: string | null
+          plan_ends_at: string | null
           plan: string
           razorpay_customer_id: string | null
           razorpay_subscription_id: string | null
@@ -834,6 +835,7 @@ export type Database = {
           optimizations_used?: number
           payment_failed?: boolean
           pending_plan?: string | null
+          plan_ends_at?: string | null
           plan?: string
           razorpay_customer_id?: string | null
           razorpay_subscription_id?: string | null
@@ -865,6 +867,7 @@ export type Database = {
           optimizations_used?: number
           payment_failed?: boolean
           pending_plan?: string | null
+          plan_ends_at?: string | null
           plan?: string
           razorpay_customer_id?: string | null
           razorpay_subscription_id?: string | null
@@ -1148,6 +1151,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_checkout_outcome: {
+        Args: { _item: string; _outcome: string }
+        Returns: Json
+      }
       apply_referral: {
         Args: { _code: string; _new_user: string }
         Returns: Json

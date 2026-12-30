@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
     const { data: profile } = await admin
       .from("profiles")
-      .select("razorpay_subscription_id, subscription_status")
+      .select("razorpay_subscription_id, subscription_status, current_period_end")
       .eq("user_id", userId)
       .maybeSingle();
 
@@ -56,6 +56,10 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Only a running subscription has a cycle to finish. The user keeps what they
+    // paid for either way.
+    const atCycleEnd = !["paused", "pending", "halted"].includes(profile?.subscription_status);
+
     const auth = btoa(`${KEY_ID}:${KEY_SECRET}`);
     const res = await fetch(
       `https://api.razorpay.com/v1/subscriptions/${subId}/cancel`,
@@ -65,7 +69,7 @@ Deno.serve(async (req) => {
           Authorization: `Basic ${auth}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ cancel_at_cycle_end: 1 }),
+        body: JSON.stringify({ cancel_at_cycle_end: atCycleEnd ? 1 : 0 }),
       },
     );
     const data = await res.json();
@@ -76,6 +80,23 @@ Deno.serve(async (req) => {
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
+
+    // Razorpay only reports a cycle-end cancellation once the cycle is over, so
+    // save it now. This also notifies the user.
+    const paidUntil = profile?.current_period_end
+      ? Date.parse(profile.current_period_end)
+      : (data?.current_end ?? 0) * 1000;
+    const { error: saveErr } = await admin
+      .from("profiles")
+      .update({
+        subscription_status: "cancelled",
+        payment_failed: false,
+        pending_plan: null,
+        ...(paidUntil > Date.now() ? { plan_ends_at: new Date(paidUntil).toISOString() } : { plan: "free" }),
+      })
+      .eq("user_id", userId)
+      .eq("razorpay_subscription_id", subId);
+    if (saveErr) console.error("Cancelled in Razorpay but not saved", subId, saveErr);
 
     return new Response(JSON.stringify({ ok: true, subscription: data }), {
       status: 200,

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import { Bell, CheckCheck, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,18 +9,6 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-interface Notification {
-  id: string;
-  type: string;
-  title: string;
-  body: string;
-  severity: string;
-  cta_label: string | null;
-  cta_url: string | null;
-  read_at: string | null;
-  created_at: string;
-}
 
 function timeAgo(iso: string) {
   if (!iso) return "";
@@ -36,77 +24,26 @@ function timeAgo(iso: string) {
 
 export function NotificationBell() {
   const { user } = useAuth();
-  const [items, setItems] = useState<Notification[]>([]);
+  const { items: all, unread, landed, refresh, markRead, markAllRead } = useNotifications();
+  const items = all.slice(0, 20);
+  const icon = useRef<SVGSVGElement>(null);
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from("user_notifications")
-      .select("id,type,title,body,severity,cta_label,cta_url,read_at,created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    setItems((data as Notification[]) ?? []);
-  }, [user]);
-
+  // Ring when a notification lands in the bell.
   useEffect(() => {
-    if (!user) {
-      setItems([]);
-      return;
-    }
-    load();
-    const channelName = `user-notifications-${user.id}`;
-    
-    // Cleanup any existing channel with this name before creating a new one
-    // This is a defensive measure against React StrictMode or fast re-renders
-    supabase.removeChannel(supabase.channel(channelName));
-
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        "postgres_changes",
-        { 
-          event: "INSERT", 
-          schema: "public", 
-          table: "user_notifications", 
-          filter: `user_id=eq.${user.id}` 
-        },
-        (payload) => setItems((prev) => [payload.new as Notification, ...prev].slice(0, 20))
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          console.log('Successfully subscribed to notifications');
-        }
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user, load]);
+    if (!landed || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    icon.current?.animate?.(
+      [0, -22, 18, -14, 10, -5, 0].map((deg) => ({ transform: `rotate(${deg}deg) scale(${deg ? 1.25 : 1})` })),
+      { duration: 800, easing: "ease-in-out" },
+    );
+  }, [landed]);
 
   if (!user) return null;
 
-  const unread = items.filter((i) => !i.read_at).length;
-
-  const markAllRead = async () => {
-    const ids = items.filter((i) => !i.read_at).map((i) => i.id);
-    if (!ids.length) return;
-    const now = new Date().toISOString();
-    setItems((prev) => prev.map((i) => (i.read_at ? i : { ...i, read_at: now })));
-    await supabase.from("user_notifications").update({ read_at: now }).in("id", ids);
-  };
-
-  const markRead = async (id: string) => {
-    const now = new Date().toISOString();
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, read_at: i.read_at ?? now } : i)));
-    await supabase.from("user_notifications").update({ read_at: now }).eq("id", id);
-  };
-
   return (
-    <DropdownMenu onOpenChange={(o) => o && load()}>
+    <DropdownMenu onOpenChange={(o) => o && refresh()}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="relative px-2" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
-          <Bell className="h-4 w-4" />
+        <Button variant="ghost" size="sm" data-notification-bell className="relative px-2" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+          <Bell ref={icon} className="h-4 w-4 origin-top" />
           {unread > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[0.6rem] font-bold flex items-center justify-center">
               {unread > 9 ? "9+" : unread}

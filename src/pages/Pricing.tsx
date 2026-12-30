@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getPricingVariant, PRO_PRICES, trackPricingEvent } from "@/lib/abTest";
 import { getFunctionErrorMessage } from "@/lib/functionError";
+import { useNotifications } from "@/hooks/useNotifications";
+import { PlanStatusNotice } from "@/components/PlanStatusNotice";
 import { PaymentThanksDialog } from "@/components/PaymentThanksDialog";
 
 type Tier = "free" | "basic" | "pro";
@@ -72,6 +74,7 @@ const PLANS: Array<{
 
 export default function Pricing() {
   const navigate = useNavigate();
+  const { refresh: refreshNotifications, recordCheckout } = useNotifications();
   const { user, loading: authLoading } = useAuth();
   const [loadingTier, setLoadingTier] = useState<Tier | null>(null);
   const [profile, setProfile] = useState<{
@@ -82,6 +85,7 @@ export default function Pricing() {
     bonus_scans: number;
     pending_plan: string | null;
     payment_failed: boolean;
+    plan_ends_at: string | null;
   } | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [downgrading, setDowngrading] = useState(false);
@@ -92,7 +96,7 @@ export default function Pricing() {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("plan, subscription_status, current_period_end, scans_used_month, bonus_scans, pending_plan, payment_failed")
+      .select("plan, subscription_status, current_period_end, scans_used_month, bonus_scans, pending_plan, payment_failed, plan_ends_at")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => data && setProfile(data as any));
@@ -114,7 +118,10 @@ export default function Pricing() {
   // Razorpay confirms the payment to our server, which switches the plan on a few seconds later.
   const waitingForPlan = paidTier !== null && profile?.plan !== paidTier;
   useEffect(() => {
-    if (!waitingForPlan) return;
+    if (!waitingForPlan) {
+      if (paidTier) refreshNotifications();
+      return;
+    }
     const startedAt = Date.now();
     const timer = setInterval(() => {
       loadProfile();
@@ -147,11 +154,14 @@ export default function Pricing() {
         setPaidTier(tier);
         loadProfile();
       } else {
-        toast({
-          title: "Checkout not completed",
-          description: result.error ?? "Please try again.",
-          variant: "destructive",
-        });
+        const saved = result.outcome ? await recordCheckout(tier, result.outcome) : false;
+        if (!saved) {
+          toast({
+            title: "Checkout not completed",
+            description: result.error ?? "Please try again.",
+            variant: "destructive",
+          });
+        }
         loadProfile();
       }
     } finally {
@@ -172,10 +182,12 @@ export default function Pricing() {
         });
         return;
       }
-      toast({
-        title: "Subscription cancelled",
-        description: "You'll retain access until the end of the current billing period.",
-      });
+      if (!(await refreshNotifications())) {
+        toast({
+          title: "Subscription cancelled",
+          description: "You'll retain access until the end of the current billing period.",
+        });
+      }
       loadProfile();
     } finally {
       setCancelling(false);
@@ -239,7 +251,7 @@ export default function Pricing() {
                 <div className="text-xs text-zinc-400">
                   {profile?.scans_used_month ?? 0} scans used this month
                   {(profile?.bonus_scans ?? 0) > 0 && ` · ${profile?.bonus_scans} bonus left`}
-                  {profile?.current_period_end && ` · renews ${new Date(profile.current_period_end).toLocaleDateString()}`}
+                  {profile?.current_period_end && !profile.plan_ends_at && ` · renews ${new Date(profile.current_period_end).toLocaleDateString()}`}
                 </div>
               </div>
             </div>
@@ -250,12 +262,7 @@ export default function Pricing() {
           </div>
         )}
 
-        {profile?.payment_failed && (
-          <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
-            <span className="font-semibold text-destructive">Payment failed.</span> Please update your payment method, or email{" "}
-            <a className="underline text-emerald-400" href="mailto:support.resumeshot@gmail.com">support.resumeshot@gmail.com</a>.
-          </div>
-        )}
+        <PlanStatusNotice profile={profile} />
 
         {profile?.pending_plan && profile.pending_plan !== currentPlan && (
           <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">

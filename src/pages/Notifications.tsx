@@ -1,62 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, CheckCheck, CheckCircle2, Info, Loader2 } from "lucide-react";
 
-interface Notification {
-  id: string; type: string; title: string; body: string; severity: string;
-  cta_label: string | null; cta_url: string | null; read_at: string | null; created_at: string;
-}
-
 export default function Notifications() {
-  const { user } = useAuth();
-  const [items, setItems] = useState<Notification[]>([]);
+  const { items, unread, refresh, markRead, markAllRead } = useNotifications();
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    const { data } = await supabase
-      .from("user_notifications")
-      .select("id,type,title,body,severity,cta_label,cta_url,read_at,created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(100);
-    setItems((data as Notification[]) ?? []);
-    setLoading(false);
-  }, [user]);
-
   useEffect(() => {
-    load();
-    if (!user) return;
-    const channel = supabase
-      .channel("notifications-page")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${user.id}` },
-        (p) => setItems((prev) => [p.new as Notification, ...prev]))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [user, load]);
-
-  const unread = items.filter((i) => !i.read_at).length;
-
-  const markRead = async (id: string) => {
-    const now = new Date().toISOString();
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, read_at: i.read_at ?? now } : i)));
-    await supabase.from("user_notifications").update({ read_at: now }).eq("id", id);
-  };
-
-  const markAllRead = async () => {
-    const ids = items.filter((i) => !i.read_at).map((i) => i.id);
-    if (!ids.length) return;
-    const now = new Date().toISOString();
-    setItems((prev) => prev.map((i) => (i.read_at ? i : { ...i, read_at: now })));
-    await supabase.from("user_notifications").update({ read_at: now }).in("id", ids);
-  };
+    refresh().finally(() => setLoading(false));
+  }, [refresh]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -76,7 +33,7 @@ export default function Notifications() {
           )}
         </div>
 
-        {loading ? (
+        {loading && items.length === 0 ? (
           <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : items.length === 0 ? (
           <Card><CardContent className="py-14 text-center text-sm text-muted-foreground">No notifications yet.</CardContent></Card>
