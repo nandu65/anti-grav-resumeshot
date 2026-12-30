@@ -27,6 +27,7 @@ import { resetTour } from "@/components/OnboardingTour";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { resetSentMessage, sendPasswordReset } from "@/lib/passwordReset";
+import { useEmailConfirmation } from "@/hooks/useEmailConfirmation";
 import { toast } from "sonner";
 
 export default function Auth() {
@@ -58,6 +59,24 @@ export default function Auth() {
   useEffect(() => {
     if (user) navigate(redirectTo, { replace: true });
   }, [user, navigate, redirectTo]);
+
+  // Once the emailed link is used on any device, this one signs in and moves on.
+  const { checking, checkNow } = useEmailConfirmation(confirmationEmail, password, () => {
+    resetTour();
+    toast.success("Email confirmed! Welcome to ResumeShot.");
+    navigate(redirectTo, { replace: true });
+  });
+
+  const handleConfirmedClick = async () => {
+    const result = await checkNow();
+    if (result === "waiting") {
+      toast.info("Not confirmed yet. Open the link in the email we sent you.");
+    } else if (result === "rejected") {
+      toast.error("That didn't work. If you already have an account, go back and sign in or reset your password.");
+    } else if (result === "failed") {
+      toast.error("We couldn't check just now. Please try again in a moment.");
+    }
+  };
 
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,10 +313,18 @@ export default function Auth() {
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     We sent a verification link to{" "}
                     <span className="font-semibold text-foreground">{confirmationEmail}</span>.
-                    Click the link in your inbox to activate your account before signing in.
+                    Open the link on any device. This page will continue by itself.
                   </p>
                 </div>
                 <div className="space-y-2.5 pt-2">
+                  <Button
+                    type="button"
+                    disabled={checking}
+                    onClick={handleConfirmedClick}
+                    className="w-full h-10"
+                  >
+                    {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : "I've confirmed my email"}
+                  </Button>
                   <Button
                     type="button"
                     variant="outline"
