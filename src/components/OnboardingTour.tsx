@@ -15,41 +15,41 @@ const STORAGE_KEY = "resumetailor.tour.v1";
 
 const DEFAULT_STEPS: TourStep[] = [
   {
-    title: "Welcome aboard!",
-    body: "In 45 seconds I'll show you the fastest way to land more interviews. Ready?",
+    title: "Welcome to ResumeShot!",
+    body: "In 45 seconds we'll show you how to score, tailor, and export an ATS-ready resume.",
     emoji: "👋",
   },
   {
     target: '[data-tour="hero"]',
-    title: "Your launchpad",
-    body: "Everything starts here. Drop a job description and watch your resume level-up in seconds.",
+    title: "Your career workspace",
+    body: "Everything starts here. Upload your resume or jump straight into the builder.",
     emoji: "🚀",
     placement: "bottom",
   },
   {
     target: '[data-tour="try-now"]',
-    title: "Try before you sign up",
-    body: "Paste any JD + your resume right here. You'll see a live ATS score — no login needed.",
+    title: "Analyze against any JD",
+    body: "Paste a job description and your resume to get an instant ATS score and keyword gaps.",
     emoji: "⚡",
     placement: "top",
   },
   {
     target: '[data-tour="resume-builder"]',
-    title: "Build one from scratch",
-    body: "No resume yet? Answer a few prompts and AI writes a recruiter-ready one in 3 templates.",
+    title: "Build from scratch",
+    body: "Create or edit your resume with 35 structured templates, factual verification, and PDF/DOCX export.",
     emoji: "🪄",
     placement: "top",
   },
   {
     target: '[data-tour="pricing"]',
-    title: "Fair, tiny pricing",
-    body: "Free forever for basics. Pro unlocks unlimited scans, cover letters, and skill-gap plans.",
+    title: "Simple, transparent pricing",
+    body: "Start free for core tools. Upgrade anytime for unlimited scans and career intelligence.",
     emoji: "💎",
     placement: "top",
   },
   {
     title: "You're all set!",
-    body: "Tap the ? button in the navbar anytime to replay this tour. Now go get that interview 🎯",
+    body: "Click the Tour button in the navbar anytime to replay this guide.",
     emoji: "🎉",
   },
 ];

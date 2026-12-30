@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { resetTour } from "@/components/OnboardingTour";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -30,7 +31,7 @@ import { toast } from "sonner";
 export default function Auth() {
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = (location.state as { from?: string } | null)?.from || "/dashboard";
+  const redirectTo = (location.state as { from?: string } | null)?.from || "/";
   const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
@@ -127,8 +128,9 @@ export default function Auth() {
 
     // If email confirmation is disabled, Supabase returns a session immediately.
     if (data.session) {
-      toast.success(`Welcome, ${trimmedName}! Redirecting...`);
-      navigate(redirectTo, { replace: true });
+      resetTour();
+      toast.success(`Welcome, ${trimmedName}! Starting your tour...`);
+      navigate("/", { replace: true });
       return;
     }
 
