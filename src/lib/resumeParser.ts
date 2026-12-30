@@ -1,3 +1,5 @@
+import { isEducationResult, splitEducationLine, splitProjectLine } from "@/lib/resumeLines";
+
 export interface ParsedResumeResult {
   name: string;
   title: string;
@@ -521,53 +523,29 @@ export function parseResumeTextLocally(rawText: string): ParsedResumeResult {
       const eduEntries: { school: string; degree: string; location: string; start: string; end: string; details: string }[] = [];
       let currentEdu: { school: string; degree: string; location: string; start: string; end: string; details: string } | null = null;
 
-      for (let i = 0; i < sectionLines.length; i++) {
-        const line = sectionLines[i];
+      for (const line of sectionLines) {
         const isBullet = /^[•\-\*]/.test(line);
-        const { text: lineWithoutDate, start, end } = extractDateAndText(line);
+        const content = line.replace(/^[•\-\*]\s*/, "").trim();
+        if (currentEdu && (isBullet || isEducationResult(content))) {
+          currentEdu.details = (currentEdu.details ? currentEdu.details + "\n" : "") + content;
+          continue;
+        }
 
-        if (isBullet && currentEdu) {
-          currentEdu.details = (currentEdu.details ? currentEdu.details + "\n" : "") + line.replace(/^[•\-\*]\s*/, "");
-        } else if (!currentEdu) {
-          let school = lineWithoutDate || line;
-          let loc = "";
-          const locMatch = line.match(KNOWN_LOCATIONS);
-          if (locMatch) {
-            loc = locMatch[0];
-            school = school.replace(locMatch[0], "").trim();
-          }
-          currentEdu = {
-            school: school || line,
-            degree: "",
-            location: loc,
-            start: start || "",
-            end: end || "",
-            details: "",
-          };
-        } else if (!currentEdu.degree) {
-          currentEdu.degree = lineWithoutDate || line;
-          if (start || end) {
-            if (start) currentEdu.start = start;
-            if (end) currentEdu.end = end;
-          }
-        } else {
-          // Check if this line is another school
-          eduEntries.push(currentEdu);
-          let school = lineWithoutDate || line;
-          let loc = "";
-          const locMatch = line.match(KNOWN_LOCATIONS);
-          if (locMatch) {
-            loc = locMatch[0];
-            school = school.replace(locMatch[0], "").trim();
-          }
-          currentEdu = {
-            school: school || line,
-            degree: "",
-            location: loc,
-            start: start || "",
-            end: end || "",
-            details: "",
-          };
+        const { text, start, end } = extractDateAndText(content);
+        const { cleanText, location: place } = extractLocation(text);
+        const read = splitEducationLine(place ? cleanText : text);
+        const location = [read.location, place].filter(Boolean).join(", ");
+        // A second school or a second degree means the next entry has started.
+        const nextEntry = !currentEdu || (read.school && currentEdu.school) || (read.degree && currentEdu.degree);
+        if (nextEntry && (read.school || read.degree)) {
+          if (currentEdu) eduEntries.push(currentEdu);
+          currentEdu = { school: read.school, degree: read.degree, location, start, end, details: "" };
+        } else if (currentEdu) {
+          currentEdu.school ||= read.school;
+          currentEdu.degree ||= read.degree;
+          currentEdu.location ||= location;
+          currentEdu.start ||= start;
+          currentEdu.end ||= end;
         }
       }
       if (currentEdu) eduEntries.push(currentEdu);
@@ -580,10 +558,10 @@ export function parseResumeTextLocally(rawText: string): ParsedResumeResult {
         const isBullet = /^[•\-\*]/.test(line);
         if (!isBullet) {
           if (currentProj) projEntries.push(currentProj);
-          const [name, tech] = line.split(/[|—–-]/);
+          // A year at the end is a date, not part of the name.
+          const heading = line.replace(DATE_RANGE_REGEX, "").replace(/[\s,(|–—-]*\b(?:[A-Z][a-z]{2,8}\.?\s+)?(?:19|20)\d{2}\)?\s*$/, "").trim() || line;
           currentProj = {
-            name: (name || line).trim(),
-            tech: (tech || "").trim(),
+            ...splitProjectLine(heading),
             bullets: [],
           };
         } else if (currentProj) {

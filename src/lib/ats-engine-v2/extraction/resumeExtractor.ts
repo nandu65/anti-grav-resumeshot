@@ -1,3 +1,4 @@
+import { isEducationResult, looksLikeRole, splitEducationLine, splitProjectLine, splitRoleLine } from "@/lib/resumeLines";
 import type { ParsedDocument } from "../parsing/textParser.ts";
 import {
   CANONICAL_SCHEMA_VERSION,
@@ -260,9 +261,18 @@ function parseExperienceBlock(
           .split(/\s*[|@–—]\s*|\s+-\s+|\s+at\s+/i)
           .map((p) => p.replace(/^[·,\-\s]+|[·,\-\s]+$/g, "").trim())
           .filter(Boolean);
-        const rolePart = parts[0] || cleanedLine;
+        let rolePart = parts[0] || cleanedLine;
         let companyPart = parts[1] || "";
         let locationPart = parts[2] || "";
+        // "Product Analyst, Bluefin Retail, Pune": commas are the only separator.
+        if (!companyPart && cleanedLine.includes(",")) {
+          const line = splitRoleLine(cleanedLine);
+          rolePart = line.role;
+          companyPart = line.org;
+          locationPart = line.location;
+        } else if (companyPart && !looksLikeRole(rolePart) && looksLikeRole(companyPart)) {
+          [rolePart, companyPart] = [companyPart, rolePart];
+        }
 
         // Handle "Company, Location" when no separate 3rd column exists
         if (!locationPart && companyPart.includes(",")) {
@@ -475,8 +485,21 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
         const hasDegreeSignal = DEGREE_START_RE.test(line);
         const lastEdu = education[education.length - 1];
 
+        // The school came first and this line is its degree.
+        const read = splitEducationLine(cleanedLine);
+        if (lastEdu && !lastEdu.degree.value && read.degree && !read.school) {
+          lastEdu.degree = makeFact(read.degree, line, "education", 0.88, false, i);
+          lastEdu.normalizedLevel = classifyEducationLevel(read.degree);
+          if (interval && !lastEdu.dates.rawStart && !lastEdu.dates.rawEnd) lastEdu.dates = interval;
+          if (gpaMatch && !lastEdu.gpa) lastEdu.gpa = gpaMatch[1].trim();
+          continue;
+        }
+        const nextLine = stripBulletPrefix(cleanLines[i + 1] || "");
+        const startsNextSchool = Boolean(lastEdu && lastEdu.degree.value && lastEdu.institution.value !== "Institution")
+          && Boolean(read.school) && !read.degree && !isEducationResult(line) && DEGREE_START_RE.test(nextLine) && !splitEducationLine(nextLine).school;
+
         // Group continuation lines (board, institution, CGPA, pursuing, year) onto active entry
-        if (lastEdu && !hasDegreeSignal && !isBulletLine(cleanLines[i])) {
+        if (lastEdu && !hasDegreeSignal && !startsNextSchool && !isBulletLine(cleanLines[i])) {
           if (gpaMatch && !lastEdu.gpa) lastEdu.gpa = gpaMatch[1].trim();
           if (interval && !lastEdu.dates.rawStart && !lastEdu.dates.rawEnd) {
             lastEdu.dates = interval;
@@ -492,8 +515,9 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
           continue;
         }
 
-        const degreeStr = parts[0] || cleanedLine;
-        const candidateInst = parts[1] || "";
+        const byComma = parts.length <= 1 && Boolean(read.school);
+        const degreeStr = byComma ? read.degree : parts[0] || cleanedLine;
+        const candidateInst = byComma ? read.school : parts[1] || "";
         const instIsScoreOrStatus =
           !candidateInst ||
           /^(?:pursuing|completed|ongoing|\d+(?:\.\d+)?\s*(?:%|cgpa|gpa|cpi))$/i.test(candidateInst);
@@ -511,7 +535,7 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
           degree: makeFact(degreeStr, line, "education", 0.88, false, i),
           normalizedLevel: classifyEducationLevel(degreeStr),
           fieldOfStudy: "",
-          location: "",
+          location: byComma ? read.location : "",
           dates: interval || parseDateInterval("", ""),
           gpa: scorePart || undefined,
           details: cleanDetails || "",
@@ -531,9 +555,9 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
           currentProj.bullets.push(makeFact(stripBulletPrefix(line), line, "projects", 0.9, false, i));
         } else {
           if (currentProj) projects.push(currentProj);
-          const projTechMatch = line.match(/^(.+?)\s*(?:\(([^)]+)\)|\s+[—–-]\s+(.+))$/);
-          const projName = projTechMatch ? projTechMatch[1].trim() : line;
-          const rawTech = projTechMatch ? (projTechMatch[2] || projTechMatch[3] || "").trim() : "";
+          // A year at the end is a date, not part of the name.
+          const heading = extractDateRangeFromLine(line).cleanedLine.replace(/[\s,(|–—-]*\b(?:[A-Z][a-z]{2,8}\.?\s+)?(?:19|20)\d{2}\)?\s*$/, "").trim() || line;
+          const { name: projName, tech: rawTech } = splitProjectLine(heading);
           const techStack = rawTech ? rawTech.split(/[,/]+/).map((t) => t.trim()).filter(Boolean) : [];
           const isAcademic = /\b(university|college|course|capstone|thesis|academic|semester)\b/i.test(line);
           currentProj = {

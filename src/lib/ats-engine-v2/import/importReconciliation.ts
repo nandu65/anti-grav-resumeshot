@@ -198,6 +198,15 @@ export async function runUnifiedDocumentImport(
     .map((l) => l.trim())
     .filter((l) => l.length >= 4);
 
+  // "Product Analyst, Bluefin Retail  Jan 2023 – Present" is stored in several fields, so no
+  // single field holds the line. It is still imported when every one of its words is.
+  const wordsOf = (s: string) => normText(s).match(/[\p{L}\p{N}+#%.]*[\p{L}\p{N}+#%]/gu) || [];
+  const capturedWords = new Set(wordsOf(capturedBlob));
+  const isEveryWordCaptured = (line: string) => {
+    const words = wordsOf(line);
+    return words.length > 1 && words.every((w) => capturedWords.has(w));
+  };
+
   const seenRawLines = new Set<string>();
   const isSegmentCaptured = (seg: string): boolean => {
     const n = normText(seg);
@@ -246,7 +255,7 @@ export async function runUnifiedDocumentImport(
       .filter((s) => s.length >= 2);
     const matchedSegments = segments.filter((seg) => isSegmentCaptured(seg));
 
-    if (isSegmentCaptured(lower) || (segments.length > 0 && matchedSegments.length === segments.length)) {
+    if (isSegmentCaptured(lower) || (segments.length > 0 && matchedSegments.length === segments.length) || isEveryWordCaptured(clean)) {
       return {
         id: makeStableId("rec", `${idx}_${clean}`),
         text: line,

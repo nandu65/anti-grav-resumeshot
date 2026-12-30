@@ -721,6 +721,28 @@ export function canonicalV2ToLegacyResumeData(doc: CanonicalResumeDocumentV2): R
   } as unknown as ResumeData;
 }
 
+/** Keeps the person's own skill headings ("Analytics: SQL, Excel"); lists without one get a neutral heading. */
+function importedSkillGroups(canonical: CanonicalResume): CanonicalResumeDocumentV2["content"]["skills"] {
+  const groups = new Map<string, string[]>();
+  const add = (facts: CanonicalResume["technicalSkills"], fallback: string) => {
+    for (const fact of facts) {
+      const heading = fact.sourceSection === "skills" ? fact.originalText.match(/^([^:]{1,34}):/)?.[1].trim() : "";
+      const category = heading || fallback;
+      const items = groups.get(category) ?? [];
+      if (!items.some((item) => item.toLowerCase() === fact.value.toLowerCase())) items.push(fact.value);
+      groups.set(category, items);
+    }
+  };
+  add(canonical.technicalSkills, "Technical & Core Skills");
+  add(canonical.functionalSkills, "Functional & Domain Skills");
+  add(canonical.softSkills, "Interpersonal Skills");
+  return [...groups].map(([category, items]) => ({
+    id: makeStableId("skg", category),
+    category,
+    items: items.map((name, i) => ({ id: makeStableId("sk", `${category}_${i}_${name}`), name })),
+  }));
+}
+
 export function canonicalResumeToBuilderV2(
   canonical: CanonicalResume,
   options?: { templateId?: TemplateId; ownerId?: string; sourceFormat?: "pdf" | "docx" | "txt" | "json" }
@@ -799,29 +821,7 @@ export function canonicalResumeToBuilderV2(
           status: isPursuing ? "pursuing" : hasEndDate ? "completed" : "unknown",
         };
       }),
-      skills: [
-        ...(canonical.technicalSkills.length > 0
-          ? [{
-              id: makeStableId("skg", "tech"),
-              category: "Technical & Core Skills",
-              items: canonical.technicalSkills.map((s, i) => ({ id: makeStableId("sk", `t_${i}_${s.value}`), name: s.value })),
-            }]
-          : []),
-        ...(canonical.functionalSkills.length > 0
-          ? [{
-              id: makeStableId("skg", "func"),
-              category: "Functional & Domain Skills",
-              items: canonical.functionalSkills.map((s, i) => ({ id: makeStableId("sk", `f_${i}_${s.value}`), name: s.value })),
-            }]
-          : []),
-        ...(canonical.softSkills.length > 0
-          ? [{
-              id: makeStableId("skg", "soft"),
-              category: "Interpersonal Skills",
-              items: canonical.softSkills.map((s, i) => ({ id: makeStableId("sk", `s_${i}_${s.value}`), name: s.value })),
-            }]
-          : []),
-      ],
+      skills: importedSkillGroups(canonical),
       projects: canonical.projects.map((p) => ({
         id: p.id || makeStableId("prj"),
         name: p.name.value,
