@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { resetSentMessage, sendPasswordReset } from "@/lib/passwordReset";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -87,6 +88,8 @@ export default function Admin() {
       return;
     }
     setEmail(user.email || "");
+    // Not for a known admin: this also runs when the session refreshes, and would close the panel.
+    if (!isAdmin) setRoleLoading(true);
     // Check user_roles for admin
     supabase
       .from("user_roles")
@@ -123,6 +126,7 @@ export default function Admin() {
         }
       });
     return () => { mounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   const load = async (from?: string | null, to?: string | null) => {
@@ -186,9 +190,14 @@ export default function Admin() {
       clearSessionScopedStorage(user.id);
       await supabase.auth.signOut();
     }
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) toast({ title: "Login failed", description: error.message, variant: "destructive" });
-    else toast({ title: "Welcome, admin" });
+    const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) {
+      toast({ title: "Login failed", description: error.message, variant: "destructive" });
+    } else {
+      const { data: role } = await supabase
+        .from("user_roles").select("role").eq("user_id", signedIn.user.id).eq("role", "admin").maybeSingle();
+      if (role) toast({ title: "Welcome, admin" });
+    }
     setSigningIn(false);
   };
 
@@ -213,6 +222,11 @@ export default function Admin() {
             <p className="text-sm text-muted-foreground">Restricted area. Authorized personnel only.</p>
           </CardHeader>
           <CardContent>
+            {user && (
+              <p role="alert" className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                You're signed in as <span className="font-medium break-all">{user.email}</span>, but this account isn't an admin. Sign in with an admin account.
+              </p>
+            )}
             <form onSubmit={handleSignIn} className="space-y-4">
               <div className="space-y-2"><Label htmlFor="admin-email">Email</Label><Input id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@example.com" required /></div>
               <div className="space-y-2"><Label htmlFor="pwd">Password</Label>
@@ -226,11 +240,9 @@ export default function Admin() {
                     toast({ title: "Enter email first", variant: "destructive" });
                     return;
                   }
-                  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-                    redirectTo: `${window.location.origin}/reset-password`,
-                  });
-                  if (error) toast({ title: "Failed to send", description: error.message, variant: "destructive" });
-                  else toast({ title: "Reset link sent", description: `Check the inbox for ${email.trim()}.` });
+                  const problem = await sendPasswordReset(email);
+                  if (problem) toast({ title: "Failed to send", description: problem, variant: "destructive" });
+                  else toast({ title: "Check your email", description: resetSentMessage(email) });
                 }}
                 className="block w-full text-center text-xs text-muted-foreground hover:text-primary"
               >

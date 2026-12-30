@@ -7,6 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const SITE_URL = "https://resumeshot.in";
 const ALLOWED_PLANS = ["free", "basic", "pro"];
 
 function json(body: unknown, status = 200) {
@@ -248,11 +249,8 @@ Deno.serve(async (req) => {
         const { data: prof } = await admin.from("profiles").select("email").eq("user_id", target).maybeSingle();
         const email = prof?.email;
         if (!email) return json({ error: "email not found" }, 404);
-        const { error } = await admin.auth.admin.generateLink({
-          type: "recovery",
-          email,
-        });
-        // The link is generated & email sent by Supabase. We just need to trigger it.
+        // generateLink only returns a link; this sends the email.
+        const { error } = await admin.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/reset-password` });
         if (error) throw error;
         await audit({ email });
         return json({ ok: true });
@@ -262,7 +260,10 @@ Deno.serve(async (req) => {
         const { data: prof } = await admin.from("profiles").select("email").eq("user_id", target).maybeSingle();
         const email = prof?.email;
         if (!email) return json({ error: "email not found" }, 404);
-        const { error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+        const { error } = await admin.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false, emailRedirectTo: `${SITE_URL}/dashboard` },
+        });
         if (error) throw error;
         await audit({ email });
         return json({ ok: true });

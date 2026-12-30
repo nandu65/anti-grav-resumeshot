@@ -26,6 +26,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { resetTour } from "@/components/OnboardingTour";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { resetSentMessage, sendPasswordReset } from "@/lib/passwordReset";
 import { toast } from "sonner";
 
 export default function Auth() {
@@ -61,13 +62,11 @@ export default function Auth() {
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
     setForgotLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    const problem = await sendPasswordReset(forgotEmail);
     setForgotLoading(false);
-    if (error) toast.error(error.message);
+    if (problem) toast.error(problem);
     else {
-      toast.success("Password reset link sent! Check your email.");
+      toast.success(resetSentMessage(forgotEmail), { duration: 10000 });
       setForgotOpen(false);
       setForgotEmail("");
     }

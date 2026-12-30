@@ -6,21 +6,34 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { resetSentMessage, sendPasswordReset } from "@/lib/passwordReset";
 import { toast } from "sonner";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
+  // Supabase sends people here with an error in the address when a link is used or too old.
+  const [linkFailed, setLinkFailed] = useState(() => new URLSearchParams(window.location.hash.slice(1)).has("error"));
+  const [resendEmail, setResendEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setReady(true);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setAccountEmail(session?.user.email ?? "");
+        setReady(true);
+      }
     });
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setReady(true);
+      if (session) {
+        setAccountEmail(session.user.email ?? "");
+        setReady(true);
+      } else {
+        setLinkFailed(true);
+      }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -31,11 +44,31 @@ export default function ResetPassword() {
     if (password !== confirm) return toast.error("Passwords do not match");
     setLoading(true);
     const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      setLoading(false);
+      return toast.error(error.message);
+    }
+    // Whoever knew the old password shouldn't stay signed in elsewhere.
+    await supabase.auth.signOut({ scope: "others" });
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: adminRole } = user
+      ? await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle()
+      : { data: null };
     setLoading(false);
-    if (error) return toast.error(error.message);
     toast.success("Password updated! Redirecting...");
-    setTimeout(() => navigate("/dashboard", { replace: true }), 1000);
+    setTimeout(() => navigate(adminRole ? "/admin" : "/dashboard", { replace: true }), 1000);
   };
+
+  const handleResend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const problem = await sendPasswordReset(resendEmail);
+    setLoading(false);
+    if (problem) toast.error(problem);
+    else toast.success(resetSentMessage(resendEmail), { duration: 10000 });
+  };
+
+  const needsNewLink = linkFailed && !ready;
 
   return (
     <div className="min-h-screen bg-hero flex items-center justify-center p-4">
@@ -49,8 +82,26 @@ export default function ResetPassword() {
         <div className="rounded-2xl border border-border bg-card p-8 shadow-elegant">
           <h1 className="text-2xl font-display font-bold mb-2">Reset your password</h1>
           <p className="text-sm text-muted-foreground mb-6">
-            {ready ? "Enter a new password for your account." : "Validating your reset link..."}
+            {ready
+              ? <>Enter a new password{accountEmail && <> for <span className="font-medium text-foreground break-all">{accountEmail}</span></>}.</>
+              : needsNewLink
+                ? "This reset link has expired or was already used. Enter your email and we'll send you a new one."
+                : "Validating your reset link..."}
           </p>
+          {needsNewLink ? (
+          <form onSubmit={handleResend} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="resend-email">Email</Label>
+              <Input id="resend-email" type="email" required autoComplete="email" value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} placeholder="you@example.com" />
+            </div>
+            <Button type="submit" disabled={loading} className="w-full bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-md">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send a new link"}
+            </Button>
+            <p className="text-xs text-center text-muted-foreground">
+              <Link to="/auth" className="hover:text-primary">Back to sign in</Link>
+            </p>
+          </form>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="np">New password</Label>
@@ -67,6 +118,7 @@ export default function ResetPassword() {
               <Link to="/auth" className="hover:text-primary">Back to sign in</Link>
             </p>
           </form>
+          )}
         </div>
       </div>
     </div>
