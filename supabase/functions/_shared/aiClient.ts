@@ -91,9 +91,9 @@ export async function callAi(options: AiCallOptions): Promise<AiCallResult> {
     responseSchema,
     model = "gemini-3-flash-preview",
     fallbackModels = ["gemini-3.5-flash-lite", "gemini-flash-latest"],
-    timeoutMs = 15000,
+    timeoutMs = 30000,
     maxRetries = 2,
-    totalBudgetMs = 30000,
+    totalBudgetMs = 70000,
     signal,
     useSearchGrounding = false,
   } = options;
@@ -289,6 +289,7 @@ export async function callAi(options: AiCallOptions): Promise<AiCallResult> {
           } else if ((err as { name?: string })?.name === "AbortError") {
             if (signal?.aborted) throw new AiClientError("Request cancelled", "cancelled");
             lastError = new AiClientError(`Gemini request timed out after ${attemptTimeout}ms`, "timeout", 504);
+            break; // The same model would most likely be too slow again: go to the next one.
           } else {
             lastError = new AiClientError(String(err), "provider_error", 502);
           }

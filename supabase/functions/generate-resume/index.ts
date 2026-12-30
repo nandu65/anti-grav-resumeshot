@@ -92,7 +92,9 @@ Return ONLY JSON: {"summary": string, "lines": [{"id": string, "text": string}]}
       systemPrompt: sysMsg,
       userPrompt: userMsg,
       jsonMode: true,
-      model: "gemini-3-flash-preview",
+      // Rewording needs little reasoning; the slower model often ran past the time limit.
+      model: "gemini-3.5-flash-lite",
+      fallbackModels: ["gemini-3-flash-preview"],
     });
 
     const answer = JSON.parse(aiResult.content);
