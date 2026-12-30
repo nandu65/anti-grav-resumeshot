@@ -1493,7 +1493,7 @@ export default function ResumeBuilder() {
               </div>
 
               {/* Center/Right: Page Budget Indicator & Sync Status */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* 1-Page A4 Budget Indicator */}
                 <div
                   className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border ${
