@@ -295,7 +295,8 @@
     width: 100% !important;
     min-height: 100% !important;
   }
-  nav, header, footer, aside, button, .preview-only-badge, [data-rs-toolbar], .selection-toolbar {
+  /* The site's own bars, never a resume's header: that holds the name and contact details. */
+  :is(nav, header, footer, aside):not(#rs-print-container *, .resume-root-container *), button, .preview-only-badge, [data-rs-toolbar], .selection-toolbar {
     display: none !important;
   }
   .resume-export-target, [data-rs-root] {

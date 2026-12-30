@@ -150,14 +150,14 @@ export interface TemplateDefinition {
 }
 
 export const SAMPLE_RESUME_DATA: ResumeData = {
-  name: "Harsha Naidu",
+  name: "Asha Rao",
   title: "Senior Software Engineer",
-  email: "harsha.naidu@example.com",
+  email: "asha.rao@example.com",
   phone: "+91 98765 43210",
   location: "Bangalore, India",
   links: [
-    { label: "LinkedIn", url: "linkedin.com/in/harshanaidu" },
-    { label: "GitHub", url: "github.com/harshanaidu" }
+    { label: "LinkedIn", url: "linkedin.com/in/asharao-sample" },
+    { label: "GitHub", url: "github.com/asharao-sample" }
   ],
   summary: "Results-driven Senior Software Engineer with 6+ years of experience architecting high-scale distributed systems and modern web applications. Proven track record in leading engineering teams, improving frontend latency, and shipping AI-powered platforms.",
   experience: [
@@ -397,7 +397,7 @@ export const TEMPLATES: TemplateDefinition[] = [
   {
     id: "centered-dual-column",
     name: "Centered Minimalist Dual-Column",
-    desc: "Clean centered title, dual-column balanced layout, right-aligned dates, and language meters.",
+    desc: "Clean centered title, dual-column balanced layout, and right-aligned dates.",
     tag: "Minimalist",
     category: "modern",
   },
@@ -489,6 +489,47 @@ export const TEMPLATES: TemplateDefinition[] = [
 
 
 /* ---------- Inline editable primitive ---------- */
+const RICH_TAG = /<\/?(b|i|u|s|strong|em|span|font|mark|sub|sup|a|br|div|p|ul|ol|li)\b[^>]*>/i;
+const FORMAT_TAG = /<(b|i|u|s|strong|em|span|font|mark|sub|sup|a)\b/i;
+
+/** Undo HTML escaping in plain text, including text escaped several times by older saved resumes. */
+function decodeEntities(text: string): string {
+  let out = text;
+  for (let i = 0; i < 6; i++) {
+    const next = out
+      .replace(/&nbsp;/g, " ")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, "&");
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+/** The markup to show for a stored value: formatted values are HTML, everything else is literal text. */
+export function editableValueToHtml(value?: string | null): string {
+  const v = value === undefined || value === null || /^(undefined|null|NaN|Invalid Date)$/.test(value) ? "" : String(value);
+  return RICH_TAG.test(v) ? v : escapeHtml(decodeEntities(v));
+}
+
+/** Read an edited element back: plain text unless the user applied formatting. */
+export function readEditableValue(el: HTMLElement, multiline = false): string {
+  const newline = multiline ? "\n" : " ";
+  const html = el.innerHTML
+    .replace(/<div><br\s*\/?><\/div>/gi, newline)
+    .replace(/<(div|p)\b[^>]*>/gi, newline)
+    .replace(/<\/(div|p)>/gi, "")
+    .replace(/<br\s*\/?>/gi, newline)
+    .replace(/\u200B/g, "");
+  const value = FORMAT_TAG.test(html)
+    ? html.replace(/&nbsp;/g, " ")
+    : decodeEntities(html.replace(/<[^>]*>/g, "")).replace(/\u00A0/g, " ");
+  return multiline ? value.trim() : value.replace(/\s+/g, " ").trim();
+}
+
 export const Editable = React.memo(function Editable({
   value, onChange, className, as = "span", multiline = false, style
 }: {
@@ -500,30 +541,31 @@ export const Editable = React.memo(function Editable({
   style?: React.CSSProperties;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const html = editableValueToHtml(value);
+  // React must never re-render this text: replacing it while someone types moves the caret to the start.
+  const initialHtml = useRef({ __html: html });
+  const ownEdit = useRef(false);
+  const [blurCount, setBlurCount] = useState(0);
 
-  const safeVal =
-    value === undefined ||
-    value === null ||
-    value === "undefined" ||
-    value === "null" ||
-    value === "NaN" ||
-    value === "Invalid Date"
-      ? ""
-      : String(value);
-
-  useEffect(() => {
-    if (ref.current) {
-      const isHtml = safeVal.includes("<") && safeVal.includes(">");
-      if (isHtml) {
-        if (ref.current.innerHTML !== safeVal) ref.current.innerHTML = safeVal;
-      } else {
-        if (ref.current.innerText !== safeVal) ref.current.innerText = safeVal;
-      }
-    }
-  }, [safeVal]);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const isTyping = ownEdit.current && document.activeElement === el;
+    ownEdit.current = false;
+    if (!isTyping && el.innerHTML !== html) el.innerHTML = html;
+  }, [html, blurCount]);
 
   const editable = !!onChange;
   const Tag: any = as;
+
+  const emit = (el: HTMLElement, leaving = false) => {
+    const next = readEditableValue(el, multiline);
+    if (next === value) return;
+    // Many templates hide a field once it is empty, so an emptied field is only saved when the user leaves it.
+    if (!next && !leaving) return;
+    ownEdit.current = true;
+    onChange!(next);
+  };
 
   return (
     <Tag
@@ -595,7 +637,7 @@ export const Editable = React.memo(function Editable({
               el.innerHTML = "• " + el.innerHTML;
             }
             el.dispatchEvent(new Event("input", { bubbles: true }));
-            el.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+            el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
           }
           return;
         }
@@ -619,35 +661,17 @@ export const Editable = React.memo(function Editable({
           }
         }
       }}
-      onInput={
-        editable
-          ? (e: any) => {
-            const html = e.currentTarget.innerHTML as string;
-            const hasMarkup = /<(b|i|u|strong|em|span|font)\b/i.test(html);
-            const txt = multiline || hasMarkup
-              ? html.replace(/<div>/gi, multiline ? "\n" : " ").replace(/<\/div>/gi, "").replace(/<br\s*[\/]?>/gi, multiline ? "\n" : " ").trim()
-              : (e.currentTarget.innerText as string).replace(/\s+/g, " ").trim();
-            if (txt !== value) onChange!(txt);
-          }
-          : undefined
-      }
+      onInput={editable ? (e: any) => emit(e.currentTarget) : undefined}
       onBlur={
         editable
           ? (e: any) => {
-            const html = e.currentTarget.innerHTML as string;
-            const hasMarkup = /<(b|i|u|strong|em|span|font)\b/i.test(html);
-            const txt = multiline || hasMarkup
-              ? html.replace(/<div>/gi, multiline ? "\n" : " ").replace(/<\/div>/gi, "").replace(/<br\s*[\/]?>/gi, multiline ? "\n" : " ").trim()
-              : (e.currentTarget.innerText as string).replace(/\s+/g, " ").trim();
-            if (txt !== value) onChange!(txt);
+            emit(e.currentTarget, true);
+            setBlurCount((n) => n + 1);
           }
           : undefined
       }
-      dangerouslySetInnerHTML={value?.includes("<") ? { __html: value } : undefined}
-    >
-      {!value?.includes("<") ? (value || (multiline ? "\u00A0" : "")) : null}
-    </Tag>
-
+      dangerouslySetInnerHTML={initialHtml.current}
+    />
   );
 });
 
@@ -667,8 +691,8 @@ export function BulletsEditor({
     const current = Array.from(ref.current.querySelectorAll("li"))
       .map((li) => (li.innerHTML || "").trim())
       .join("\n");
-    if (current !== text) {
-      ref.current.innerHTML = bullets.map((b, i) => `<li data-bullet-line="true" data-bullet-index="${i}">${b}</li>`).join("");
+    if (current !== bullets.map(editableValueToHtml).join("\n")) {
+      ref.current.innerHTML = bullets.map((b, i) => `<li data-bullet-line="true" data-bullet-index="${i}">${editableValueToHtml(b)}</li>`).join("");
     }
   }, [text, bullets]);
 
@@ -710,7 +734,7 @@ export function BulletsEditor({
               sel.addRange(range);
             }
             const remaining = Array.from(ref.current.querySelectorAll("li"))
-              .map(l => (l.innerHTML || "").trim())
+              .map((li) => readEditableValue(li))
               .filter(Boolean);
             onChange?.(remaining);
             return;
@@ -781,7 +805,7 @@ export function BulletsEditor({
           li.classList.add("list-none");
         }
         const lis = Array.from(ref.current.querySelectorAll("li"));
-        const textArr = lis.map(l => (l.innerHTML || "").trim());
+        const textArr = lis.map((li) => readEditableValue(li));
         onChange?.(textArr);
       }
       return;
@@ -802,7 +826,7 @@ export function BulletsEditor({
         editable
           ? (e) => {
             const items = Array.from(e.currentTarget.querySelectorAll("li"))
-              .map((li) => (li.innerHTML || "").trim())
+              .map((li) => readEditableValue(li))
               .filter(Boolean);
             onChange!(items);
           }
@@ -812,7 +836,7 @@ export function BulletsEditor({
         editable
           ? (e) => {
             const items = Array.from(e.currentTarget.querySelectorAll("li"))
-              .map((li) => (li.innerHTML || "").trim())
+              .map((li) => readEditableValue(li))
               .filter(Boolean);
             onChange!(items);
           }
@@ -912,7 +936,7 @@ export function renderStaticCustomSections(
     const upd = makeCustomSectionUpdater(update, r, idx);
     const key = `custom_${sec.id || idx}`;
     return (
-      <section key={key} data-rs-sec="custom" className="space-y-1.5 mt-3 mb-2">
+      <section key={key} data-rs-sec="custom" data-rs-key={sec.id?.startsWith("custom_") ? sec.id : key} className="space-y-1.5 mt-3 mb-2">
         <div className={options?.headClass || "font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2"}>
           <span data-rs-head="1" className={options?.titleClass}>
             <Editable value={sec.title || "CUSTOM SECTION"} onChange={update && (v => upd({ title: v }))} />
@@ -1395,6 +1419,44 @@ export function getNormalizedSectionOrder(order?: string[], r?: ResumeData): str
   return baseOrder;
 }
 
+const STANDARD_ORDER = "summary,experience,projects,education,skills,certifications";
+
+/**
+ * The order the user chose, or null while it is still the standard one.
+ * Templates with their own arrangement (education first, two columns) keep it until the user moves something.
+ */
+export function getChosenSectionOrder(r: ResumeData): string[] | null {
+  const order = r.settings?.sectionOrder;
+  if (!Array.isArray(order) || order.length === 0) return null;
+  const builtIn = order.filter(k => !k.startsWith("custom") && k !== "achievements");
+  const withoutLeadership = builtIn.filter(k => k !== "leadership").join(",");
+  const leadershipAt = builtIn.indexOf("leadership");
+  const leadershipMoved = leadershipAt !== -1 && leadershipAt !== builtIn.length - 1 && builtIn[leadershipAt - 1] !== "experience";
+  const firstCustom = order.findIndex(k => k.startsWith("custom"));
+  const customMoved = firstCustom !== -1 && order.slice(firstCustom).some(k => !k.startsWith("custom") && k !== "leadership" && k !== "achievements");
+  if (withoutLeadership === STANDARD_ORDER && !leadershipMoved && !customMoved) return null;
+  return getNormalizedSectionOrder(order, r);
+}
+
+/** The resume without the sections the user switched off. */
+export function withoutHiddenSections(r: ResumeData): ResumeData {
+  const hidden = r.settings?.hiddenSections || [];
+  if (hidden.length === 0) return r;
+  const visible: ResumeData = { ...r };
+  if (hidden.includes("summary")) visible.summary = "";
+  for (const key of ["experience", "leadership", "projects", "education", "skills", "certifications"] as const) {
+    if (hidden.includes(key)) visible[key] = [] as never;
+  }
+  if (visible.customSections?.length) {
+    visible.customSections = visible.customSections.filter(cs => !isCustomSectionHidden(cs, hidden));
+  }
+  return visible;
+}
+
+function isCustomSectionHidden(section: CustomResumeSection, hidden: string[]) {
+  return hidden.includes(section.id) || hidden.includes(`custom_${section.id}`);
+}
+
 export function getSectionTitle(r: ResumeData, key: string, fallback: string): string {
   if (key.startsWith("custom_") || key.startsWith("custom-")) {
     const custom = getCustomSectionFromKey(r, key);
@@ -1555,6 +1617,107 @@ export function SortableSection({
   );
 }
 
+/* ---------- Pieces shared by the templates, so that no template drops a detail ---------- */
+
+/** Start and end dates. The separator appears only when both are filled in. */
+function dateRange(
+  item: { start?: string; end?: string },
+  upd: ((patch: { start?: string; end?: string }) => void) | undefined,
+  separator: string
+) {
+  return (
+    <>
+      {item.start ? <Editable key="start" value={item.start} onChange={upd && (v => upd({ start: v }))} /> : null}
+      {item.start && item.end ? separator : null}
+      {item.end ? <Editable key="end" value={item.end} onChange={upd && (v => upd({ end: v }))} /> : null}
+    </>
+  );
+}
+
+/** Email, phone, location and links on one line, each editable on its own. */
+function contactLine(r: ResumeData, update: UpdateFn, separator: string) {
+  const parts: { key: string; node: React.ReactNode }[] = [];
+  for (const field of ["email", "phone", "location"] as const) {
+    if (!r[field]?.trim()) continue;
+    parts.push({ key: field, node: <Editable value={r[field]} onChange={update && (v => update({ [field]: v }))} /> });
+  }
+  (r.links || []).forEach((l, i) => {
+    if (!l || !(l.url || l.label)) return;
+    parts.push({ key: `link-${i}`, node: linkText(r, update, i) });
+  });
+  return parts.map((p, i) => (
+    <React.Fragment key={p.key}>
+      {i > 0 && <span className="whitespace-pre">{separator}</span>}
+      {p.node}
+    </React.Fragment>
+  ));
+}
+
+/** Read "LinkedIn: linkedin.com/in/me" back into a label and an address. */
+function parseLabelledLink(text: string, previous: { label: string; url: string }) {
+  const match = text.match(/^([^:/]+):\s*(?!\/\/)(.*)$/);
+  if (match) return { label: match[1].trim(), url: match[2].trim() };
+  return previous.url ? { ...previous, url: text.trim() } : { ...previous, label: text.trim() };
+}
+
+function linkText(r: ResumeData, update: UpdateFn, i: number, as: "span" | "div" = "span") {
+  const field = r.links[i].url ? "url" : "label";
+  return (
+    <Editable
+      as={as}
+      value={r.links[i][field]}
+      onChange={update && (v => update({ links: r.links.map((x, j) => (j === i ? { ...x, [field]: v } : x)) }))}
+    />
+  );
+}
+
+/** Links for headers that list one contact detail per line or separate them with a mark. */
+function headerLinks(r: ResumeData, update: UpdateFn, options: { as?: "span" | "div"; separator?: string } = {}) {
+  return (r.links || []).map((l, i) =>
+    l && (l.url || l.label) ? (
+      <React.Fragment key={i}>
+        {options.separator && <span>{options.separator}</span>}
+        {linkText(r, update, i, options.as)}
+      </React.Fragment>
+    ) : null
+  );
+}
+
+/** CGPA, percentage, honours: whatever the user wrote about a degree. */
+function educationDetails(
+  e: ResumeData["education"][number],
+  upd: ((patch: Partial<ResumeData["education"][number]>) => void) | undefined,
+  className = "text-[0.92em] opacity-80"
+) {
+  if (!e.details?.trim()) return null;
+  return <Editable as="div" value={e.details} onChange={upd && (v => upd({ details: v }))} className={className} />;
+}
+
+function projectItems(r: ResumeData, update: UpdateFn) {
+  return r.projects.map((p, i) => {
+    const upd = makeProjUpdater(update, r, i);
+    return (
+      <div key={i} className="mb-2 text-left">
+        <div className="font-semibold text-[10.5px]">
+          <Editable value={p.name} onChange={update && (v => upd({ name: v }))} />
+          {p.tech ? <span className="font-normal text-[9.5px] opacity-75"> · <Editable value={p.tech} onChange={update && (v => upd({ tech: v }))} /></span> : null}
+        </div>
+        <BulletsEditor bullets={p.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
+      </div>
+    );
+  });
+}
+
+function certificationItems(r: ResumeData, update: UpdateFn) {
+  return (
+    <BulletsEditor
+      bullets={(r.certifications || []).filter(Boolean)}
+      onChange={update && (v => update({ certifications: v }))}
+      className="list-disc pl-4 text-[10px] space-y-0.5"
+    />
+  );
+}
+
 /* ---------- HTML Preview components ---------- */
 function ModernPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
   const on = (patch: Partial<ResumeData>) => update?.(patch);
@@ -1586,9 +1749,14 @@ function ModernPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                     <Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> · <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />
                   </span>
                   <span className="text-neutral-500 text-[9px] whitespace-nowrap">
-                    <Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} />
+                    {dateRange(e, update && upd, " – ")}
                   </span>
                 </div>
+                {e.location ? (
+                  <div className="text-[9px] text-neutral-500">
+                    <Editable value={e.location} onChange={update && (v => upd({ location: v }))} />
+                  </div>
+                ) : null}
                 <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
               </div>
             );
@@ -1607,7 +1775,7 @@ function ModernPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                     <Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> · <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />
                   </span>
                   <span className="text-neutral-500 text-[9px] whitespace-nowrap">
-                    <Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} />
+                    {dateRange(l, update && upd, " – ")}
                   </span>
                 </div>
                 {l.location && (
@@ -1650,7 +1818,7 @@ function ModernPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                     <Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, <Editable value={e.school} onChange={update && (v => upd({ school: v }))} />
                   </span>
                   <span className="text-neutral-500 text-[9px] whitespace-nowrap">
-                    <Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} />
+                    {dateRange(e, update && upd, " – ")}
                   </span>
                 </div>
                 <Editable as="div" value={e.details} onChange={update && (v => upd({ details: v }))} className="text-[10px] text-neutral-600" />
@@ -1734,16 +1902,16 @@ function ModernPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <Editable
                 key={i}
                 as="div"
-                value={`${l.label}: ${l.url}`}
+                value={l.label && l.url ? `${l.label}: ${l.url}` : (l.url || l.label)}
                 onChange={update && (v => {
-                  const [label, ...rest] = v.split(":");
-                  on({ links: r.links.map((x, j) => j === i ? { label: (label || "").trim(), url: rest.join(":").trim() } : x) });
+                  on({ links: r.links.map((x, j) => j === i ? parseLabelledLink(v, x) : x) });
                 })}
               />
             ))}
           </div>
+          <div className="flex flex-col">
           {r.skills?.length > 0 && (
-            <div className="mt-5">
+            <div className="mt-5" style={{ order: sectionOrder.indexOf("skills") }}>
               <div className="uppercase tracking-wider text-[9px] font-bold border-b border-emerald-600 pb-1 mb-2">
                 <Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} />
               </div>
@@ -1758,13 +1926,14 @@ function ModernPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
             </div>
           )}
           {r.certifications?.length > 0 && (
-            <div className="mt-5">
+            <div className="mt-5" style={{ order: sectionOrder.indexOf("certifications") }}>
               <div className="uppercase tracking-wider text-[9px] font-bold border-b border-emerald-600 pb-1 mb-2">
                 <Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} />
               </div>
               <Editable as="div" multiline value={r.certifications.join("\n")} onChange={update && (v => on({ certifications: v.split("\n").map(x => x.trim()).filter(Boolean) }))} className="text-[10px] whitespace-pre-wrap" />
             </div>
           )}
+          </div>
         </div>
         <div className="p-5">
           <div>
@@ -1803,7 +1972,7 @@ function ClassicPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <div key={i} className="mb-2">
                 <div className="flex justify-between gap-2">
                   <span className="font-bold flex-1"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} />, <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span>
-                  <span className="text-[10px] whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                  <span className="text-[10px] whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                 </div>
                 {e.location && e.location.trim() ? (
                   <Editable as="div" value={e.location} onChange={update && (v => upd({ location: v }))} className="italic text-[10px]" />
@@ -1823,7 +1992,7 @@ function ClassicPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <div key={i} className="mb-2">
                 <div className="flex justify-between gap-2">
                   <span className="font-bold flex-1"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} />, <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span>
-                  <span className="text-[10px] whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                  <span className="text-[10px] whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                 </div>
                 {l.location && l.location.trim() ? (
                   <Editable as="div" value={l.location} onChange={update && (v => upd({ location: v }))} className="italic text-[10px]" />
@@ -1841,7 +2010,7 @@ function ClassicPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
             const upd = makeEduUpdater(update, r, i);
             return (
               <div key={i} className="mb-1">
-                <div className="flex justify-between gap-2"><span className="font-bold flex-1"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, <Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span><span className="text-[10px] whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span></div>
+                <div className="flex justify-between gap-2"><span className="font-bold flex-1"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, <Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span><span className="text-[10px] whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span></div>
                 {e.details && e.details.trim() ? (
                   <Editable as="div" value={e.details} onChange={update && (v => upd({ details: v }))} className="text-[10px]" />
                 ) : null}
@@ -1927,15 +2096,7 @@ function ClassicPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
         <Editable as="div" value={r.name || "Your Name"} onChange={update && (v => on({ name: v }))} className="font-bold text-2xl tracking-tight" />
         <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] mt-0.5" />
         <div className="text-[10px] mt-1 text-neutral-700">
-          <Editable value={[r.email, r.phone, r.location, ...(r.links?.map(l => l.url) ?? [])].filter(Boolean).join("  •  ")}
-            onChange={update && (v => {
-              const parts = v.split("•").map(s => s.trim()).filter(Boolean);
-              const [email, phone, location, ...linkUrls] = parts;
-              on({
-                email: email || "", phone: phone || "", location: location || "",
-                links: linkUrls.map((url, i) => ({ label: r.links?.[i]?.label || "Link", url })),
-              });
-            })} />
+          {contactLine(r, update, "  •  ")}
         </div>
       </div>
 
@@ -1973,8 +2134,9 @@ function CompactPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <div key={i} className="mb-1.5">
                 <div className="flex justify-between text-[10px] gap-2">
                   <span className="font-semibold flex-1"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> — <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span>
-                  <span className="text-neutral-500 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                  <span className="text-neutral-500 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                 </div>
+                {e.location ? <div className="text-[9px] text-neutral-500"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div> : null}
                 <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-3.5" />
               </div>
             );
@@ -1990,7 +2152,7 @@ function CompactPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <div key={i} className="mb-1.5">
                 <div className="flex justify-between text-[10px] gap-2">
                   <span className="font-semibold flex-1"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> — <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span>
-                  <span className="text-neutral-500 whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                  <span className="text-neutral-500 whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                 </div>
                 {l.location && <div className="text-[9px] text-neutral-500"><Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></div>}
                 <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-3.5" />
@@ -2007,7 +2169,8 @@ function CompactPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
             return (
               <div key={i}>
                 <Editable as="div" value={e.degree} onChange={update && (v => upd({ degree: v }))} className="font-semibold" />
-                <div><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />, <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                <div><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />, {dateRange(e, update && upd, "–")}</div>
+                {educationDetails(e, update && upd)}
               </div>
             );
           });
@@ -2016,15 +2179,7 @@ function CompactPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
       case "projects":
         if (r.projects?.length > 0) {
           title = "Projects";
-          content = r.projects.map((p, i) => {
-            const upd = makeProjUpdater(update, r, i);
-            return (
-              <div key={i} className="mb-1">
-                <Editable as="div" value={p.name} onChange={update && (v => upd({ name: v }))} className="font-semibold" />
-                <BulletsEditor bullets={p.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-3.5" />
-              </div>
-            );
-          });
+          content = projectItems(r, update);
         }
         break;
       case "skills":
@@ -2134,7 +2289,7 @@ function ExecutivePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <div key={i} className="mb-2">
                 <div className="flex justify-between gap-2">
                   <span className="font-bold flex-1"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span>
-                  <span className="text-[10px] italic text-neutral-600 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                  <span className="text-[10px] italic text-neutral-600 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                 </div>
                 <div className="italic text-[10px] text-neutral-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? ", " : ""}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
                 <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5" />
@@ -2152,7 +2307,7 @@ function ExecutivePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <div key={i} className="mb-2">
                 <div className="flex justify-between gap-2">
                   <span className="font-bold flex-1"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span>
-                  <span className="text-[10px] italic text-neutral-600 whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                  <span className="text-[10px] italic text-neutral-600 whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                 </div>
                 <div className="italic text-[10px] text-neutral-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? ", " : ""}<Editable value={l.location || ""} onChange={update && (v => upd({ location: v }))} /></div>
                 <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5" />
@@ -2170,7 +2325,7 @@ function ExecutivePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               <div key={i} className="mb-1">
                 <div className="flex justify-between gap-2">
                   <span className="font-bold flex-1"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, <Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span>
-                  <span className="text-[10px] italic text-neutral-600 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                  <span className="text-[10px] italic text-neutral-600 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                 </div>
                 <Editable as="div" value={e.details} onChange={update && (v => upd({ details: v }))} className="text-[10px]" />
               </div>
@@ -2185,7 +2340,7 @@ function ExecutivePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
             const upd = makeProjUpdater(update, r, i);
             return (
               <div key={i} className="mb-1">
-                <div className="font-bold text-amber-900"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} /></div>
+                <div className="font-bold text-amber-900"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} />{p.tech ? <span className="font-normal italic text-[10px] text-neutral-600"> · <Editable value={p.tech} onChange={update && (v => upd({ tech: v }))} /></span> : null}</div>
                 <BulletsEditor bullets={p.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5" />
               </div>
             );
@@ -2252,6 +2407,7 @@ function ExecutivePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
             <Editable as="div" value={r.email} onChange={update && (v => on({ email: v }))} />
             <Editable as="div" value={r.phone} onChange={update && (v => on({ phone: v }))} />
             <Editable as="div" value={r.location} onChange={update && (v => on({ location: v }))} />
+            {headerLinks(r, update, { as: "div" })}
           </div>
         </div>
       </div>
@@ -2294,7 +2450,8 @@ function CreativePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="mb-2 pl-3 border-l-2 border-indigo-200">
                     <div className="font-semibold text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> · <span className="text-indigo-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span></div>
-                    <div className="text-[9px] text-neutral-500"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-[9px] text-neutral-500">{dateRange(e, update && upd, " – ")}</div>
+                    {e.location ? <div className="text-[9px] text-neutral-500"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div> : null}
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px]" />
                   </div>
                 );
@@ -2335,7 +2492,7 @@ function CreativePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="mb-2 pl-3 border-l-2 border-indigo-200">
                     <div className="font-semibold text-[11px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> · <span className="text-indigo-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span></div>
-                    <div className="text-[9px] text-neutral-500"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-[9px] text-neutral-500">{dateRange(l, update && upd, " – ")}</div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px]" />
                   </div>
                 );
@@ -2369,7 +2526,8 @@ function CreativePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   <div key={i} className="mb-1">
                     <Editable as="div" value={e.degree} onChange={update && (v => upd({ degree: v }))} className="font-semibold text-[10px]" />
                     <Editable as="div" value={e.school} onChange={update && (v => upd({ school: v }))} className="text-[10px]" />
-                    <div className="text-[9px] text-neutral-500"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-[9px] text-neutral-500">{dateRange(e, update && upd, "–")}</div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -2477,7 +2635,7 @@ function MinimalPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 <div className="text-[9px] text-neutral-400 pt-0.5"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /><br /><Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
                 <div>
                   <div className="font-medium text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></div>
-                  <div className="text-neutral-500 text-[10px]"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></div>
+                  <div className="text-neutral-500 text-[10px]"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <> · <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
                   <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10px] space-y-0.5" />
                 </div>
               </div>
@@ -2510,10 +2668,11 @@ function MinimalPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
             const upd = makeEduUpdater(update, r, i);
             return (
               <div key={i} className="mb-1 grid grid-cols-[80px_1fr] gap-4">
-                <div className="text-[9px] text-neutral-400 pt-0.5"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                <div className="text-[9px] text-neutral-400 pt-0.5">{dateRange(e, update && upd, "–")}</div>
                 <div>
                   <div className="font-medium text-[11px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                   <div className="text-neutral-500 text-[10px]"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></div>
+                  {educationDetails(e, update && upd)}
                 </div>
               </div>
             );
@@ -2593,15 +2752,7 @@ function MinimalPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
         <Editable as="div" value={r.name || "Your Name"} onChange={update && (v => on({ name: v }))} className="font-light text-3xl tracking-tight text-neutral-900" />
         <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-neutral-500 text-[11px] mt-1" />
         <div className="mt-2 text-[10px] text-neutral-500">
-          <Editable value={[r.email, r.phone, r.location, ...(r.links?.map(l => l.url) ?? [])].filter(Boolean).join("   ·   ")}
-            onChange={update && (v => {
-              const parts = v.split("·").map(s => s.trim()).filter(Boolean);
-              const [email, phone, location, ...linkUrls] = parts;
-              on({
-                email: email || "", phone: phone || "", location: location || "",
-                links: linkUrls.map((url, i) => ({ label: r.links?.[i]?.label || "Link", url }))
-              });
-            })} />
+          {contactLine(r, update, "   ·   ")}
         </div>
       </div>
 
@@ -2852,17 +3003,24 @@ function TimelinePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="grid grid-cols-[90px_1fr] gap-3 mb-2">
                     <div className="text-[10px] text-teal-700 font-semibold border-r-2 border-teal-200 pr-2">
-                      <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} />
+                      {dateRange(e, update && upd, "–")}
                     </div>
                     <div>
                       <div className="font-semibold text-[11px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                       <div className="text-neutral-600 text-[10px]"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></div>
+                      {educationDetails(e, update && upd)}
                     </div>
                   </div>
                 );
               })}
             </div>
           );
+        }
+        break;
+      case "projects":
+        if (r.projects?.length > 0) {
+          defaultTitle = "Projects";
+          content = projectItems(r, update);
         }
         break;
       case "skills":
@@ -2972,8 +3130,8 @@ function ElegantPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="mb-3">
                     <div className="flex justify-between gap-2">
-                      <span className="font-semibold text-[12px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> — <span className="italic font-normal"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span></span>
-                      <span className="text-[10px] italic text-stone-500 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="font-semibold text-[12px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> — <span className="italic font-normal"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location && <>, <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></>}</span></span>
+                      <span className="text-[10px] italic text-stone-500 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                     </div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10.5px] space-y-0.5" />
                   </div>
@@ -2993,8 +3151,8 @@ function ElegantPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="mb-3">
                     <div className="flex justify-between gap-2">
-                      <span className="font-semibold text-[12px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> — <span className="italic font-normal"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span></span>
-                      <span className="text-[10px] italic text-stone-500 whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="font-semibold text-[12px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> — <span className="italic font-normal"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location && <>, <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></>}</span></span>
+                      <span className="text-[10px] italic text-stone-500 whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                     </div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10.5px] space-y-0.5" />
                   </div>
@@ -3014,12 +3172,19 @@ function ElegantPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="text-center mb-1">
                     <div className="font-semibold"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
-                    <div className="italic text-[10px] text-stone-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="italic text-[10px] text-stone-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · {dateRange(e, update && upd, "–")}</div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
             </div>
           );
+        }
+        break;
+      case "projects":
+        if (r.projects?.length > 0) {
+          defaultTitle = "Projects";
+          content = projectItems(r, update);
         }
         break;
       case "skills":
@@ -3084,6 +3249,7 @@ function ElegantPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
           <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />
           <Editable value={r.email} onChange={update && (v => on({ email: v }))} />
           <Editable value={r.location} onChange={update && (v => on({ location: v }))} />
+          {headerLinks(r, update)}
         </div>
       </div>
       <div className="my-4 flex justify-center gap-2 text-stone-400">
@@ -3131,9 +3297,9 @@ function SidebarDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                   <div key={i} className="mb-2">
                     <div className="flex justify-between gap-2">
                       <span className="font-semibold text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span>
-                      <span className="text-[9px] text-neutral-500 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="text-[9px] text-neutral-500 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                     </div>
-                    <div className="text-[10px] text-teal-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></div>
+                    <div className="text-[10px] text-teal-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location && <> · <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></>}</div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -3155,9 +3321,9 @@ function SidebarDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                   <div key={i} className="mb-2">
                     <div className="flex justify-between gap-2">
                       <span className="font-semibold text-[11px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span>
-                      <span className="text-[9px] text-neutral-500 whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="text-[9px] text-neutral-500 whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                     </div>
-                    <div className="text-[10px] text-teal-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></div>
+                    <div className="text-[10px] text-teal-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location && <> · <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></>}</div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -3189,7 +3355,7 @@ function SidebarDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                 return (
                   <div key={i} className="mb-1.5">
                     <div className="font-semibold text-[10.5px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
-                    <div className="text-[10px] text-neutral-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-[10px] text-neutral-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · {dateRange(e, update && upd, "–")}</div>
                     {scoreLine && (
                       <div className="text-[9.5px] font-medium text-teal-800">
                         <Editable value={scoreLine} onChange={update && (v => upd({ details: v }))} />
@@ -3379,8 +3545,8 @@ function PhotoHeaderPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                   <div key={i} className="mb-2.5 last:mb-0">
                     <div className="font-semibold text-[11px] leading-tight mb-0.5"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></div>
                     <div className="flex justify-between items-baseline text-[10px] text-slate-600 gap-2 mb-1">
-                      <span className="min-w-0"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span>
-                      <span className="shrink-0 text-right whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="min-w-0"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location && <> · <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></>}</span>
+                      <span className="shrink-0 text-right whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                     </div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10px] space-y-1" />
                   </div>
@@ -3403,8 +3569,8 @@ function PhotoHeaderPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                   <div key={i} className="mb-2.5 last:mb-0">
                     <div className="font-semibold text-[11px] leading-tight mb-0.5"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></div>
                     <div className="flex justify-between items-baseline text-[10px] text-slate-600 gap-2 mb-1">
-                      <span className="min-w-0"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span>
-                      <span className="shrink-0 text-right whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="min-w-0"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location && <> · <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></>}</span>
+                      <span className="shrink-0 text-right whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                     </div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10px] space-y-1" />
                   </div>
@@ -3426,7 +3592,8 @@ function PhotoHeaderPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                 return (
                   <div key={i} className="mb-2 last:mb-0">
                     <div className="font-semibold text-[10.5px] leading-tight mb-0.5"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
-                    <div className="text-[10px] text-slate-600 leading-snug"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-[10px] text-slate-600 leading-snug"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · {dateRange(e, update && upd, "–")}</div>
+                      {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -3600,7 +3767,7 @@ function CenteredSerifPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
                 return (
                   <div key={i} className="mb-2">
                     <div className="flex justify-between"><span className="font-semibold text-neutral-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span><span className="text-[10px] text-neutral-600"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span></div>
-                    <div className="flex justify-between italic"><span><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px]"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span></div>
+                    <div className="flex justify-between italic"><span><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px]">{dateRange(e, update && upd, " – ")}</span></div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-5 mt-0.5 text-[10.5px] space-y-0.5" />
                   </div>
                 );
@@ -3619,7 +3786,7 @@ function CenteredSerifPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
                 return (
                   <div key={i} className="mb-2">
                     <div className="flex justify-between"><span className="font-semibold text-neutral-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span><span className="text-[10px] text-neutral-600"><Editable value={l.location || ""} onChange={update && (v => upd({ location: v }))} /></span></div>
-                    <div className="flex justify-between italic"><span><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px]"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span></div>
+                    <div className="flex justify-between italic"><span><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px]">{dateRange(l, update && upd, " – ")}</span></div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-5 mt-0.5 text-[10.5px] space-y-0.5" />
                   </div>
                 );
@@ -3642,9 +3809,12 @@ function CenteredSerifPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
                 return (
-                  <div key={i} className="flex justify-between mb-1">
-                    <span><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> — <span className="italic"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></span></span>
-                    <span className="text-[10px]"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                  <div key={i} className="mb-1">
+                    <div className="flex justify-between gap-2">
+                      <span><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> — <span className="italic"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></span></span>
+                      <span className="text-[10px]">{dateRange(e, update && upd, " – ")}</span>
+                    </div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -3673,7 +3843,7 @@ function CenteredSerifPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
                   <div key={i} className="mb-2">
                     <div className="flex justify-between font-bold text-neutral-800">
                       <span><Editable value={p.name} onChange={update && (v => upd({ name: v }))} /></span>
-                      {p.tech && <span className="font-normal italic text-neutral-600">({p.tech})</span>}
+                      {p.tech && <span className="font-normal italic text-neutral-600"><Editable value={p.tech} onChange={update && (v => upd({ tech: v }))} /></span>}
                     </div>
                     {p.bullets && p.bullets.length > 0 && (
                       <BulletsEditor bullets={p.bullets} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-5 mt-0.5 text-[10.5px] space-y-0.5" />
@@ -3724,7 +3894,7 @@ function CenteredSerifPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
         <div className="text-[10px] text-neutral-600 mt-1 flex flex-wrap gap-x-3 justify-center">
           <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />
           <Editable value={r.email} onChange={update && (v => on({ email: v }))} />
-          {r.links?.filter(l => l && (l.label || l.url)).map((l, i) => (<Editable key={i} value={l.label || l.url} onChange={update && (v => on({ links: r.links.map((x, j) => j === i ? { ...x, label: v } : x) }))} />))}
+          {r.links?.filter(l => l && (l.label || l.url)).map((l, i) => (<Editable key={i} value={l.url || l.label} onChange={update && (v => on({ links: r.links.map((x, j) => j === i ? (l.url ? { ...x, url: v } : { ...x, label: v }) : x) }))} />))}
           <Editable value={r.location} onChange={update && (v => on({ location: v }))} />
         </div>
       </div>
@@ -3766,7 +3936,7 @@ function BannerPhotoPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                 return (
                   <div key={i} className="mb-2">
                     <div className="font-semibold text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></div>
-                    <div className="flex justify-between text-[10px] text-slate-600"><span><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> · <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span><span><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span></div>
+                    <div className="flex justify-between text-[10px] text-slate-600"><span><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <>{" · "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span><span>{dateRange(e, update && upd, " – ")}</span></div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -3787,7 +3957,7 @@ function BannerPhotoPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                 return (
                   <div key={i} className="mb-2">
                     <div className="font-semibold text-[11px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></div>
-                    <div className="flex justify-between text-[10px] text-slate-600"><span><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /> · <Editable value={l.location || ""} onChange={update && (v => upd({ location: v }))} /></span><span><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span></div>
+                    <div className="flex justify-between text-[10px] text-slate-600"><span><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>{" · "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span><span>{dateRange(l, update && upd, " – ")}</span></div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -3808,10 +3978,23 @@ function BannerPhotoPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                 return (
                   <div key={i} className="mb-1">
                     <div className="font-semibold text-[10.5px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
-                    <div className="text-[10px] text-slate-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-[10px] text-slate-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · {dateRange(e, update && upd, "–")}</div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
+            </section>
+          );
+        }
+        return null;
+      case "projects":
+        if (r.projects?.length > 0) {
+          return (
+            <section key="projects" className="mb-3">
+              <h3 className="text-[10px] font-bold uppercase tracking-widest text-[#0f2340] border-b border-slate-300 pb-0.5 mb-1.5">
+                <Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} />
+              </h3>
+              {projectItems(r, update)}
             </section>
           );
         }
@@ -3841,7 +4024,7 @@ function BannerPhotoPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
           return (
             <section key="skills" className="mb-3 bg-emerald-50 rounded-lg p-3 border border-emerald-100">
               <h3 className="text-[10px] font-bold uppercase tracking-widest text-emerald-800 mb-1.5">
-                <Editable value={getSectionTitle(r, "skills", "Key Achievements")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} />
+                <Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} />
               </h3>
               {renderSkillsSection({ skills: r.skills, settings: r.settings, update, on, dotColor: "text-emerald-700" })}
             </section>
@@ -4010,8 +4193,8 @@ function TealLeftPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 const upd = makeExpUpdater(update, r, i);
                 return (
                   <div key={i} className="mb-2">
-                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span></div>
-                    <div className="text-[10px] text-teal-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></div>
+                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600">{dateRange(e, update && upd, " – ")}</span></div>
+                    <div className="text-[10px] text-teal-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location && <> · <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></>}</div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -4031,8 +4214,8 @@ function TealLeftPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 const upd = makeLeadershipUpdater(update, r, i);
                 return (
                   <div key={i} className="mb-2">
-                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span></div>
-                    <div className="text-[10px] text-teal-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></div>
+                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600">{dateRange(l, update && upd, " – ")}</span></div>
+                    <div className="text-[10px] text-teal-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location && <> · <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></>}</div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -4064,7 +4247,7 @@ function TealLeftPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="mb-1.5">
                     <div className="font-semibold text-[10.5px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
-                    <div className="text-[10px] text-neutral-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · <Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-[10px] text-neutral-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> · {dateRange(e, update && upd, "–")}</div>
                     {scoreLine && (
                       <div className="text-[9.5px] font-medium text-teal-800">
                         <Editable value={scoreLine} onChange={update && (v => upd({ details: v }))} />
@@ -4073,6 +4256,18 @@ function TealLeftPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   </div>
                 );
               })}
+            </section>
+          );
+        }
+        return null;
+      case "projects":
+        if (r.projects?.length > 0) {
+          return (
+            <section key="projects" className="mt-3">
+              <h3 className="uppercase text-[10px] font-bold tracking-widest text-teal-800 border-b-2 border-teal-800 pb-1 mb-2">
+                <Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} />
+              </h3>
+              {projectItems(r, update)}
             </section>
           );
         }
@@ -4117,12 +4312,12 @@ function TealLeftPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
             <Editable as="div" value={r.phone} onChange={update && (v => on({ phone: v }))} />
             <Editable as="div" value={r.email} onChange={update && (v => on({ email: v }))} />
             <Editable as="div" value={r.location} onChange={update && (v => on({ location: v }))} />
-            {r.links?.filter(l => l && (l.label || l.url)).map((l, i) => (<Editable key={i} as="div" value={l.label && l.url ? l.label + ": " + l.url : (l.url || l.label)} onChange={update && (v => { const [label, ...rest] = v.split(":"); on({ links: r.links.map((x, j) => j === i ? { label: (label || "").trim(), url: rest.join(":").trim() } : x) }); })} />))}
+            {r.links?.filter(l => l && (l.label || l.url)).map((l, i) => (<Editable key={i} as="div" value={l.label && l.url ? l.label + ": " + l.url : (l.url || l.label)} onChange={update && (v => on({ links: r.links.map((x, j) => j === i ? parseLabelledLink(v, x) : x) }))} />))}
           </div>
           {sectionOrder.filter(k => leftKeys.includes(k)).map(k => renderSideSection(k))}
         </div>
         <div className="p-5 flex flex-col flex-1 min-h-full">
-          {sectionOrder.filter(k => rightKeys.includes(k)).map(k => renderMainSection(k))}
+          {sectionOrder.filter(k => rightKeys.includes(k) || k.startsWith("custom_")).map(k => renderMainSection(k))}
         </div>
       </div>
     </div>
@@ -4133,7 +4328,6 @@ function TealLeftPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
 function PhotoGridPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
   const on = (patch: Partial<ResumeData>) => update?.(patch);
   const sectionOrder = getNormalizedSectionOrder(r.settings?.sectionOrder, r);
-  const achievements = r.skills?.slice(0, 3) ?? [];
 
   const renderSection = (key: string) => {
     switch (key) {
@@ -4154,7 +4348,7 @@ function PhotoGridPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
           return (
             <section key="skills" className="mt-3">
               <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-800 mb-2 text-center">
-                <Editable value={getSectionTitle(r, "skills", "Key Achievements")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} />
+                <Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} />
               </h3>
               {renderSkillsSection({ skills: r.skills, settings: r.settings, update, on, dotColor: "text-neutral-800" })}
             </section>
@@ -4172,8 +4366,8 @@ function PhotoGridPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 const upd = makeExpUpdater(update, r, i);
                 return (
                   <div key={i} className="mb-2">
-                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span></div>
-                    <div className="text-[10px] text-sky-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> · <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
+                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600">{dateRange(e, update && upd, " – ")}</span></div>
+                    <div className="text-[10px] text-sky-700"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <>{" · "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -4193,8 +4387,8 @@ function PhotoGridPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 const upd = makeLeadershipUpdater(update, r, i);
                 return (
                   <div key={i} className="mb-2">
-                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span></div>
-                    <div className="text-[10px] text-sky-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /> · <Editable value={l.location || ""} onChange={update && (v => upd({ location: v }))} /></div>
+                    <div className="flex justify-between"><span className="font-semibold text-[11px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span className="text-[10px] text-neutral-600">{dateRange(l, update && upd, " – ")}</span></div>
+                    <div className="text-[10px] text-sky-700"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>{" · "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                   </div>
                 );
@@ -4213,12 +4407,39 @@ function PhotoGridPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
                 return (
-                  <div key={i} className="flex justify-between mb-1">
-                    <span><span className="font-semibold"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></span> · <Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span>
-                    <span className="text-[10px] text-neutral-600"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                  <div key={i} className="mb-1">
+                    <div className="flex justify-between gap-2">
+                      <span><span className="font-semibold"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></span> · <Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span>
+                      <span className="text-[10px] text-neutral-600">{dateRange(e, update && upd, "–")}</span>
+                    </div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
+            </section>
+          );
+        }
+        return null;
+      case "projects":
+        if (r.projects?.length > 0) {
+          return (
+            <section key="projects" className="mt-3">
+              <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-800 mb-1">
+                <Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} />
+              </h3>
+              {projectItems(r, update)}
+            </section>
+          );
+        }
+        return null;
+      case "certifications":
+        if (r.certifications?.length > 0) {
+          return (
+            <section key="certifications" className="mt-3">
+              <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-800 mb-1">
+                <Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} />
+              </h3>
+              {certificationItems(r, update)}
             </section>
           );
         }
@@ -4251,6 +4472,7 @@ function PhotoGridPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
           <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />
           <Editable value={r.email} onChange={update && (v => on({ email: v }))} />
           <Editable value={r.location} onChange={update && (v => on({ location: v }))} />
+          {headerLinks(r, update)}
         </div>
       </div>
       {sectionOrder.map(k => renderSection(k))}
@@ -4298,7 +4520,7 @@ function LogoBoxedPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                     {logoTile(e.company)}
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between gap-2"><span className="font-semibold text-sky-800"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span><span className="text-[10px] text-neutral-600 whitespace-nowrap"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span></div>
-                      <div className="flex justify-between text-[10px]"><span className="italic"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span></div>
+                      <div className="flex justify-between text-[10px]"><span className="italic"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span><span>{dateRange(e, update && upd, " – ")}</span></div>
                       <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                     </div>
                   </div>
@@ -4322,7 +4544,7 @@ function LogoBoxedPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                     {logoTile(l.organization)}
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between gap-2"><span className="font-semibold text-sky-800"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span><span className="text-[10px] text-neutral-600 whitespace-nowrap"><Editable value={l.location || ""} onChange={update && (v => upd({ location: v }))} /></span></div>
-                      <div className="flex justify-between text-[10px]"><span className="italic"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span></div>
+                      <div className="flex justify-between text-[10px]"><span className="italic"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span><span>{dateRange(l, update && upd, " – ")}</span></div>
                       <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-0.5 text-[10px] space-y-0.5" />
                     </div>
                   </div>
@@ -4345,8 +4567,9 @@ function LogoBoxedPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   <div key={i} className="mb-2 flex gap-3">
                     {logoTile(e.school)}
                     <div className="flex-1">
-                      <div className="flex justify-between"><span className="font-semibold text-sky-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span><span className="text-[10px] text-neutral-600"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span></div>
+                      <div className="flex justify-between"><span className="font-semibold text-sky-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span><span className="text-[10px] text-neutral-600">{dateRange(e, update && upd, "–")}</span></div>
                       <div className="italic text-[10.5px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
+                      {educationDetails(e, update && upd)}
                     </div>
                   </div>
                 );
@@ -4379,6 +4602,18 @@ function LogoBoxedPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
           );
         }
         return null;
+      case "projects":
+        if (r.projects?.length > 0) {
+          return (
+            <div key="projects">
+              <div className="text-center text-[12px] font-semibold tracking-wide text-neutral-800 border-b border-neutral-300 pb-1 mb-2 mt-3">
+                <Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} />
+              </div>
+              {projectItems(r, update)}
+            </div>
+          );
+        }
+        return null;
       default: {
         const custom = getCustomSectionFromKey(r, key);
         if (custom && (custom.sec.title || custom.sec.content || custom.sec.bullets?.length)) {
@@ -4406,6 +4641,7 @@ function LogoBoxedPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
           <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />
           <Editable value={r.email} onChange={update && (v => on({ email: v }))} />
           <Editable value={r.location} onChange={update && (v => on({ location: v }))} />
+          {headerLinks(r, update)}
         </div>
       </div>
       {sectionOrder.map(k => renderSection(k))}
@@ -4446,7 +4682,7 @@ function NordicPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                     <div key={i} className="mb-2">
                       <div className="flex justify-between font-bold text-[11px] text-slate-900 gap-2">
                         <span><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> <span className="font-normal text-slate-500">· <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span></span>
-                        <span className="text-[9.5px] font-medium text-slate-500 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                        <span className="text-[9.5px] font-medium text-slate-500 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                       </div>
                       {e.location && <div className="text-[9px] text-slate-400"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>}
                       <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10px] space-y-0.5 text-slate-700" />
@@ -4472,7 +4708,7 @@ function NordicPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                     <div key={i} className="mb-2">
                       <div className="flex justify-between font-bold text-[11px] text-slate-900 gap-2">
                         <span><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> <span className="font-normal text-slate-500">· <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span></span>
-                        <span className="text-[9.5px] font-medium text-slate-500 whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                        <span className="text-[9.5px] font-medium text-slate-500 whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                       </div>
                       {l.location && <div className="text-[9px] text-slate-400"><Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></div>}
                       <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10px] space-y-0.5 text-slate-700" />
@@ -4501,7 +4737,7 @@ function NordicPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                         <span className="text-slate-600">, <Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span>
                         {e.details && <div className="text-[9.5px] text-slate-500"><Editable value={e.details} onChange={update && (v => upd({ details: v }))} /></div>}
                       </div>
-                      <span className="text-[9.5px] text-slate-500 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="text-[9.5px] text-slate-500 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                     </div>
                   );
                 })}
@@ -4631,8 +4867,8 @@ function IvyLeaguePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                 return (
                   <div key={i} className="mb-2">
                     <div className="flex justify-between font-bold text-[11.5px]">
-                      <span><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />, <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>
-                      <span className="font-normal text-[10px] italic"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />{e.location ? <>{", "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>
+                      <span className="font-normal text-[10px] italic">{dateRange(e, update && upd, " – ")}</span>
                     </div>
                     <div className="italic text-[10.5px]"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                     {e.details && <div className="text-[10px] text-neutral-700 mt-0.5"><Editable value={e.details} onChange={update && (v => upd({ details: v }))} /></div>}
@@ -4654,7 +4890,7 @@ function IvyLeaguePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   <div key={i} className="mb-3">
                     <div className="flex justify-between font-bold text-[11.5px]">
                       <span><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? `, ` : ""}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>
-                      <span className="font-normal text-[10px] italic"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="font-normal text-[10px] italic">{dateRange(e, update && upd, " – ")}</span>
                     </div>
                     <div className="italic text-[10.5px] font-semibold text-neutral-800"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-5 mt-1 text-[10.5px] space-y-0.5 leading-relaxed" />
@@ -4676,7 +4912,7 @@ function IvyLeaguePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   <div key={i} className="mb-2">
                     <div className="flex justify-between font-bold text-[11.5px]">
                       <span><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? `, ` : ""}<Editable value={l.location || ""} onChange={update && (v => upd({ location: v }))} /></span>
-                      <span className="font-normal text-[10px] italic"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="font-normal text-[10px] italic">{dateRange(l, update && upd, " – ")}</span>
                     </div>
                     <div className="italic text-[10.5px]"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-5 mt-0.5 text-[10.5px] space-y-0.5 leading-relaxed" />
@@ -4706,7 +4942,7 @@ function IvyLeaguePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
         }
         break;
       case "skills":
-        if (r.skills?.length > 0) {
+        if (r.skills?.length > 0 || r.certifications?.length > 0) {
           defaultTitle = "Skills & Certifications";
           content = (
             <div className="space-y-1 text-[10.5px] leading-relaxed">
@@ -4817,7 +5053,7 @@ function TechDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   <div key={i} className="mb-3">
                     <div className="flex justify-between font-bold text-[11px] text-slate-900">
                       <span><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span>
-                      <span className="text-[9.5px] font-mono text-slate-500 whitespace-nowrap"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="text-[9.5px] font-mono text-slate-500 whitespace-nowrap">{dateRange(e, update && upd, " – ")}</span>
                     </div>
                     <div className="text-[10px] text-cyan-700 font-medium"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? ` · ` : ""}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10px] space-y-0.5 text-slate-700" />
@@ -4842,7 +5078,7 @@ function TechDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   <div key={i} className="mb-3">
                     <div className="flex justify-between font-bold text-[11px] text-slate-900">
                       <span><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span>
-                      <span className="text-[9.5px] font-mono text-slate-500 whitespace-nowrap"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> – <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                      <span className="text-[9.5px] font-mono text-slate-500 whitespace-nowrap">{dateRange(l, update && upd, " – ")}</span>
                     </div>
                     <div className="text-[10px] text-cyan-700 font-medium"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 mt-1 text-[10px] space-y-0.5 text-slate-700" />
@@ -4921,7 +5157,8 @@ function TechDarkPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
                   <div key={i} className="mb-1 text-[10px]">
                     <div className="font-bold text-slate-900"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                     <div className="text-slate-600"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></div>
-                    <div className="font-mono text-[9px] text-slate-400"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} />–<Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="font-mono text-[9px] text-slate-400">{dateRange(e, update && upd, "–")}</div>
+                      {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -5055,28 +5292,43 @@ function renderBulletSkills2Col(skills: ResumeData["skills"] = [], update?: Upda
   });
 }
 
-function renderLanguagesSection(r: ResumeData, barColor = "bg-slate-700") {
-  const langSkill = (r.skills || []).find(s => s.category?.toLowerCase().includes("lang"));
-  const langItems = langSkill?.items?.filter(Boolean) || [];
-  if (langItems.length === 0) return null;
+/** The name in two colours. While it is being edited it is a single field. */
+function TwoToneName({ value, onChange, className, firstColor, restColor }: {
+  value: string; onChange?: (v: string) => void; className?: string; firstColor: string; restColor: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [first, ...rest] = (richToPlain(value || "") || "Your Name").split(" ");
 
-  return (
-    <div className="space-y-2 text-[10px] text-black">
-      <div className="grid grid-cols-2 gap-3">
-        {langItems.map((lang, idx) => (
-          <div key={idx}>
-            <div className="flex justify-between text-[9.5px]">
-              <span className="font-semibold text-black">{lang}</span>
-            </div>
-            <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-0.5">
-              <div className={`h-full ${barColor} rounded-full`} style={{ width: "85%" }} />
-            </div>
-          </div>
-        ))}
+  React.useLayoutEffect(() => {
+    const el = editing ? hostRef.current?.querySelector<HTMLElement>("[contenteditable=true]") : null;
+    if (!el) return;
+    el.focus();
+    window.getSelection()?.selectAllChildren(el);
+    window.getSelection()?.collapseToEnd();
+  }, [editing]);
+
+  if (editing && onChange) {
+    return (
+      <div ref={hostRef} onBlur={() => setEditing(false)}>
+        <Editable as="h1" value={value || ""} onChange={onChange} className={className} style={{ color: restColor }} />
       </div>
-    </div>
+    );
+  }
+  return (
+    <h1
+      className={className}
+      style={{ cursor: onChange ? "text" : undefined }}
+      tabIndex={onChange ? 0 : undefined}
+      onFocus={onChange && (() => setEditing(true))}
+      onClick={onChange && ((e) => { e.stopPropagation(); setEditing(true); })}
+    >
+      <span style={{ color: firstColor }}>{first}</span>{" "}
+      <span style={{ color: restColor }}>{rest.join(" ")}</span>
+    </h1>
   );
 }
+
 
 /* 1. Classic Monogram Blue Frame */
 function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
@@ -5094,12 +5346,14 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
             </div>
           )}
           <Editable as="h1" value={r.name || ""} onChange={update && (v => on({ name: v }))} className="text-2xl font-black tracking-wider uppercase text-slate-900 text-center" />
+          {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-slate-600 text-center" />}
           <div className="text-[9.5px] text-slate-600 text-center flex justify-center items-center gap-2 flex-wrap">
             {r.email && <Editable value={r.email} onChange={update && (v => on({ email: v }))} />}
             {r.email && r.phone && <span>|</span>}
             {r.phone && <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />}
             {(r.email || r.phone) && r.location && <span>|</span>}
             {r.location && <Editable value={r.location} onChange={update && (v => on({ location: v }))} />}
+            {headerLinks(r, update, { separator: "|" })}
           </div>
         </div>
 
@@ -5107,7 +5361,7 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
         {r.summary?.trim() && (
           <section data-rs-sec="summary" className="space-y-1.5">
             <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <span data-rs-head="1">{getSectionTitle(r, "summary", "Summary")}</span>
+              <span data-rs-head="1"><Editable value={getSectionTitle(r, "summary", "Summary")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></span>
               <span className="flex-1 border-b border-slate-300" />
             </div>
             <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
@@ -5118,7 +5372,7 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
         {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
           <section data-rs-sec="skills" className="space-y-1.5">
             <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <span data-rs-head="1">{getSectionTitle(r, "skills", "Skills")}</span>
+              <span data-rs-head="1"><Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></span>
               <span className="flex-1 border-b border-slate-300" />
             </div>
             {renderBulletSkills2Col(r.skills, update, "text-black", r)}
@@ -5129,7 +5383,7 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
         {r.experience?.length > 0 && (
           <section data-rs-sec="experience" className="space-y-2">
             <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <span data-rs-head="1">{getSectionTitle(r, "experience", "Experience")}</span>
+              <span data-rs-head="1"><Editable value={getSectionTitle(r, "experience", "Experience")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></span>
               <span className="flex-1 border-b border-slate-300" />
             </div>
             <div className="space-y-3">
@@ -5140,13 +5394,13 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
                     <div>
                       <div className="text-[9.5px] text-slate-700 font-medium">
                         <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />
-                        {e.location && <span> | <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>}
+                        {e.location && <span>{e.location ? <>{" | "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>}
                       </div>
                       <div className="font-bold text-[10.5px] text-black">
                         <Editable value={e.role} onChange={update && (v => upd({ role: v }))} />
                       </div>
                       <div className="text-[9px] italic text-slate-600">
-                        <Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> - <Editable value={e.end} onChange={update && (v => upd({ end: v }))} />
+                        {dateRange(e, update && upd, " - ")}
                       </div>
                     </div>
                     <div>
@@ -5163,7 +5417,7 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
         {r.leadership && r.leadership.length > 0 && (
           <section data-rs-sec="leadership" className="space-y-2">
             <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <span data-rs-head="1">{getSectionTitle(r, "leadership", "Leadership Experience")}</span>
+              <span data-rs-head="1"><Editable value={getSectionTitle(r, "leadership", "Leadership Experience")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></span>
               <span className="flex-1 border-b border-slate-300" />
             </div>
             <div className="space-y-3">
@@ -5174,13 +5428,13 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
                     <div>
                       <div className="text-[9.5px] text-slate-700 font-medium">
                         <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />
-                        {l.location && <span> | <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></span>}
+                        {l.location && <span>{l.location ? <>{" | "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>}
                       </div>
                       <div className="font-bold text-[10.5px] text-black">
                         <Editable value={l.role} onChange={update && (v => upd({ role: v }))} />
                       </div>
                       <div className="text-[9px] italic text-slate-600">
-                        <Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> - <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} />
+                        {dateRange(l, update && upd, " - ")}
                       </div>
                     </div>
                     <div>
@@ -5197,7 +5451,7 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
         {r.education?.length > 0 && (
           <section data-rs-sec="education" className="space-y-1.5">
             <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <span data-rs-head="1">{getSectionTitle(r, "education", "Education and Training")}</span>
+              <span data-rs-head="1"><Editable value={getSectionTitle(r, "education", "Education and Training")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></span>
               <span className="flex-1 border-b border-slate-300" />
             </div>
             <div className="space-y-2">
@@ -5207,14 +5461,15 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
                   <div key={i} className="text-[10px]">
                     <div className="text-slate-700 font-medium">
                       <Editable value={e.school} onChange={update && (v => upd({ school: v }))} />
-                      {e.location && <span> | <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>}
+                      {e.location && <span>{e.location ? <>{" | "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>}
                     </div>
                     <div className="font-bold text-black">
                       <Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />
                     </div>
                     <div className="text-[9px] italic text-slate-600">
-                      <Editable value={e.start || e.end} onChange={update && (v => upd({ start: v }))} />
+                      {dateRange(e, update && upd, " – ")}
                     </div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -5226,7 +5481,7 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
         {r.projects?.length > 0 && (
           <section data-rs-sec="projects" className="space-y-1.5">
             <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <span data-rs-head="1">{getSectionTitle(r, "projects", "Projects")}</span>
+              <span data-rs-head="1"><Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></span>
               <span className="flex-1 border-b border-slate-300" />
             </div>
             <div className="space-y-2">
@@ -5234,7 +5489,7 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
                 const upd = makeProjUpdater(update, r, i);
                 return (
                   <div key={i} className="text-[10px]">
-                    <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} /> <span className="font-normal text-slate-600">({p.tech})</span></div>
+                    <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} />{p.tech ? <span className="font-normal text-slate-600"> · <Editable value={p.tech} onChange={update && (v => upd({ tech: v }))} /></span> : null}</div>
                     <BulletsEditor bullets={p.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                   </div>
                 );
@@ -5247,29 +5502,15 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
         {r.certifications?.filter(Boolean).length > 0 && (
           <section data-rs-sec="certifications" className="space-y-1.5">
             <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <span data-rs-head="1">{getSectionTitle(r, "certifications", "Certifications")}</span>
+              <span data-rs-head="1"><Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></span>
               <span className="flex-1 border-b border-slate-300" />
             </div>
             <div className="text-[10px] space-y-0.5">
-              {r.certifications.map((c, i) => <div key={i}>• {c}</div>)}
+              {certificationItems(r, update)}
             </div>
           </section>
         )}
 
-        {/* Languages (Only if provided) */}
-        {(() => {
-          const langContent = renderLanguagesSection(r, "bg-[#2563eb]");
-          if (!langContent) return null;
-          return (
-            <section data-rs-sec="languages" className="space-y-1.5">
-              <div className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                <span data-rs-head="1">{getSectionTitle(r, "languages", "Languages")}</span>
-                <span className="flex-1 border-b border-slate-300" />
-              </div>
-              {langContent}
-            </section>
-          );
-        })()}
 
         {/* Custom Sections */}
         {renderStaticCustomSections(r, update, {
@@ -5284,31 +5525,27 @@ function MonogramBlueFramePreview({ r, update }: { r: ResumeData; update?: Updat
 /* 2. Emerald Left Timeline */
 function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
   const on = (patch: Partial<ResumeData>) => update?.(patch);
-  const nameParts = (r.name || "").split(" ");
-  const firstName = nameParts[0] || "";
-  const restName = nameParts.slice(1).join(" ");
 
   return (
     <div className="bg-white text-black p-8 font-sans text-[10.5px] leading-snug w-full min-h-[var(--page-h,auto)] space-y-4" style={{ minHeight: "var(--page-h, auto)", fontSize: r.settings?.fontSize ? `${r.settings.fontSize}px` : undefined, fontFamily: r.settings?.fontFamily || undefined }}>
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-3xl font-black tracking-wide">
-          <span className="text-[#06b6d4]">{firstName}</span>{" "}
-          <span className="text-[#059669]">{restName}</span>
-        </h1>
+        <TwoToneName value={r.name} onChange={update && (v => on({ name: v }))} className="text-3xl font-black tracking-wide" firstColor="#06b6d4" restColor="#059669" />
+        {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-slate-600" />}
         <div className="text-[9.5px] text-slate-700 flex items-center gap-2 flex-wrap">
           {r.location && <Editable value={r.location} onChange={update && (v => on({ location: v }))} />}
           {r.location && r.phone && <span>|</span>}
           {r.phone && <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />}
           {(r.location || r.phone) && r.email && <span>|</span>}
           {r.email && <Editable value={r.email} onChange={update && (v => on({ email: v }))} />}
+            {headerLinks(r, update, { separator: "|" })}
         </div>
       </div>
 
       {/* Summary */}
       {r.summary?.trim() && (
         <section data-rs-sec="summary" className="space-y-1">
-          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]">{getSectionTitle(r, "summary", "SUMMARY")}</div>
+          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]"><Editable value={getSectionTitle(r, "summary", "SUMMARY")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></div>
           <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
         </section>
       )}
@@ -5316,7 +5553,7 @@ function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateF
       {/* Skills */}
       {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
         <section data-rs-sec="skills" className="space-y-1.5">
-          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]">{getSectionTitle(r, "skills", "SKILLS")}</div>
+          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]"><Editable value={getSectionTitle(r, "skills", "SKILLS")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></div>
           {renderBulletSkills2Col(r.skills, update, "text-[#059669]", r)}
         </section>
       )}
@@ -5324,14 +5561,14 @@ function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateF
       {/* Experience */}
       {r.experience?.length > 0 && (
         <section data-rs-sec="experience" className="space-y-2">
-          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]">{getSectionTitle(r, "experience", "EXPERIENCE")}</div>
+          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]"><Editable value={getSectionTitle(r, "experience", "EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></div>
           <div className="space-y-3">
             {r.experience.map((e, i) => {
               const upd = makeExpUpdater(update, r, i);
               return (
                 <div key={i} className="grid grid-cols-[115px_1fr] gap-3">
                   <div className="text-[9.5px] font-bold text-slate-900">
-                    <Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> - <Editable value={e.end} onChange={update && (v => upd({ end: v }))} />
+                    {dateRange(e, update && upd, " - ")}
                   </div>
                   <div className="space-y-0.5">
                     <div className="font-bold text-[10.5px] text-black">
@@ -5339,7 +5576,7 @@ function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateF
                     </div>
                     <div className="text-[9.5px] font-semibold text-slate-800">
                       <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />
-                      {e.location && <span className="font-normal text-slate-600"> - <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>}
+                      {e.location && <span className="font-normal text-slate-600">{e.location ? <>{" - "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>}
                     </div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black mt-1" />
                   </div>
@@ -5353,21 +5590,22 @@ function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateF
       {/* Education */}
       {r.education?.length > 0 && (
         <section data-rs-sec="education" className="space-y-1.5">
-          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]">{getSectionTitle(r, "education", "EDUCATION AND TRAINING")}</div>
+          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]"><Editable value={getSectionTitle(r, "education", "EDUCATION AND TRAINING")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></div>
           <div className="space-y-2">
             {r.education.map((e, i) => {
               const upd = makeEduUpdater(update, r, i);
               return (
                 <div key={i} className="grid grid-cols-[115px_1fr] gap-3 text-[10px]">
                   <div className="text-[9.5px] font-bold text-slate-900">
-                    <Editable value={e.end || e.start} onChange={update && (v => upd({ end: v }))} />
+                    {dateRange(e, update && upd, " – ")}
                   </div>
                   <div>
                     <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                     <div className="text-[9.5px] font-semibold text-slate-800">
                       <Editable value={e.school} onChange={update && (v => upd({ school: v }))} />
-                      {e.location && <span className="font-normal text-slate-600"> - <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>}
+                      {e.location && <span className="font-normal text-slate-600">{e.location ? <>{" - "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>}
                     </div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 </div>
               );
@@ -5379,13 +5617,13 @@ function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateF
       {/* Leadership */}
       {r.leadership && r.leadership.length > 0 && (
         <section data-rs-sec="leadership" className="space-y-1.5">
-          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]">{getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")}</div>
+          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]"><Editable value={getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></div>
           <div className="space-y-2">
             {r.leadership.map((l, i) => {
               const upd = makeLeadershipUpdater(update, r, i);
               return (
                 <div key={i} className="grid grid-cols-[115px_1fr] gap-3 text-[10px]">
-                  <div className="text-[9.5px] font-bold text-slate-900">{l.start} - {l.end}</div>
+                  <div className="text-[9.5px] font-bold text-slate-900">{dateRange(l, update && upd, " - ")}</div>
                   <div>
                     <div className="font-bold text-black"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></div>
                     <div className="text-[9.5px] font-semibold text-slate-800"><Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></div>
@@ -5401,13 +5639,13 @@ function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateF
       {/* Projects */}
       {r.projects?.length > 0 && (
         <section data-rs-sec="projects" className="space-y-1.5">
-          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]">{getSectionTitle(r, "projects", "PROJECTS")}</div>
+          <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]"><Editable value={getSectionTitle(r, "projects", "PROJECTS")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></div>
           <div className="space-y-2">
             {r.projects.map((p, i) => {
               const upd = makeProjUpdater(update, r, i);
               return (
                 <div key={i} className="text-[10px]">
-                  <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} /> <span className="font-normal text-slate-600">({p.tech})</span></div>
+                  <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} />{p.tech ? <span className="font-normal text-slate-600"> · <Editable value={p.tech} onChange={update && (v => upd({ tech: v }))} /></span> : null}</div>
                   <BulletsEditor bullets={p.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                 </div>
               );
@@ -5415,6 +5653,13 @@ function EmeraldTimelinePreview({ r, update }: { r: ResumeData; update?: UpdateF
           </div>
         </section>
       )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="certifications" className="space-y-1.5">
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#059669]"><Editable value={getSectionTitle(r, "certifications", "CERTIFICATIONS")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></div>
+            {certificationItems(r, update)}
+          </section>
+        )}
 
       {/* Custom Sections */}
       {renderStaticCustomSections(r, update, {
@@ -5451,6 +5696,7 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
           {r.email && <Editable as="div" value={r.email} onChange={update && (v => on({ email: v }))} />}
           {r.phone && <Editable as="div" value={r.phone} onChange={update && (v => on({ phone: v }))} />}
           {r.location && <Editable as="div" value={r.location} onChange={update && (v => on({ location: v }))} />}
+          {headerLinks(r, update, { as: "div" })}
         </div>
       </div>
 
@@ -5460,21 +5706,21 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
         <div className="space-y-4">
           {r.summary?.trim() && (
             <section data-rs-sec="summary" className="space-y-1.5">
-              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1">{getSectionTitle(r, "summary", "Summary")}</h3>
+              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "summary", "Summary")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></h3>
               <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
             </section>
           )}
 
           {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
             <section data-rs-sec="skills" className="space-y-1.5">
-              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1">{getSectionTitle(r, "skills", "Skills")}</h3>
+              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></h3>
               {renderSkillsSection({ skills: r.skills, settings: r.settings, update, on, dotColor: "text-[#2563eb]" })}
             </section>
           )}
 
           {r.education?.length > 0 && (
             <section data-rs-sec="education" className="space-y-1.5">
-              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1">{getSectionTitle(r, "education", "Education and Training")}</h3>
+              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "education", "Education and Training")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></h3>
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
                 return (
@@ -5482,7 +5728,8 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
                     <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                     <div className="text-slate-700"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></div>
                     <div className="text-slate-500 text-[9px]"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
-                    <div className="text-slate-600 font-semibold text-[9px]"><Editable value={e.end || e.start} onChange={update && (v => upd({ end: v }))} /></div>
+                    <div className="text-slate-600 font-semibold text-[9px]">{dateRange(e, update && upd, " – ")}</div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -5494,7 +5741,7 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
         <div className="space-y-4">
           {r.experience?.length > 0 && (
             <section data-rs-sec="experience" className="space-y-2">
-              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1">{getSectionTitle(r, "experience", "Experience")}</h3>
+              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "experience", "Experience")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></h3>
               <div className="space-y-3">
                 {r.experience.map((e, i) => {
                   const upd = makeExpUpdater(update, r, i);
@@ -5504,8 +5751,8 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
                         <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />
                       </div>
                       <div className="flex justify-between items-center text-[10px] text-slate-700 italic">
-                        <span><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> | <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>
-                        <span className="not-italic font-medium text-slate-800"><Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> to <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                        <span><Editable value={e.role} onChange={update && (v => upd({ role: v }))} />{e.location ? <>{" | "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>
+                        <span className="not-italic font-medium text-slate-800">{dateRange(e, update && upd, " to ")}</span>
                       </div>
                       <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                     </div>
@@ -5517,7 +5764,7 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
 
           {r.leadership && r.leadership.length > 0 && (
             <section data-rs-sec="leadership" className="space-y-2">
-              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1">{getSectionTitle(r, "leadership", "Leadership Experience")}</h3>
+              <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "leadership", "Leadership Experience")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></h3>
               <div className="space-y-3">
                 {r.leadership.map((l, i) => {
                   const upd = makeLeadershipUpdater(update, r, i);
@@ -5528,7 +5775,7 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
                       </div>
                       <div className="flex justify-between items-center text-[10px] text-slate-700 italic">
                         <span><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span>
-                        <span className="not-italic font-medium text-slate-800"><Editable value={l.start || ""} onChange={update && (v => upd({ start: v }))} /> to <Editable value={l.end || ""} onChange={update && (v => upd({ end: v }))} /></span>
+                        <span className="not-italic font-medium text-slate-800">{dateRange(l, update && upd, " to ")}</span>
                       </div>
                       <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                     </div>
@@ -5538,17 +5785,20 @@ function HexagonEditorialPreview({ r, update }: { r: ResumeData; update?: Update
             </section>
           )}
 
-          {/* Languages (Only if provided) */}
-          {(() => {
-            const langContent = renderLanguagesSection(r, "bg-[#2563eb]");
-            if (!langContent) return null;
-            return (
-              <section data-rs-sec="languages" className="space-y-1.5 pt-2 border-t border-slate-200">
-                <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] pb-1">{getSectionTitle(r, "languages", "Languages")}</h3>
-                {langContent}
-              </section>
-            );
-          })()}
+        {r.projects?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="projects" className="space-y-1.5">
+            <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></h3>
+            {projectItems(r, update)}
+          </section>
+        )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="certifications" className="space-y-1.5">
+            <h3 data-rs-head="1" className="font-serif font-bold text-sm text-[#1d4ed8] border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></h3>
+            {certificationItems(r, update)}
+          </section>
+        )}
+
 
           {/* Custom Sections */}
           {renderStaticCustomSections(r, update, {
@@ -5572,12 +5822,14 @@ function SlateNodeTimelinePreview({ r, update }: { r: ResumeData; update?: Updat
         {/* Name Header */}
         <div className="text-center">
           <Editable as="h1" value={r.name || ""} onChange={update && (v => on({ name: v }))} className="text-3xl font-extrabold tracking-wider uppercase text-slate-900" />
+          {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-slate-600" />}
           <div className="text-[10px] text-slate-600 text-center py-2 border-y border-slate-200 mt-2 flex justify-center items-center gap-3">
             {r.location && <Editable value={r.location} onChange={update && (v => on({ location: v }))} />}
             {r.location && r.phone && <span>•</span>}
             {r.phone && <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />}
             {(r.location || r.phone) && r.email && <span>•</span>}
             {r.email && <Editable value={r.email} onChange={update && (v => on({ email: v }))} />}
+            {headerLinks(r, update, { separator: "•" })}
           </div>
         </div>
 
@@ -5587,24 +5839,24 @@ function SlateNodeTimelinePreview({ r, update }: { r: ResumeData; update?: Updat
           <div className="space-y-4 pr-4">
             {r.summary?.trim() && (
               <section data-rs-sec="summary" className="space-y-1">
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900">{getSectionTitle(r, "summary", "SUMMARY")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900"><Editable value={getSectionTitle(r, "summary", "SUMMARY")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></h3>
                 <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
               </section>
             )}
 
             {r.experience?.length > 0 && (
               <section data-rs-sec="experience" className="space-y-2">
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900">{getSectionTitle(r, "experience", "EXPERIENCE")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900"><Editable value={getSectionTitle(r, "experience", "EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></h3>
                 <div className="space-y-3">
                   {r.experience.map((e, i) => {
                     const upd = makeExpUpdater(update, r, i);
                     return (
                       <div key={i} className="space-y-0.5">
                         <div className="font-bold text-[10.5px] text-black">
-                          <Editable value={e.role} onChange={update && (v => upd({ role: v }))} />, <span className="font-normal text-slate-700">{e.start} - {e.end}</span>
+                          <Editable value={e.role} onChange={update && (v => upd({ role: v }))} />, <span className="font-normal text-slate-700">{dateRange(e, update && upd, " - ")}</span>
                         </div>
                         <div className="font-semibold text-slate-900 text-[10px]">
-                          <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> - <Editable value={e.location} onChange={update && (v => upd({ location: v }))} />
+                          <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <>{" - "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}
                         </div>
                         <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                       </div>
@@ -5616,7 +5868,7 @@ function SlateNodeTimelinePreview({ r, update }: { r: ResumeData; update?: Updat
 
             {r.leadership && r.leadership.length > 0 && (
               <section data-rs-sec="leadership" className="space-y-2">
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900">{getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900"><Editable value={getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></h3>
                 <div className="space-y-3">
                   {r.leadership.map((l, i) => {
                     const upd = makeLeadershipUpdater(update, r, i);
@@ -5636,16 +5888,6 @@ function SlateNodeTimelinePreview({ r, update }: { r: ResumeData; update?: Updat
               </section>
             )}
 
-            {(() => {
-              const langContent = renderLanguagesSection(r, "bg-[#334155]");
-              if (!langContent) return null;
-              return (
-                <section data-rs-sec="languages" className="space-y-1 pt-2">
-                  <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900">{getSectionTitle(r, "languages", "LANGUAGES")}</h3>
-                  {langContent}
-                </section>
-              );
-            })()}
           </div>
 
           {/* Right Column with Spine Border */}
@@ -5653,7 +5895,7 @@ function SlateNodeTimelinePreview({ r, update }: { r: ResumeData; update?: Updat
             {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
               <section data-rs-sec="skills" className="space-y-1.5">
                 <div className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-slate-700" />
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900">{getSectionTitle(r, "skills", "SKILLS")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900"><Editable value={getSectionTitle(r, "skills", "SKILLS")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></h3>
                 {renderSkillsSection({ skills: r.skills, settings: r.settings, update, on, dotColor: "text-slate-800" })}
               </section>
             )}
@@ -5661,13 +5903,14 @@ function SlateNodeTimelinePreview({ r, update }: { r: ResumeData; update?: Updat
             {r.education?.length > 0 && (
               <section data-rs-sec="education" className="space-y-1.5 relative pt-2">
                 <div className="absolute -left-[31px] top-3.5 h-2 w-2 rounded-full bg-slate-700" />
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900">{getSectionTitle(r, "education", "EDUCATION AND TRAINING")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900"><Editable value={getSectionTitle(r, "education", "EDUCATION AND TRAINING")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></h3>
                 {r.education.map((e, i) => {
                   const upd = makeEduUpdater(update, r, i);
                   return (
                     <div key={i} className="text-[10px] space-y-0.5">
-                      <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, {e.end || e.start}</div>
-                      <div className="font-semibold text-slate-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> - <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
+                      <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, {dateRange(e, update && upd, " – ")}</div>
+                      <div className="font-semibold text-slate-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />{e.location ? <>{" - "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
+                    {educationDetails(e, update && upd)}
                     </div>
                   );
                 })}
@@ -5676,18 +5919,25 @@ function SlateNodeTimelinePreview({ r, update }: { r: ResumeData; update?: Updat
 
             {r.projects?.length > 0 && (
               <section data-rs-sec="projects" className="space-y-1.5 relative pt-2">
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900">{getSectionTitle(r, "projects", "PROJECTS")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900"><Editable value={getSectionTitle(r, "projects", "PROJECTS")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></h3>
                 {r.projects.map((p, i) => {
                   const upd = makeProjUpdater(update, r, i);
                   return (
                     <div key={i} className="text-[10px] space-y-0.5">
-                      <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} /></div>
+                      <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} />{p.tech ? <span className="font-normal text-slate-600"> · <Editable value={p.tech} onChange={update && (v => upd({ tech: v }))} /></span> : null}</div>
                       <BulletsEditor bullets={p.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                     </div>
                   );
                 })}
               </section>
             )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="certifications" className="space-y-1.5">
+            <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900"><Editable value={getSectionTitle(r, "certifications", "CERTIFICATIONS")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></h3>
+            {certificationItems(r, update)}
+          </section>
+        )}
 
             {/* Custom Sections */}
             {renderStaticCustomSections(r, update, {
@@ -5709,12 +5959,14 @@ function CenteredDualColumnPreview({ r, update }: { r: ResumeData; update?: Upda
       {/* Header */}
       <div className="text-center pt-2">
         <Editable as="h1" value={r.name || ""} onChange={update && (v => on({ name: v }))} className="text-3xl font-extrabold tracking-tight text-slate-900" />
+        {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-slate-600" />}
         <div className="text-[9.5px] text-slate-600 text-center py-2 border-y border-slate-200 mt-2 flex justify-center items-center gap-2">
           {r.email && <Editable value={r.email} onChange={update && (v => on({ email: v }))} />}
           {r.email && r.phone && <span>/</span>}
           {r.phone && <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />}
           {(r.email || r.phone) && r.location && <span>/</span>}
           {r.location && <Editable value={r.location} onChange={update && (v => on({ location: v }))} />}
+            {headerLinks(r, update, { separator: "/" })}
         </div>
       </div>
 
@@ -5724,14 +5976,14 @@ function CenteredDualColumnPreview({ r, update }: { r: ResumeData; update?: Upda
         <div className="space-y-4">
           {r.summary?.trim() && (
             <section data-rs-sec="summary" className="space-y-1">
-              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "summary", "Summary")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "summary", "Summary")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></h3>
               <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
             </section>
           )}
 
           {r.experience?.length > 0 && (
             <section data-rs-sec="experience" className="space-y-2">
-              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "experience", "Experience")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "experience", "Experience")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></h3>
               <div className="space-y-3">
                 {r.experience.map((e, i) => {
                   const upd = makeExpUpdater(update, r, i);
@@ -5739,7 +5991,7 @@ function CenteredDualColumnPreview({ r, update }: { r: ResumeData; update?: Upda
                     <div key={i} className="space-y-0.5">
                       <div className="flex justify-between items-center text-[10.5px]">
                         <span className="font-bold text-black"><Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> - <Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span>
-                        <span className="text-[9px] italic text-slate-600">{e.start} - {e.end}</span>
+                        <span className="text-[9px] italic text-slate-600">{dateRange(e, update && upd, " - ")}</span>
                       </div>
                       <div className="text-[9.5px] text-slate-700"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
                       <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
@@ -5752,7 +6004,7 @@ function CenteredDualColumnPreview({ r, update }: { r: ResumeData; update?: Upda
 
           {r.leadership && r.leadership.length > 0 && (
             <section data-rs-sec="leadership" className="space-y-2">
-              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "leadership", "Leadership Experience")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "leadership", "Leadership Experience")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></h3>
               <div className="space-y-3">
                 {r.leadership.map((l, i) => {
                   const upd = makeLeadershipUpdater(update, r, i);
@@ -5772,22 +6024,23 @@ function CenteredDualColumnPreview({ r, update }: { r: ResumeData; update?: Upda
         <div className="space-y-4">
           {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
             <section data-rs-sec="skills" className="space-y-1">
-              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "skills", "Skills")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></h3>
               {renderSkillsSection({ skills: r.skills, settings: r.settings, update, on, dotColor: "text-slate-900" })}
             </section>
           )}
 
           {r.education?.length > 0 && (
             <section data-rs-sec="education" className="space-y-1">
-              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "education", "Education and Training")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "education", "Education and Training")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></h3>
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
                 return (
                   <div key={i} className="text-[10px] space-y-0.5">
-                    <div className="text-[9px] italic text-slate-600">{e.end || e.start}</div>
+                    <div className="text-[9px] italic text-slate-600">{dateRange(e, update && upd, " – ")}</div>
                     <div className="font-bold text-black"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></div>
                     <div className="text-slate-700"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
                     <div className="font-semibold text-slate-900"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -5796,12 +6049,12 @@ function CenteredDualColumnPreview({ r, update }: { r: ResumeData; update?: Upda
 
           {r.projects?.length > 0 && (
             <section data-rs-sec="projects" className="space-y-1">
-              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "projects", "Projects")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></h3>
               {r.projects.map((p, i) => {
                 const upd = makeProjUpdater(update, r, i);
                 return (
                   <div key={i} className="text-[10px] space-y-0.5">
-                    <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} /></div>
+                    <div className="font-bold text-black"><Editable value={p.name} onChange={update && (v => upd({ name: v }))} />{p.tech ? <span className="font-normal text-slate-600"> · <Editable value={p.tech} onChange={update && (v => upd({ tech: v }))} /></span> : null}</div>
                     <BulletsEditor bullets={p.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                   </div>
                 );
@@ -5809,16 +6062,13 @@ function CenteredDualColumnPreview({ r, update }: { r: ResumeData; update?: Upda
             </section>
           )}
 
-          {(() => {
-            const langContent = renderLanguagesSection(r, "bg-slate-800");
-            if (!langContent) return null;
-            return (
-              <section data-rs-sec="languages" className="space-y-1 pt-2">
-                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "languages", "Languages")}</h3>
-                {langContent}
-              </section>
-            );
-          })()}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="certifications" className="space-y-1">
+            <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></h3>
+            {certificationItems(r, update)}
+          </section>
+        )}
 
           {/* Custom Sections */}
           {renderStaticCustomSections(r, update, {
@@ -5843,6 +6093,7 @@ function TealDuoBannerPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
         {r.phone && <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />}
         {(r.location || r.phone) && r.email && <span>|</span>}
         {r.email && <Editable value={r.email} onChange={update && (v => on({ email: v }))} />}
+            {headerLinks(r, update, { separator: "|" })}
       </div>
       <div className="h-2 bg-[#0d9488] w-full" />
 
@@ -5850,37 +6101,38 @@ function TealDuoBannerPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
       <div className="p-8 space-y-4">
         <div className="text-center py-2">
           <Editable as="h1" value={r.name || ""} onChange={update && (v => on({ name: v }))} className="text-3xl font-light tracking-wide text-slate-900" />
+          {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-slate-600" />}
         </div>
 
         {/* Section Row Layout */}
         <div className="space-y-4 divide-y divide-slate-200">
           {r.summary?.trim() && (
             <div data-rs-sec="summary" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
-              <div data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "summary", "Summary")}</div>
+              <div data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "summary", "Summary")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></div>
               <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
             </div>
           )}
 
           {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
             <div data-rs-sec="skills" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
-              <div data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "skills", "Skills")}</div>
+              <div data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></div>
               <div>{renderBulletSkills2Col(r.skills, update, "text-[#0d9488]", r)}</div>
             </div>
           )}
 
           {r.experience?.length > 0 && (
             <div data-rs-sec="experience" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
-              <div data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "experience", "Experience")}</div>
+              <div data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "experience", "Experience")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></div>
               <div className="space-y-3">
                 {r.experience.map((e, i) => {
                   const upd = makeExpUpdater(update, r, i);
                   return (
                     <div key={i} className="space-y-0.5">
                       <div className="font-bold text-[10.5px] text-black">
-                        <Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> <span className="font-normal text-slate-700">{e.start} - {e.end}</span>
+                        <Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> <span className="font-normal text-slate-700">{dateRange(e, update && upd, " - ")}</span>
                       </div>
                       <div className="font-bold text-slate-800 text-[10px]">
-                        <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />, <Editable value={e.location} onChange={update && (v => upd({ location: v }))} />
+                        <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <>{", "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}
                       </div>
                       <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black mt-1" />
                     </div>
@@ -5892,17 +6144,17 @@ function TealDuoBannerPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
 
           {r.leadership && r.leadership.length > 0 && (
             <div data-rs-sec="leadership" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
-              <div data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "leadership", "Leadership Experience")}</div>
+              <div data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "leadership", "Leadership Experience")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></div>
               <div className="space-y-3">
                 {r.leadership.map((l, i) => {
                   const upd = makeLeadershipUpdater(update, r, i);
                   return (
                     <div key={i} className="space-y-0.5">
                       <div className="font-bold text-[10.5px] text-black">
-                        <Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> {l.start || l.end ? <span className="font-normal text-slate-700">{l.start} - {l.end}</span> : null}
+                        <Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> {l.start || l.end ? <span className="font-normal text-slate-700">{dateRange(l, update && upd, " - ")}</span> : null}
                       </div>
                       <div className="font-bold text-slate-800 text-[10px]">
-                        <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>, <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}
+                        <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>{l.location ? <>{", "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</> : null}
                       </div>
                       <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black mt-1" />
                     </div>
@@ -5914,14 +6166,15 @@ function TealDuoBannerPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
 
           {r.education?.length > 0 && (
             <div data-rs-sec="education" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
-              <div data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "education", "Education and Training")}</div>
+              <div data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "education", "Education and Training")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></div>
               <div className="space-y-2">
                 {r.education.map((e, i) => {
                   const upd = makeEduUpdater(update, r, i);
                   return (
                     <div key={i} className="text-[10px] space-y-0.5">
-                      <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, {e.end || e.start}</div>
-                      <div className="text-slate-800 font-semibold"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />, <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
+                      <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} />, {dateRange(e, update && upd, " – ")}</div>
+                      <div className="text-slate-800 font-semibold"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />{e.location ? <>{", "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
+                    {educationDetails(e, update && upd)}
                     </div>
                   );
                 })}
@@ -5929,16 +6182,24 @@ function TealDuoBannerPreview({ r, update }: { r: ResumeData; update?: UpdateFn 
             </div>
           )}
 
-          {(() => {
-            const langContent = renderLanguagesSection(r, "bg-[#0d9488]");
-            if (!langContent) return null;
-            return (
-              <div data-rs-sec="languages" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
-                <div data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "languages", "Languages")}</div>
-                <div>{langContent}</div>
-              </div>
-            );
-          })()}
+
+        {r.projects?.filter(Boolean).length > 0 && (
+          <div data-rs-sec="projects" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
+            <div data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></div>
+            <div>
+            {projectItems(r, update)}
+          </div>
+          </div>
+        )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <div data-rs-sec="certifications" className="grid grid-cols-[130px_1fr] gap-4 pt-3">
+            <div data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></div>
+            <div>
+            {certificationItems(r, update)}
+          </div>
+          </div>
+        )}
 
           {/* Custom Sections */}
           {renderStaticCustomSections(r, update, {
@@ -5966,6 +6227,7 @@ function TaupeHeaderSplitPreview({ r, update }: { r: ResumeData; update?: Update
           {r.email && <Editable as="div" value={r.email} onChange={update && (v => on({ email: v }))} />}
           {r.phone && <Editable as="div" value={r.phone} onChange={update && (v => on({ phone: v }))} />}
           {r.location && <Editable as="div" value={r.location} onChange={update && (v => on({ location: v }))} />}
+          {headerLinks(r, update, { as: "div" })}
         </div>
       </div>
 
@@ -5973,31 +6235,31 @@ function TaupeHeaderSplitPreview({ r, update }: { r: ResumeData; update?: Update
       <div className="p-7 space-y-4">
         {r.summary?.trim() && (
           <div data-rs-sec="summary" className="grid grid-cols-[130px_1fr] gap-5">
-            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300">{getSectionTitle(r, "summary", "SUMMARY")}</div>
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300"><Editable value={getSectionTitle(r, "summary", "SUMMARY")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></div>
             <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
           </div>
         )}
 
         {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
           <div data-rs-sec="skills" className="grid grid-cols-[130px_1fr] gap-5">
-            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300">{getSectionTitle(r, "skills", "SKILLS")}</div>
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300"><Editable value={getSectionTitle(r, "skills", "SKILLS")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></div>
             <div>{renderBulletSkills2Col(r.skills, update, "text-[#a89689]", r)}</div>
           </div>
         )}
 
         {r.experience?.length > 0 && (
           <div data-rs-sec="experience" className="grid grid-cols-[130px_1fr] gap-5">
-            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300">{getSectionTitle(r, "experience", "EXPERIENCE")}</div>
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300"><Editable value={getSectionTitle(r, "experience", "EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></div>
             <div className="space-y-3">
               {r.experience.map((e, i) => {
                 const upd = makeExpUpdater(update, r, i);
                 return (
                   <div key={i} className="space-y-0.5">
                     <div className="font-bold text-[10.5px] uppercase tracking-wide text-black">
-                      <Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> | <span className="font-normal text-slate-700">{e.start} to {e.end}</span>
+                      <Editable value={e.role} onChange={update && (v => upd({ role: v }))} /> | <span className="font-normal text-slate-700">{dateRange(e, update && upd, " to ")}</span>
                     </div>
                     <div className="font-semibold text-slate-800 text-[10px]">
-                      <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> - <Editable value={e.location} onChange={update && (v => upd({ location: v }))} />
+                      <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <>{" - "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}
                     </div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                   </div>
@@ -6009,17 +6271,17 @@ function TaupeHeaderSplitPreview({ r, update }: { r: ResumeData; update?: Update
 
         {r.leadership && r.leadership.length > 0 && (
           <div data-rs-sec="leadership" className="grid grid-cols-[130px_1fr] gap-5">
-            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300">{getSectionTitle(r, "leadership", "LEADERSHIP")}</div>
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300"><Editable value={getSectionTitle(r, "leadership", "LEADERSHIP")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></div>
             <div className="space-y-3">
               {r.leadership.map((l, i) => {
                 const upd = makeLeadershipUpdater(update, r, i);
                 return (
                   <div key={i} className="space-y-0.5">
                     <div className="font-bold text-[10.5px] uppercase tracking-wide text-black">
-                      <Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> {l.start || l.end ? <span className="font-normal text-slate-700">| {l.start} to {l.end}</span> : null}
+                      <Editable value={l.role} onChange={update && (v => upd({ role: v }))} /> {l.start || l.end ? <span className="font-normal text-slate-700">| {dateRange(l, update && upd, " to ")}</span> : null}
                     </div>
                     <div className="font-semibold text-slate-800 text-[10px]">
-                      <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <> - <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}
+                      <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>{l.location ? <>{" - "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</> : null}
                     </div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                   </div>
@@ -6031,15 +6293,16 @@ function TaupeHeaderSplitPreview({ r, update }: { r: ResumeData; update?: Update
 
         {r.education?.length > 0 && (
           <div data-rs-sec="education" className="grid grid-cols-[130px_1fr] gap-5">
-            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300">{getSectionTitle(r, "education", "EDUCATION AND TRAINING")}</div>
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300"><Editable value={getSectionTitle(r, "education", "EDUCATION AND TRAINING")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></div>
             <div className="space-y-2">
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
                 return (
                   <div key={i} className="text-[10px] space-y-0.5">
-                    <div className="text-slate-800 font-semibold"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> - <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
+                    <div className="text-slate-800 font-semibold"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />{e.location ? <>{" - "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
                     <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
-                    <div className="text-slate-600 text-[9px]">{e.end || e.start}</div>
+                    <div className="text-slate-600 text-[9px]">{dateRange(e, update && upd, " – ")}</div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -6047,16 +6310,24 @@ function TaupeHeaderSplitPreview({ r, update }: { r: ResumeData; update?: Update
           </div>
         )}
 
-        {(() => {
-          const langContent = renderLanguagesSection(r, "bg-[#a89689]");
-          if (!langContent) return null;
-          return (
-            <div data-rs-sec="languages" className="grid grid-cols-[130px_1fr] gap-5">
-              <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300">{getSectionTitle(r, "languages", "LANGUAGES")}</div>
-              <div>{langContent}</div>
-            </div>
-          );
-        })()}
+
+        {r.projects?.filter(Boolean).length > 0 && (
+          <div data-rs-sec="projects" className="grid grid-cols-[130px_1fr] gap-5">
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300"><Editable value={getSectionTitle(r, "projects", "PROJECTS")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></div>
+            <div>
+            {projectItems(r, update)}
+          </div>
+          </div>
+        )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <div data-rs-sec="certifications" className="grid grid-cols-[130px_1fr] gap-5">
+            <div data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-[#a89689] text-right pr-4 border-r border-slate-300"><Editable value={getSectionTitle(r, "certifications", "CERTIFICATIONS")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></div>
+            <div>
+            {certificationItems(r, update)}
+          </div>
+          </div>
+        )}
 
         {/* Custom Sections */}
         {renderStaticCustomSections(r, update, {
@@ -6070,9 +6341,6 @@ function TaupeHeaderSplitPreview({ r, update }: { r: ResumeData; update?: Update
 /* 8. Amber Gold Ribbon Classic */
 function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn }) {
   const on = (patch: Partial<ResumeData>) => update?.(patch);
-  const nameParts = (r.name || "").split(" ");
-  const first = nameParts[0] || "";
-  const rest = nameParts.slice(1).join(" ");
 
   return (
     <div className="bg-white text-black font-sans text-[10.5px] leading-snug w-full min-h-[var(--page-h,auto)]" style={{ minHeight: "var(--page-h, auto)", fontSize: r.settings?.fontSize ? `${r.settings.fontSize}px` : undefined, fontFamily: r.settings?.fontFamily || undefined }}>
@@ -6081,37 +6349,36 @@ function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
       <div className="p-8 space-y-3.5">
         {/* Name Header */}
         <div className="text-center">
-          <h1 className="text-3xl font-black tracking-wide">
-            <span className="text-slate-700">{first}</span>{" "}
-            <span className="text-[#7f1d1d]">{rest}</span>
-          </h1>
+          <TwoToneName value={r.name} onChange={update && (v => on({ name: v }))} className="text-3xl font-black tracking-wide" firstColor="#334155" restColor="#7f1d1d" />
+          {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-slate-600" />}
           <div className="text-[9.5px] text-slate-600 text-center mt-1 flex justify-center items-center gap-2">
             {r.location && <Editable value={r.location} onChange={update && (v => on({ location: v }))} />}
             {r.location && r.phone && <span>|</span>}
             {r.phone && <Editable value={r.phone} onChange={update && (v => on({ phone: v }))} />}
             {(r.location || r.phone) && r.email && <span>|</span>}
             {r.email && <Editable value={r.email} onChange={update && (v => on({ email: v }))} />}
+            {headerLinks(r, update, { separator: "|" })}
           </div>
         </div>
 
         {/* Sections */}
         {r.summary?.trim() && (
           <section data-rs-sec="summary" className="space-y-1">
-            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5">{getSectionTitle(r, "summary", "Summary")}</h3>
+            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5"><Editable value={getSectionTitle(r, "summary", "Summary")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></h3>
             <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
           </section>
         )}
 
         {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
           <section data-rs-sec="skills" className="space-y-1">
-            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5">{getSectionTitle(r, "skills", "Skills")}</h3>
+            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5"><Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></h3>
             {renderBulletSkills2Col(r.skills, update, "text-[#7f1d1d]", r)}
           </section>
         )}
 
         {r.experience?.length > 0 && (
           <section data-rs-sec="experience" className="space-y-2">
-            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5">{getSectionTitle(r, "experience", "Experience")}</h3>
+            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5"><Editable value={getSectionTitle(r, "experience", "Experience")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></h3>
             <div className="space-y-3">
               {r.experience.map((e, i) => {
                 const upd = makeExpUpdater(update, r, i);
@@ -6119,10 +6386,10 @@ function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                   <div key={i} className="space-y-0.5">
                     <div className="flex justify-between items-center text-[10.5px]">
                       <span className="font-bold text-black"><Editable value={e.role} onChange={update && (v => upd({ role: v }))} /></span>
-                      <span className="text-[9.5px] text-slate-700">{e.start} to {e.end}</span>
+                      <span className="text-[9.5px] text-slate-700">{dateRange(e, update && upd, " to ")}</span>
                     </div>
                     <div className="font-bold text-slate-900 text-[10px]">
-                      <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> — <Editable value={e.location} onChange={update && (v => upd({ location: v }))} />
+                      <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <>{" — "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}
                     </div>
                     <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                   </div>
@@ -6134,7 +6401,7 @@ function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
 
         {r.leadership && r.leadership.length > 0 && (
           <section data-rs-sec="leadership" className="space-y-2">
-            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5">{getSectionTitle(r, "leadership", "Leadership Experience")}</h3>
+            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5"><Editable value={getSectionTitle(r, "leadership", "Leadership Experience")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></h3>
             <div className="space-y-3">
               {r.leadership.map((l, i) => {
                 const upd = makeLeadershipUpdater(update, r, i);
@@ -6142,10 +6409,10 @@ function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                   <div key={i} className="space-y-0.5">
                     <div className="flex justify-between items-center text-[10.5px]">
                       <span className="font-bold text-black"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span>
-                      {l.start || l.end ? <span className="text-[9.5px] text-slate-700">{l.start} to {l.end}</span> : null}
+                      {l.start || l.end ? <span className="text-[9.5px] text-slate-700">{dateRange(l, update && upd, " to ")}</span> : null}
                     </div>
                     <div className="font-bold text-slate-900 text-[10px]">
-                      <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <> — <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}
+                      <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>{l.location ? <>{" — "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</> : null}
                     </div>
                     <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                   </div>
@@ -6157,7 +6424,7 @@ function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
 
         {r.education?.length > 0 && (
           <section data-rs-sec="education" className="space-y-1.5">
-            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5">{getSectionTitle(r, "education", "Education and Training")}</h3>
+            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5"><Editable value={getSectionTitle(r, "education", "Education and Training")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></h3>
             <div className="space-y-2">
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
@@ -6165,9 +6432,10 @@ function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
                   <div key={i} className="text-[10px] space-y-0.5">
                     <div className="flex justify-between items-center">
                       <span className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></span>
-                      <span className="text-[9px] text-slate-600">{e.end || e.start}</span>
+                      <span className="text-[9px] text-slate-600">{dateRange(e, update && upd, " – ")}</span>
                     </div>
-                    <div className="text-slate-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /> — <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
+                    <div className="text-slate-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />{e.location ? <>{" — "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -6175,16 +6443,20 @@ function AmberRibbonPreview({ r, update }: { r: ResumeData; update?: UpdateFn })
           </section>
         )}
 
-        {(() => {
-          const langContent = renderLanguagesSection(r, "bg-[#fbbf24]");
-          if (!langContent) return null;
-          return (
-            <section data-rs-sec="languages" className="space-y-1">
-              <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5">{getSectionTitle(r, "languages", "Languages")}</h3>
-              {langContent}
-            </section>
-          );
-        })()}
+
+        {r.projects?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="projects" className="space-y-1.5">
+            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5"><Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></h3>
+            {projectItems(r, update)}
+          </section>
+        )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="certifications" className="space-y-1.5">
+            <h3 data-rs-head="1" className="font-bold text-xs text-[#7f1d1d] border-b border-slate-200 pb-1.5 mb-1.5"><Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></h3>
+            {certificationItems(r, update)}
+          </section>
+        )}
 
         {/* Custom Sections */}
         {renderStaticCustomSections(r, update, {
@@ -6209,61 +6481,56 @@ function SlateFrameSidebarPreview({ r, update }: { r: ResumeData; update?: Updat
               {r.email && <Editable as="div" value={r.email} onChange={update && (v => on({ email: v }))} />}
               {r.phone && <Editable as="div" value={r.phone} onChange={update && (v => on({ phone: v }))} />}
               {r.location && <Editable as="div" value={r.location} onChange={update && (v => on({ location: v }))} />}
+              {headerLinks(r, update, { as: "div" })}
             </div>
 
             {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
               <section data-rs-sec="skills" className="space-y-1.5">
-                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "skills", "Skills")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "skills", "Skills")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></h3>
                 {renderSkillsSection({ skills: r.skills, settings: r.settings, update, on, dotColor: "text-slate-900" })}
               </section>
             )}
 
             {r.education?.length > 0 && (
               <section data-rs-sec="education" className="space-y-1">
-                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "education", "Education and Training")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "education", "Education and Training")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></h3>
                 {r.education.map((e, i) => {
                   const upd = makeEduUpdater(update, r, i);
                   return (
                     <div key={i} className="text-[9.5px] space-y-0.5">
-                      <div className="italic text-slate-600 text-[8.5px]">{e.end || e.start}</div>
+                      <div className="italic text-slate-600 text-[8.5px]">{dateRange(e, update && upd, " – ")}</div>
                       <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
                       <div className="font-semibold text-slate-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></div>
                       {e.location && <div className="text-slate-600 text-[8.5px]"><Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>}
+                      {educationDetails(e, update && upd)}
                     </div>
                   );
                 })}
               </section>
             )}
 
-            {(() => {
-              const langContent = renderLanguagesSection(r, "bg-[#475569]");
-              if (!langContent) return null;
-              return (
-                <section data-rs-sec="languages" className="space-y-1">
-                  <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "languages", "Languages")}</h3>
-                  {langContent}
-                </section>
-              );
-            })()}
           </div>
 
           {/* Right Main Column */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 pb-2 border-b border-slate-200">
               <div className="w-1.5 h-9 bg-teal-600 rounded-sm" />
-              <Editable as="h1" value={r.name || ""} onChange={update && (v => on({ name: v }))} className="text-3xl font-light text-slate-900 tracking-wide" />
+              <div>
+                <Editable as="h1" value={r.name || ""} onChange={update && (v => on({ name: v }))} className="text-3xl font-light text-slate-900 tracking-wide" />
+                {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-slate-600" />}
+              </div>
             </div>
 
             {r.summary?.trim() && (
               <section data-rs-sec="summary" className="space-y-1">
-                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "summary", "Summary")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "summary", "Summary")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></h3>
                 <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
               </section>
             )}
 
             {r.experience?.length > 0 && (
               <section data-rs-sec="experience" className="space-y-2">
-                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900">{getSectionTitle(r, "experience", "Experience")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "experience", "Experience")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></h3>
                 <div className="space-y-3">
                   {r.experience.map((e, i) => {
                     const upd = makeExpUpdater(update, r, i);
@@ -6273,7 +6540,7 @@ function SlateFrameSidebarPreview({ r, update }: { r: ResumeData; update?: Updat
                           <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> - <Editable value={e.role} onChange={update && (v => upd({ role: v }))} />
                         </div>
                         <div className="text-[9px] italic text-slate-600">
-                          <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /> • {e.start} - {e.end}
+                          <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /> • {dateRange(e, update && upd, " - ")}
                         </div>
                         <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black mt-1" />
                       </div>
@@ -6285,7 +6552,7 @@ function SlateFrameSidebarPreview({ r, update }: { r: ResumeData; update?: Updat
 
             {r.leadership && r.leadership.length > 0 && (
               <section data-rs-sec="leadership" className="space-y-2">
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">{getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")}</h3>
+                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></h3>
                 <div className="space-y-2.5">
                   {r.leadership.map((l, i) => {
                     const upd = makeLeadershipUpdater(update, r, i);
@@ -6293,10 +6560,10 @@ function SlateFrameSidebarPreview({ r, update }: { r: ResumeData; update?: Updat
                       <div key={i} className="space-y-0.5">
                         <div className="flex justify-between items-center text-[10px]">
                           <span className="font-bold text-black"><Editable value={l.role} onChange={update && (v => upd({ role: v }))} /></span>
-                          {l.start || l.end ? <span className="text-[8.5px] text-slate-600">{l.start} to {l.end}</span> : null}
+                          {l.start || l.end ? <span className="text-[8.5px] text-slate-600">{dateRange(l, update && upd, " to ")}</span> : null}
                         </div>
                         <div className="text-[9.5px] text-slate-800 font-semibold">
-                          <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <> | <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}
+                          <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>{l.location ? <>{" | "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</> : null}
                         </div>
                         <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[9.5px] space-y-0.5 text-black" />
                       </div>
@@ -6305,6 +6572,20 @@ function SlateFrameSidebarPreview({ r, update }: { r: ResumeData; update?: Updat
                 </div>
               </section>
             )}
+
+        {r.projects?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="projects" className="space-y-1">
+            <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "projects", "Projects")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></h3>
+            {projectItems(r, update)}
+          </section>
+        )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="certifications" className="space-y-1">
+            <h3 data-rs-head="1" className="font-bold text-xs text-slate-900"><Editable value={getSectionTitle(r, "certifications", "Certifications")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></h3>
+            {certificationItems(r, update)}
+          </section>
+        )}
 
             {/* Custom Sections */}
             {renderStaticCustomSections(r, update, {
@@ -6335,6 +6616,7 @@ function BurgundyBoxedMonogramPreview({ r, update }: { r: ResumeData; update?: U
         )}
         <div className="flex-1 bg-[#6b1d1d] text-white p-6 flex flex-col justify-center">
           <Editable as="h1" value={r.name || ""} onChange={update && (v => on({ name: v }))} className="text-2xl font-black tracking-widest uppercase text-white" />
+          {r.title && <Editable as="div" value={r.title} onChange={update && (v => on({ title: v }))} className="text-[11px] text-white/85 mt-1" />}
           <div className="h-2 bg-slate-800 w-full mt-2" />
         </div>
       </div>
@@ -6362,18 +6644,20 @@ function BurgundyBoxedMonogramPreview({ r, update }: { r: ResumeData; update?: U
                 <Editable value={r.email} onChange={update && (v => on({ email: v }))} />
               </div>
             )}
+            <div className="px-1 space-y-1 break-words">{headerLinks(r, update, { as: "div" })}</div>
           </div>
 
           {r.education?.length > 0 && (
             <section data-rs-sec="education" className="space-y-1.5 pt-2">
-              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">{getSectionTitle(r, "education", "EDUCATION AND TRAINING")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "education", "EDUCATION AND TRAINING")} onChange={update && (v => updateSectionTitle(r, on, "education", v))} /></h3>
               {r.education.map((e, i) => {
                 const upd = makeEduUpdater(update, r, i);
                 return (
                   <div key={i} className="text-[10px] space-y-0.5">
                     <div className="font-bold text-black"><Editable value={e.degree} onChange={update && (v => upd({ degree: v }))} /></div>
-                    <div className="text-slate-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />, <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></div>
-                    <div className="text-slate-600 text-[9px]">{e.end || e.start}</div>
+                    <div className="text-slate-800"><Editable value={e.school} onChange={update && (v => upd({ school: v }))} />{e.location ? <>{", "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</div>
+                    <div className="text-slate-600 text-[9px]">{dateRange(e, update && upd, " – ")}</div>
+                    {educationDetails(e, update && upd)}
                   </div>
                 );
               })}
@@ -6385,21 +6669,21 @@ function BurgundyBoxedMonogramPreview({ r, update }: { r: ResumeData; update?: U
         <div className="space-y-4">
           {r.summary?.trim() && (
             <section data-rs-sec="summary" className="space-y-1">
-              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">{getSectionTitle(r, "summary", "SUMMARY")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "summary", "SUMMARY")} onChange={update && (v => updateSectionTitle(r, on, "summary", v))} /></h3>
               <Editable as="p" multiline value={r.summary} onChange={update && (v => on({ summary: v }))} className="text-[10px] leading-relaxed text-black whitespace-pre-wrap" />
             </section>
           )}
 
           {r.skills?.some(s => (s.items || []).filter(Boolean).length > 0) && (
             <section data-rs-sec="skills" className="space-y-1">
-              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">{getSectionTitle(r, "skills", "SKILLS")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "skills", "SKILLS")} onChange={update && (v => updateSectionTitle(r, on, "skills", v))} /></h3>
               {renderBulletSkills2Col(r.skills, update, "text-[#6b1d1d]", r)}
             </section>
           )}
 
           {r.experience?.length > 0 && (
             <section data-rs-sec="experience" className="space-y-2">
-              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">{getSectionTitle(r, "experience", "EXPERIENCE")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "experience", "EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "experience", v))} /></h3>
               <div className="space-y-3">
                 {r.experience.map((e, i) => {
                   const upd = makeExpUpdater(update, r, i);
@@ -6409,7 +6693,7 @@ function BurgundyBoxedMonogramPreview({ r, update }: { r: ResumeData; update?: U
                         <Editable value={e.role} onChange={update && (v => upd({ role: v }))} />
                       </div>
                       <div className="text-[9.5px] text-slate-700 italic">
-                        <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /> | <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /> | {e.start} - {e.end}
+                        <Editable value={e.company} onChange={update && (v => upd({ company: v }))} />{e.location ? <>{" | "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null} | {dateRange(e, update && upd, " - ")}
                       </div>
                       <BulletsEditor bullets={e.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                     </div>
@@ -6421,7 +6705,7 @@ function BurgundyBoxedMonogramPreview({ r, update }: { r: ResumeData; update?: U
 
           {r.leadership && r.leadership.length > 0 && (
             <section data-rs-sec="leadership" className="space-y-2">
-              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">{getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")}</h3>
+              <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "leadership", "LEADERSHIP EXPERIENCE")} onChange={update && (v => updateSectionTitle(r, on, "leadership", v))} /></h3>
               <div className="space-y-3">
                 {r.leadership.map((l, i) => {
                   const upd = makeLeadershipUpdater(update, r, i);
@@ -6431,7 +6715,7 @@ function BurgundyBoxedMonogramPreview({ r, update }: { r: ResumeData; update?: U
                         <Editable value={l.role} onChange={update && (v => upd({ role: v }))} />
                       </div>
                       <div className="text-[9.5px] text-slate-700 italic">
-                        <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <> | <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}{l.start || l.end ? <> | {l.start} - {l.end}</> : null}
+                        <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} />{l.location ? <>{l.location ? <>{" | "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</> : null}{l.start || l.end ? <> | {dateRange(l, update && upd, " - ")}</> : null}
                       </div>
                       <BulletsEditor bullets={l.bullets || []} onChange={update && (v => upd({ bullets: v }))} className="list-disc pl-4 text-[10px] space-y-0.5 text-black" />
                     </div>
@@ -6441,16 +6725,20 @@ function BurgundyBoxedMonogramPreview({ r, update }: { r: ResumeData; update?: U
             </section>
           )}
 
-          {(() => {
-            const langContent = renderLanguagesSection(r, "bg-[#6b1d1d]");
-            if (!langContent) return null;
-            return (
-              <section data-rs-sec="languages" className="space-y-1 pt-2">
-                <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">{getSectionTitle(r, "languages", "LANGUAGES")}</h3>
-                {langContent}
-              </section>
-            );
-          })()}
+
+        {r.projects?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="projects" className="space-y-1">
+            <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "projects", "PROJECTS")} onChange={update && (v => updateSectionTitle(r, on, "projects", v))} /></h3>
+            {projectItems(r, update)}
+          </section>
+        )}
+
+        {r.certifications?.filter(Boolean).length > 0 && (
+          <section data-rs-sec="certifications" className="space-y-1">
+            <h3 data-rs-head="1" className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1"><Editable value={getSectionTitle(r, "certifications", "CERTIFICATIONS")} onChange={update && (v => updateSectionTitle(r, on, "certifications", v))} /></h3>
+            {certificationItems(r, update)}
+          </section>
+        )}
 
           {/* Custom Sections */}
           {renderStaticCustomSections(r, update, {
@@ -6541,13 +6829,13 @@ function ChristTemplatePreview({ r, update }: { r: ResumeData; update?: UpdateFn
                         <span> | <Editable value={e.school} onChange={update && (v => upd({ school: v }))} /></span>
                       ) : null}
                       {e.location ? (
-                        <span> | <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span>
+                        <span>{e.location ? <>{" | "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>
                       ) : null}
                       {e.details ? (
                         <span> | <Editable value={e.details} onChange={update && (v => upd({ details: v }))} /></span>
                       ) : null}
                       {e.start || e.end ? (
-                        <span className="text-slate-700"> | <Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} /></span>
+                        <span className="text-slate-700"> | {dateRange(e, update && upd, " – ")}</span>
                       ) : null}
                     </li>
                   );
@@ -6582,7 +6870,7 @@ function ChristTemplatePreview({ r, update }: { r: ResumeData; update?: UpdateFn
                         <span> | <Editable value={l.organization} onChange={update && (v => upd({ organization: v }))} /></span>
                       ) : null}
                       {l.location ? (
-                        <span>, <Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></span>
+                        <span>{l.location ? <>{", "}<Editable value={l.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span>
                       ) : null}
                       {l.start || l.end ? (
                         <span className="text-slate-600"> ({l.start}${l.start && l.end ? " – " : ""}${l.end})</span>
@@ -6632,11 +6920,11 @@ function ChristTemplatePreview({ r, update }: { r: ResumeData; update?: UpdateFn
                           {e.company ? (
                             <span className="font-semibold text-slate-800"> — <Editable value={e.company} onChange={update && (v => upd({ company: v }))} /></span>
                           ) : null}
-                          {e.location ? <span className="font-normal text-slate-600">, <Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></span> : null}
+                          {e.location ? <span className="font-normal text-slate-600">{e.location ? <>{", "}<Editable value={e.location} onChange={update && (v => upd({ location: v }))} /></> : null}</span> : null}
                         </span>
                         {e.start || e.end ? (
                           <span className="text-[9.5px] text-slate-600 shrink-0 whitespace-nowrap ml-2">
-                            <Editable value={e.start} onChange={update && (v => upd({ start: v }))} /> – <Editable value={e.end} onChange={update && (v => upd({ end: v }))} />
+                            {dateRange(e, update && upd, " – ")}
                           </span>
                         ) : null}
                       </div>
@@ -7319,7 +7607,28 @@ export function tagSections(root: HTMLElement | null, customTitles?: Partial<Rec
   }
 }
 
-function sectionCss(scope: string, settings?: ResumeSettings) {
+/** Templates whose sections are written in a fixed arrangement; a chosen order is applied with CSS inside each column. */
+const FIXED_LAYOUT_TEMPLATES = new Set<TemplateId>([
+  "monogram-blue-frame", "emerald-timeline", "hexagon-editorial", "slate-node-timeline", "centered-dual-column",
+  "teal-duo-banner", "taupe-header-split", "amber-ribbon", "slate-frame-sidebar", "burgundy-boxed-monogram",
+]);
+
+function sectionOrderCss(scope: string, r: ResumeData) {
+  const order = getChosenSectionOrder(r);
+  if (!order) return "";
+  const rules = [`${scope} :has(> [data-rs-sec]) { display: flex !important; flex-direction: column !important; }`];
+  order.forEach((key, i) => {
+    rules.push(`${scope} [data-rs-sec="${key}"], ${scope} [data-rs-key="${key}"] { order: ${i + 1} !important; }`);
+  });
+  return rules.join("\n");
+}
+
+const LARGE_TEXT_SIZES: [string, number][] = [
+  ["text-lg", 18], ["text-xl", 20], ["text-2xl", 24], ["text-3xl", 30],
+  ...[16, 20, 22, 24, 26, 28, 36].map((px): [string, number] => [`text-\\[${px}px\\]`, px]),
+];
+
+function sectionCss(scope: string, settings?: ResumeSettings, template?: TemplateId, r?: ResumeData) {
   const baseRules: string[] = [
     `${scope}.resume-root-container, ${scope}.resume-page-sheet, ${scope} .resume-root-container, ${scope} .resume-page-sheet { display: flex !important; flex-direction: column !important; min-height: var(--page-h, 1123px) !important; border-radius: 0 !important; }`,
     `${scope} [data-rs-export], ${scope} > div > div:first-child, ${scope} .rounded-lg, ${scope} .rounded-xl, ${scope} .rounded-2xl { border-radius: 0 !important; }`,
@@ -7333,6 +7642,7 @@ function sectionCss(scope: string, settings?: ResumeSettings) {
     `${scope} ::selection, ${scope} *::selection { background: rgba(59, 130, 246, 0.22) !important; color: inherit !important; }`,
     `${scope} span[style*="background-color"], ${scope} font[style*="background-color"], ${scope} mark { display: inline-block !important; vertical-align: baseline !important; line-height: 1.15 !important; border-radius: 2px !important; padding: 0 1.5px !important; }`,
   ];
+  if (r && template && FIXED_LAYOUT_TEMPLATES.has(template)) baseRules.push(sectionOrderCss(scope, r));
   if (!settings) return baseRules.join("\n");
   const sections = settings.sections;
 
@@ -7353,11 +7663,19 @@ function sectionCss(scope: string, settings?: ResumeSettings) {
   if (settings.fontSize) {
     baseRules.push(`${scope} p, ${scope} li, ${scope} div:not([data-rs-head]):not(h1):not(h2):not(h3), ${scope} span:not([data-rs-head]) { font-size: ${settings.fontSize}px; }`);
   }
+  if (settings.fontSize) {
+    // The name and other large text keep their designed size and grow with the text-size setting.
+    for (const [cls, px] of LARGE_TEXT_SIZES) {
+      const c = `.${cls}`.repeat(3);
+      baseRules.push(`${scope} ${c} { font-size: ${+(px * settings.fontSize / 11).toFixed(2)}px; }`);
+      baseRules.push(`${scope} ${c} span, ${scope} ${c} div { font-size: inherit; }`);
+    }
+  }
   if (settings.lineSpacing) {
     baseRules.push(`${scope} p, ${scope} li, ${scope} .resume-root-container { line-height: ${settings.lineSpacing} !important; }`);
   }
   if (settings.headingSize) {
-    baseRules.push(`${scope} h1, ${scope} h2, ${scope} h3, ${scope} [data-rs-head] { font-size: ${settings.headingSize}px !important; line-height: 1.3 !important; }`);
+    baseRules.push(`${scope} h2, ${scope} h3, ${scope} [data-rs-head] { font-size: ${settings.headingSize}px !important; line-height: 1.3 !important; }`);
   }
   const sSpacing = settings.sectionSpacing ?? 16;
   const sTop = Math.max(0, Math.round(sSpacing * 0.75));
@@ -7415,7 +7733,16 @@ export function ResumePreview({
   canUndo?: boolean;
   canRedo?: boolean;
 }) {
-  const update: UpdateFn = (!isMini && !isExport && onChange) ? (patch) => onChange({ ...data, ...patch }) : undefined;
+  const update: UpdateFn = (!isMini && !isExport && onChange) ? (patch) => {
+    const hidden = data.settings?.hiddenSections || [];
+    const hiddenCustom = patch.customSections ? (data.customSections || []).filter(cs => isCustomSectionHidden(cs, hidden)) : [];
+    onChange({
+      ...data,
+      ...patch,
+      ...(hiddenCustom.length ? { customSections: [...patch.customSections!, ...hiddenCustom] } : {}),
+    });
+  } : undefined;
+  const shown = React.useMemo(() => withoutHiddenSections(data), [data]);
   const rootRef = useRef<HTMLDivElement>(null);
   const scopeId = React.useId().replace(/[:]/g, "");
   const [contextMenu, setContextMenu] = useState<ContextMenuPosition | null>(null);
@@ -7451,41 +7778,41 @@ export function ResumePreview({
   }, [template, data, isMini, isExport]);
 
   const inner =
-    template === "modern" ? <ModernPreview r={data} update={update} /> :
-      template === "compact" ? <CompactPreview r={data} update={update} /> :
-        template === "executive" ? <ExecutivePreview r={data} update={update} /> :
-          template === "creative" ? <CreativePreview r={data} update={update} /> :
-            template === "minimal" ? <MinimalPreview r={data} update={update} /> :
-              template === "timeline" ? <TimelinePreview r={data} update={update} /> :
-                template === "elegant" ? <ElegantPreview r={data} update={update} /> :
-                  template === "sidebar-dark" ? <SidebarDarkPreview r={data} update={update} /> :
-                    template === "photo-header" ? <PhotoHeaderPreview r={data} update={update} /> :
-                      template === "centered-serif" ? <CenteredSerifPreview r={data} update={update} /> :
-                        template === "banner-photo" ? <BannerPhotoPreview r={data} update={update} /> :
-                          template === "teal-left" ? <TealLeftPreview r={data} update={update} /> :
-                            template === "photo-grid" ? <PhotoGridPreview r={data} update={update} /> :
-                              template === "logo-boxed" ? <LogoBoxedPreview r={data} update={update} /> :
-                                template === "nordic" ? <NordicPreview r={data} update={update} /> :
-                                  template === "ivy-league" ? <IvyLeaguePreview r={data} update={update} /> :
-                                    template === "tech-dark" ? <TechDarkPreview r={data} update={update} /> :
-                                      template === "monogram-blue-frame" ? <MonogramBlueFramePreview r={data} update={update} /> :
-                                        template === "emerald-timeline" ? <EmeraldTimelinePreview r={data} update={update} /> :
-                                          template === "hexagon-editorial" ? <HexagonEditorialPreview r={data} update={update} /> :
-                                            template === "slate-node-timeline" ? <SlateNodeTimelinePreview r={data} update={update} /> :
-                                              template === "centered-dual-column" ? <CenteredDualColumnPreview r={data} update={update} /> :
-                                                template === "teal-duo-banner" ? <TealDuoBannerPreview r={data} update={update} /> :
-                                                  template === "taupe-header-split" ? <TaupeHeaderSplitPreview r={data} update={update} /> :
-                                                    template === "amber-ribbon" ? <AmberRibbonPreview r={data} update={update} /> :
-                                                      template === "slate-frame-sidebar" ? <SlateFrameSidebarPreview r={data} update={update} /> :
-                                                        template === "burgundy-boxed-monogram" ? <BurgundyBoxedMonogramPreview r={data} update={update} /> :
-                                                          template === "christ-template" ? <ChristTemplatePreview r={data} update={update} /> :
-                                                            template === "harvard-classic" ? <HarvardClassicPreview r={data} /> :
-                                                              template === "indian-mba-placement" ? <IndianMbaPlacementPreview r={data} /> :
-                                                                template === "indian-fresher" ? <IndianFresherPreview r={data} /> :
-                                                                  template === "ib-consulting" ? <IbConsultingPreview r={data} /> :
-                                                                    template === "tech-specialist" ? <TechSpecialistPreview r={data} /> :
-                                                                      template === "academic-cv" ? <AcademicCvPreview r={data} /> :
-                                                                        <ClassicPreview r={data} update={update} />;
+    template === "modern" ? <ModernPreview r={shown} update={update} /> :
+      template === "compact" ? <CompactPreview r={shown} update={update} /> :
+        template === "executive" ? <ExecutivePreview r={shown} update={update} /> :
+          template === "creative" ? <CreativePreview r={shown} update={update} /> :
+            template === "minimal" ? <MinimalPreview r={shown} update={update} /> :
+              template === "timeline" ? <TimelinePreview r={shown} update={update} /> :
+                template === "elegant" ? <ElegantPreview r={shown} update={update} /> :
+                  template === "sidebar-dark" ? <SidebarDarkPreview r={shown} update={update} /> :
+                    template === "photo-header" ? <PhotoHeaderPreview r={shown} update={update} /> :
+                      template === "centered-serif" ? <CenteredSerifPreview r={shown} update={update} /> :
+                        template === "banner-photo" ? <BannerPhotoPreview r={shown} update={update} /> :
+                          template === "teal-left" ? <TealLeftPreview r={shown} update={update} /> :
+                            template === "photo-grid" ? <PhotoGridPreview r={shown} update={update} /> :
+                              template === "logo-boxed" ? <LogoBoxedPreview r={shown} update={update} /> :
+                                template === "nordic" ? <NordicPreview r={shown} update={update} /> :
+                                  template === "ivy-league" ? <IvyLeaguePreview r={shown} update={update} /> :
+                                    template === "tech-dark" ? <TechDarkPreview r={shown} update={update} /> :
+                                      template === "monogram-blue-frame" ? <MonogramBlueFramePreview r={shown} update={update} /> :
+                                        template === "emerald-timeline" ? <EmeraldTimelinePreview r={shown} update={update} /> :
+                                          template === "hexagon-editorial" ? <HexagonEditorialPreview r={shown} update={update} /> :
+                                            template === "slate-node-timeline" ? <SlateNodeTimelinePreview r={shown} update={update} /> :
+                                              template === "centered-dual-column" ? <CenteredDualColumnPreview r={shown} update={update} /> :
+                                                template === "teal-duo-banner" ? <TealDuoBannerPreview r={shown} update={update} /> :
+                                                  template === "taupe-header-split" ? <TaupeHeaderSplitPreview r={shown} update={update} /> :
+                                                    template === "amber-ribbon" ? <AmberRibbonPreview r={shown} update={update} /> :
+                                                      template === "slate-frame-sidebar" ? <SlateFrameSidebarPreview r={shown} update={update} /> :
+                                                        template === "burgundy-boxed-monogram" ? <BurgundyBoxedMonogramPreview r={shown} update={update} /> :
+                                                          template === "christ-template" ? <ChristTemplatePreview r={shown} update={update} /> :
+                                                            template === "harvard-classic" ? <HarvardClassicPreview r={shown} update={update} /> :
+                                                              template === "indian-mba-placement" ? <IndianMbaPlacementPreview r={shown} update={update} /> :
+                                                                template === "indian-fresher" ? <IndianFresherPreview r={shown} update={update} /> :
+                                                                  template === "ib-consulting" ? <IbConsultingPreview r={shown} update={update} /> :
+                                                                    template === "tech-specialist" ? <TechSpecialistPreview r={shown} update={update} /> :
+                                                                      template === "academic-cv" ? <AcademicCvPreview r={shown} update={update} /> :
+                                                                        <ClassicPreview r={shown} update={update} />;
 
   useEffect(() => {
     if (isMini) return;
@@ -7596,7 +7923,7 @@ export function ResumePreview({
       const lis = Array.from(ul.querySelectorAll("li"));
       const idx = li ? lis.indexOf(li) : (contextMenu.targetLineIndex ?? -1);
       if (idx > 0 && idx < lis.length) {
-        const textArr = lis.map(l => (l.innerHTML || "").trim());
+        const textArr = lis.map(l => readEditableValue(l));
         const temp = textArr[idx];
         textArr[idx] = textArr[idx - 1];
         textArr[idx - 1] = temp;
@@ -7613,7 +7940,7 @@ export function ResumePreview({
       const lis = Array.from(ul.querySelectorAll("li"));
       const idx = li ? lis.indexOf(li) : (contextMenu.targetLineIndex ?? -1);
       if (idx !== -1 && idx < lis.length - 1) {
-        const textArr = lis.map(l => (l.innerHTML || "").trim());
+        const textArr = lis.map(l => readEditableValue(l));
         const temp = textArr[idx];
         textArr[idx] = textArr[idx + 1];
         textArr[idx + 1] = temp;
@@ -7630,7 +7957,7 @@ export function ResumePreview({
       const lis = Array.from(ul.querySelectorAll("li"));
       const idx = li ? lis.indexOf(li) : (contextMenu.targetLineIndex ?? -1);
       if (idx !== -1 && idx < lis.length) {
-        const textArr = lis.map(l => (l.innerHTML || "").trim());
+        const textArr = lis.map(l => readEditableValue(l));
         textArr.splice(idx + 1, 0, textArr[idx]);
         ul.dispatchEvent(new CustomEvent("bullets-update", { detail: textArr, bubbles: true }));
       }
@@ -7644,7 +7971,7 @@ export function ResumePreview({
     if (ul) {
       const lis = Array.from(ul.querySelectorAll("li"));
       const idx = li ? lis.indexOf(li) : (contextMenu.targetLineIndex ?? -1);
-      const textArr = lis.map(l => (l.innerHTML || "").trim());
+      const textArr = lis.map(l => readEditableValue(l));
       textArr.splice(idx !== -1 ? idx + 1 : textArr.length, 0, "New bullet point...");
       ul.dispatchEvent(new CustomEvent("bullets-update", { detail: textArr, bubbles: true }));
     }
@@ -7661,7 +7988,7 @@ export function ResumePreview({
       const lis = Array.from(ul.querySelectorAll("li"));
       const idx = li ? lis.indexOf(li) : (contextMenu.targetLineIndex ?? -1);
       if (idx !== -1 && idx < lis.length) {
-        const textArr = lis.map(l => (l.innerHTML || "").trim());
+        const textArr = lis.map(l => readEditableValue(l));
         textArr.splice(idx, 1);
         ul.dispatchEvent(new CustomEvent("bullets-update", { detail: textArr, bubbles: true }));
         li.remove();
@@ -7675,7 +8002,7 @@ export function ResumePreview({
     if (editableEl && editableEl.isContentEditable) {
       editableEl.innerHTML = "";
       editableEl.dispatchEvent(new Event("input", { bubbles: true }));
-      editableEl.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+      editableEl.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
       editableEl.style.display = "none";
       toast.success("Row deleted");
       return;
@@ -7699,7 +8026,7 @@ export function ResumePreview({
       const el = contextMenu.targetElement.closest('[contenteditable="true"]') as HTMLElement | null;
       if (el) {
         el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+        el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
       }
     }
   };
@@ -7774,15 +8101,9 @@ export function ResumePreview({
       onContextMenu={handleContextMenu}
       onClick={handleContainerClick}
     >
-      <style dangerouslySetInnerHTML={{ __html: sectionCss(isMini ? `[data-rs-mini="true"]` : `[data-rs-root="${scopeId}"]`, data.settings) }} />
+      <style dangerouslySetInnerHTML={{ __html: sectionCss(isMini ? `[data-rs-mini="true"]` : `[data-rs-root="${scopeId}"]`, data.settings, template, data) }} />
       <PagedSheet isMini={isMini} isExport={isExport}>
         {inner}
-        {["photo-header", "banner-photo", "teal-left", "tech-dark"].includes(template) &&
-          (data.customSections?.length || 0) > 0 && (
-            <div className="px-6 pb-4 bg-white">
-              {renderStaticCustomSections(data, update, {})}
-            </div>
-          )}
       </PagedSheet>
 
       {/* Unified context & text formatting menu */}
@@ -7952,7 +8273,8 @@ export function ResumePreview({
 
 
 /* ---------- PDF export ---------- */
-export async function downloadResumePdfFromData(rawData: ResumeData, template: TemplateId) {
+/** Downloads a PDF of the chosen design. Returns "print" when it opened the print window instead. */
+export async function downloadResumePdfFromData(rawData: ResumeData, template: TemplateId): Promise<"downloaded" | "print"> {
   // Commit any in-progress edits by blurring active element
   if (typeof document !== "undefined" && (document.activeElement as HTMLElement)?.blur) {
     (document.activeElement as HTMLElement).blur();
@@ -7962,14 +8284,29 @@ export async function downloadResumePdfFromData(rawData: ResumeData, template: T
   const data = normalizeResumeSkills(rawData);
   const safe = safeName(data.name);
 
-  // Prefer cloning the active, already-rendered live preview in DOM
-  const livePreview = document.querySelector(
+  const letter = data.settings?.paperSize === "LETTER";
+  const [paperWidth, paperHeight] = letter ? ["8.5in", "11in"] : ["210mm", "297mm"];
+
+  // Use the resume on screen; pages without one (Results) render it off screen first.
+  let livePreview = document.querySelector(
     '[data-main-resume-preview="true"], .resume-root-container:not([data-rs-mini="true"])'
   ) as HTMLElement | null;
+  let removeOffscreen = () => {};
+  if (!livePreview) {
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;";
+    document.body.appendChild(host);
+    const { createRoot } = await import("react-dom/client");
+    const root = createRoot(host);
+    root.render(<ResumePreview template={template} data={data} isExport={true} />);
+    removeOffscreen = () => { root.unmount(); host.remove(); };
+    await new Promise(r => setTimeout(r, 150));
+    livePreview = host.querySelector(".resume-root-container");
+  }
 
-  // 1. Primary Vector PDF Export via Backend Headless Chrome (page.pdf())
+  // 1. The server prints the page with Chrome, so the PDF looks like the template and stays searchable.
   try {
-    if (livePreview && typeof fetch !== "undefined") {
+    if (livePreview) {
       const clone = livePreview.cloneNode(true) as HTMLElement;
       clone.style.transform = "none";
       clone.style.margin = "0 auto";
@@ -7999,7 +8336,7 @@ export async function downloadResumePdfFromData(rawData: ResumeData, template: T
   <title>${data.name || "Resume"}</title>
   ${links.join("\n")}
   <style>
-    @page { margin: 0; size: A4 portrait; }
+    @page { margin: 0; size: ${paperWidth} ${paperHeight}; }
     html, body {
       margin: 0;
       padding: 0;
@@ -8009,10 +8346,10 @@ export async function downloadResumePdfFromData(rawData: ResumeData, template: T
       print-color-adjust: exact !important;
     }
     .resume-root-container, .resume-page-sheet {
-      width: 210mm !important;
-      min-width: 210mm !important;
-      max-width: 210mm !important;
-      min-height: 297mm !important;
+      width: ${paperWidth} !important;
+      min-width: ${paperWidth} !important;
+      max-width: ${paperWidth} !important;
+      min-height: ${paperHeight} !important;
       margin: 0 auto !important;
       box-shadow: none !important;
       border-radius: 0 !important;
@@ -8036,51 +8373,35 @@ export async function downloadResumePdfFromData(rawData: ResumeData, template: T
 
       const { supabase } = await import("@/integrations/supabase/client");
       const { data: auth } = await supabase.auth.getSession();
-      // Guests use the local exporter below; the server renderer needs a signed-in user.
-      if (!auth.session) throw new Error("Not signed in");
-
-      const response = await fetch("/api/export-pdf", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${auth.session.access_token}`,
-        },
-        body: JSON.stringify({
-          html: fullHtml,
-          title: `${data.name || "Resume"} - Resume`,
-        }),
-      });
-
-      if (response.ok) {
-        const contentType = response.headers.get("content-type") || "";
-        if (contentType.includes("application/pdf")) {
-          const blob = await response.blob();
-          saveBlob(blob, `${safe}-${template}.pdf`);
-          return;
+      // The server renderer needs a signed-in user. One retry covers a slow first start.
+      for (let attempt = 0; auth.session && attempt < 2; attempt++) {
+        const response = await fetch("/api/export-pdf", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${auth.session.access_token}`,
+          },
+          body: JSON.stringify({
+            html: fullHtml,
+            title: `${data.name || "Resume"} - Resume`,
+          }),
+        }).catch(() => null);
+        if (response?.ok && (response.headers.get("content-type") || "").includes("application/pdf")) {
+          saveBlob(await response.blob(), `${safe}-${template}.pdf`);
+          return "downloaded";
         }
+        if (response && response.status < 500) break;
       }
     }
   } catch (backendError) {
-    console.warn("Backend headless Chrome PDF export unavailable, falling back to local exporter:", backendError);
+    console.warn("Server PDF unavailable, opening the print window instead:", backendError);
+  } finally {
+    removeOffscreen();
   }
 
-  // 2. Local Native Vector PDF Export via jsPDF + PaginatedDocumentLayout (100% searchable, never rasterized)
-  try {
-    const { ensureUnicodeFontsLoaded, generateNativeVectorPdf } = await import("./export/nativePdfExporter");
-    await ensureUnicodeFontsLoaded();
-    const result = generateNativeVectorPdf(data, template, {
-      paperSize: data.settings?.paperSize || "A4",
-    });
-    saveBlob(result.blob, `${safe}-${template}.pdf`);
-  } catch (err) {
-    console.error("Native vector PDF export failed:", err);
-    if (typeof window !== "undefined") {
-      import("sonner").then(({ toast }) =>
-        toast.error("Native PDF export failed. Use Print / Browser Save or Word (.docx) as an alternative.")
-      );
-    }
-    throw err;
-  }
+  // 2. Guests, or the server is busy: the browser's own "Save as PDF" keeps the same design.
+  await printResumeVectorPdf(rawData, template);
+  return "print";
 }
 
 /**

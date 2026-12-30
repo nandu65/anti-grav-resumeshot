@@ -61,6 +61,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -68,7 +69,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import {
   TEMPLATES, TemplateId, ResumeData, ResumePreview, TemplateMiniPreview, SAMPLE_RESUME_DATA,
-  downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeMarkdownFromData, buildResumeDataVerbatim,
+  downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeMarkdownFromData, downloadResumeTxtFromData, buildResumeDataVerbatim,
   normalizeResumeSkills, getNormalizedSectionOrder, isGenericSkillCategory, getTrueContentBottom,
   A4_WIDTH_PX, A4_HEIGHT_PX,
 } from "@/lib/resumeTemplates";
@@ -81,12 +82,22 @@ import { LazyTemplateMiniPreview } from "@/components/builder/LazyTemplateMiniPr
 import { TemplateSwitcherModal } from "@/components/TemplateSwitcherModal";
 import { TargetJobKeywordDrawer } from "@/components/TargetJobKeywordDrawer";
 import { triggerConfetti } from "@/lib/confetti";
-import { downloadPlainTextResume } from "@/lib/exportUtils";
+import { tidyBullet, tidyParagraph } from "@/lib/tidyText";
+import { DraftTextarea } from "@/components/builder/DraftTextarea";
 import { calculateFitToOnePageSettings } from "@/lib/autoFitToOnePage";
 import { TailorDiffPreviewModal, TailorDiffBullet, SummaryDiff } from "@/components/TailorDiffPreviewModal";
 import { computePreviewFitScale, PAPER_DIMENSIONS, type PaperSizeId } from "@/lib/builder/previewLayout";
 
-const EMPTY_RESUME: ResumeData = SAMPLE_RESUME_DATA;
+const EMPTY_RESUME: ResumeData = {
+  name: "", title: "", email: "", phone: "", location: "", links: [], summary: "",
+  experience: [], leadership: [], education: [], projects: [], skills: [], certifications: [],
+};
+
+type ProfileLink = "LinkedIn" | "GitHub" | "Portfolio";
+const profileLinkOf = (link: { label: string; url: string }): ProfileLink => {
+  const named = ["", "link", "url"].includes(link.label.trim().toLowerCase()) ? link.url : link.label;
+  return /linkedin/i.test(named) ? "LinkedIn" : /github/i.test(named) ? "GitHub" : "Portfolio";
+};
 
 export default function ResumeBuilder() {
   const { user, loading: authLoading } = useAuth();
@@ -333,8 +344,6 @@ export default function ResumeBuilder() {
 
   const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
   const [showFormattingPanel, setShowFormattingPanel] = useState(true);
-  const [exportLifecycle, setExportLifecycle] = useState<"idle" | "preparing" | "generating" | "validating" | "ready" | "failed">("idle");
-  const [exportDiagnosticSummary, setExportDiagnosticSummary] = useState<string>("");
   const [mobilePreviewTab, setMobilePreviewTab] = useState<"preview" | "format">("preview");
   const [mobileZoom, setMobileZoom] = useState<number>(() =>
     typeof window !== "undefined" ? Math.max(30, Math.min(100, Math.round(((window.innerWidth - 48) / A4_WIDTH_PX) * 100))) : 44
@@ -352,11 +361,6 @@ export default function ResumeBuilder() {
   const [diffModalOpen, setDiffModalOpen] = useState(false);
   const [pendingDiffBullets, setPendingDiffBullets] = useState<TailorDiffBullet[]>([]);
   const [pendingSummaryDiff, setPendingSummaryDiff] = useState<SummaryDiff | null>(null);
-  const [pendingProtectedExperience, setPendingProtectedExperience] = useState<any[]>([]);
-  const [pendingProtectedLeadership, setPendingProtectedLeadership] = useState<any[]>([]);
-  const [pendingProtectedEducation, setPendingProtectedEducation] = useState<any[]>([]);
-  const [pendingProtectedProjects, setPendingProtectedProjects] = useState<any[]>([]);
-  const [pendingGeneratedResume, setPendingGeneratedResume] = useState<any>(null);
 
   useEffect(() => {
     const el = previewContainerRef.current;
@@ -876,111 +880,59 @@ export default function ResumeBuilder() {
     projects: [...prev.projects, { name: "", tech: "", bullets: [] }]
   }));
 
-  const ACTION_VERBS = [
-    "Spearheaded", "Architected", "Engineered", "Optimized", "Accelerated",
-    "Automated", "Delivered", "Pioneered", "Streamlined", "Maximized",
-    "Overhauled", "Orchestrated", "Implemented", "Devised", "Scaled"
-  ];
-
-  const IMPACT_PHRASES = [
-    "resulting in a 34% increase in operational throughput",
-    "reducing processing latency by 45% across production workloads",
-    "saving 15+ engineering hours weekly through automated workflows",
-    "driving a 28% increase in system reliability and test coverage",
-    "accelerating team delivery speed by 40% with zero downtime",
-    "scaling active client adoption by 52% within two quarters"
-  ];
-
-  const boostBullets = (rawBullets: string[]) => {
-    return rawBullets.map((bullet) => {
-      const trimmed = bullet.trim().replace(/^[-•*]\s*/, "");
-      if (!trimmed) return "";
-      
-      // If already contains metric or strong numbers, keep structure and enhance
-      if (/\d+%|\$\d+|\d+x/i.test(trimmed)) {
-        return trimmed;
-      }
-      
-      const words = trimmed.split(" ");
-      const verb = ACTION_VERBS[Math.floor(Math.random() * ACTION_VERBS.length)];
-      const impact = IMPACT_PHRASES[Math.floor(Math.random() * IMPACT_PHRASES.length)];
-      
-      // Replace weak starts like "Worked on", "Responsible for", "Helped with"
-      let cleanText = trimmed;
-      if (/^(worked on|responsible for|helped with|assisted with|handled|managed)/i.test(cleanText)) {
-        cleanText = cleanText.replace(/^(worked on|responsible for|helped with|assisted with|handled|managed)\s*/i, "");
-      }
-      
-      return `${verb} ${cleanText.charAt(0).toLowerCase() + cleanText.slice(1)}, ${impact}.`;
-    });
-  };
-
-  const improveExperienceBullets = (index: number) => {
-    const exp = resumeData.experience[index];
-    if (!exp || exp.bullets.length === 0 || (exp.bullets.length === 1 && !exp.bullets[0].trim())) {
-      toast.error("Add some bullet points first to polish");
+  const tidyEntry = (section: "experience" | "leadership" | "projects", index: number) => {
+    const before = resumeData[section]?.[index]?.bullets ?? [];
+    if (!before.some((bullet) => bullet.trim())) {
+      toast.error("Add some bullet points first");
       return;
     }
-    const boosted = boostBullets(exp.bullets);
-    const updated = [...resumeData.experience];
-    updated[index].bullets = boosted;
-    setResumeData(prev => ({ ...prev, experience: updated }));
-    triggerConfetti();
-    toast.success("✨ Bullets upgraded with action verbs & metric XYZ formulas!");
-  };
-
-  const improveLeadershipBullets = (index: number) => {
-    const lead = (resumeData.leadership || [])[index];
-    if (!lead || lead.bullets.length === 0 || (lead.bullets.length === 1 && !lead.bullets[0].trim())) {
-      toast.error("Add some bullet points first to polish");
+    const after = before.map(tidyBullet).filter(Boolean);
+    if (after.join("\n") === before.join("\n")) {
+      toast.info("These already read cleanly. Next, add a real number: how many, how often or how much faster.");
       return;
     }
-    const boosted = boostBullets(lead.bullets);
-    const updated = [...(resumeData.leadership || [])];
-    updated[index].bullets = boosted;
-    setResumeData(prev => ({ ...prev, leadership: updated }));
-    triggerConfetti();
-    toast.success("✨ Leadership bullets upgraded with metrics & power verbs!");
+    setResumeData(prev => ({
+      ...prev,
+      [section]: (prev[section] ?? []).map((entry, i) => (i === index ? { ...entry, bullets: after } : entry)),
+    }));
+    toast.success("Wording tidied. Nothing was added to what you wrote.");
   };
 
-  const improveProjectBullets = (index: number) => {
-    const proj = resumeData.projects[index];
-    if (!proj || proj.bullets.length === 0 || (proj.bullets.length === 1 && !proj.bullets[0].trim())) {
-      toast.error("Add some bullet points first to polish");
-      return;
-    }
-    const boosted = boostBullets(proj.bullets);
-    const updated = [...resumeData.projects];
-    updated[index].bullets = boosted;
-    setResumeData(prev => ({ ...prev, projects: updated }));
-    triggerConfetti();
-    toast.success("✨ Project bullets upgraded with metrics & technical impact!");
-  };
-
-  const improveSummary = () => {
+  const tidySummary = () => {
     if (!resumeData.summary.trim()) {
       toast.error("Type or paste a draft summary first");
       return;
     }
-    const polished = `Results-driven and accomplished professional with proven experience designing and delivering high-performance scalable solutions. Recognized for accelerating project delivery by 35%, cutting operational bottlenecks by 40%, and maintaining 99.9% reliability across cross-functional engineering deliverables.`;
-    setResumeData(prev => ({ ...prev, summary: polished }));
-    triggerConfetti();
-    toast.success("✨ Executive summary boosted with action verbs & metric impact!");
+    const after = tidyParagraph(resumeData.summary);
+    if (after === resumeData.summary) {
+      toast.info("Your summary already reads cleanly.");
+      return;
+    }
+    setResumeData(prev => ({ ...prev, summary: after }));
+    toast.success("Summary tidied. Nothing was added to what you wrote.");
   };
 
+  const profileLink = (kind: ProfileLink) => resumeData.links.find(l => profileLinkOf(l) === kind)?.url ?? "";
+  const setProfileLink = (kind: ProfileLink, url: string) => setResumeData(prev => {
+    const index = prev.links.findIndex(l => profileLinkOf(l) === kind);
+    if (index < 0) return url ? { ...prev, links: [...prev.links, { label: kind, url }] } : prev;
+    if (!url) return { ...prev, links: prev.links.filter((_, i) => i !== index) };
+    const label = profileLinkOf({ label: prev.links[index].label, url }) === kind ? prev.links[index].label : kind;
+    return { ...prev, links: prev.links.map((l, i) => (i === index ? { label, url } : l)) };
+  });
+
   const handleInjectKeyword = (keyword: string) => {
-    const currentSkills = [...(resumeData.skills || [])];
-    if (currentSkills.length === 0) {
-      currentSkills.push({ category: "Technical Skills", items: [keyword] });
-    } else {
-      const firstCat = currentSkills[0];
-      if (!firstCat.items.includes(keyword)) {
-        firstCat.items = [...firstCat.items, keyword];
-      }
+    if (resumeData.skills.some(group => group.items.some(item => item.toLowerCase() === keyword.toLowerCase()))) {
+      toast.info(`"${keyword}" is already in your skills.`);
+      return;
     }
-    setResumeData(prev => ({ ...prev, skills: currentSkills }));
-    triggerConfetti();
-    toast.success(`Injected "${keyword}" into skills!`);
+    setResumeData(prev => ({
+      ...prev,
+      skills: prev.skills.length === 0
+        ? [{ category: "Skills", items: [keyword] }]
+        : prev.skills.map((group, i) => (i === 0 ? { ...group, items: [...group.items, keyword] } : group)),
+    }));
+    toast.success(`Added "${keyword}" to your skills. Keep it only if you can talk about it in an interview.`);
   };
 
   const generate = async () => {
@@ -992,174 +944,50 @@ export default function ResumeBuilder() {
     if (!user) return requireAuth("use AI polish");
     setLoading(true);
     try {
+      const { photoUrl: _photo, logoUrl: _logo, settings: _settings, ...content } = resumeData;
       const profile = {
-        ...resumeData,
+        ...content,
         links: resumeData.links.filter(l => l.url.trim()).map(l => ({ label: l.label.trim() || "Link", url: l.url.trim() })),
       };
       const { data, error } = await supabase.functions.invoke("generate-resume", { body: { profile, targetJd } });
       if (error || (data as any)?.error) {
-        toast.error((data as any)?.error || error?.message || "Failed");
+        toast.error((data as any)?.error || await getFunctionErrorMessage(error));
         return;
       }
       const generated = (data as any).resume;
 
-      // Lock down authentic facts so AI cannot alter official titles, companies, degrees, or dates
-      const protectedExperience = (generated.experience || []).map((exp: any, idx: number) => {
-        const original = resumeData.experience[idx];
-        return {
-          ...exp,
-          company: original?.company?.trim() || exp.company,
-          role: original?.role?.trim() || exp.role,
-          location: original?.location || exp.location,
-          start: original?.start || exp.start,
-          end: original?.end || exp.end,
-          bullets: Array.isArray(exp.bullets) && exp.bullets.length > 0 ? exp.bullets : (original?.bullets || []),
-        };
-      });
-
-      const protectedLeadership = (generated.leadership && generated.leadership.length > 0
-        ? generated.leadership
-        : (resumeData.leadership || [])
-      ).map((lead: any, idx: number) => {
-        const original = (resumeData.leadership || [])[idx];
-        return {
-          ...lead,
-          organization: original?.organization?.trim() || lead.organization,
-          role: original?.role?.trim() || lead.role,
-          location: original?.location || lead.location,
-          start: original?.start || lead.start,
-          end: original?.end || lead.end,
-          bullets: Array.isArray(lead.bullets) && lead.bullets.length > 0 ? lead.bullets : (original?.bullets || []),
-        };
-      });
-
-      const protectedEducation = (generated.education || resumeData.education || []).map((edu: any, idx: number) => {
-        const original = (resumeData.education || [])[idx];
-        return {
-          ...edu,
-          school: original?.school?.trim() || edu.school,
-          degree: original?.degree?.trim() || edu.degree,
-          location: original?.location || edu.location,
-          start: original?.start || edu.start,
-          end: original?.end || edu.end,
-          details: original?.details || edu.details,
-        };
-      });
-
-      const protectedProjects = (generated.projects || resumeData.projects || []).map((proj: any, idx: number) => {
-        const original = (resumeData.projects || [])[idx];
-        return {
-          ...proj,
-          name: original?.name?.trim() || proj.name,
-          tech: original?.tech || proj.tech,
-          bullets: Array.isArray(proj.bullets) && proj.bullets.length > 0 ? proj.bullets : (original?.bullets || []),
-        };
-      });
-
-      // Extract bullet differences for user side-by-side review and approval
+      // Only rewordings of lines the person already has are offered; everything else stays theirs.
       const diffBullets: TailorDiffBullet[] = [];
+      const compare = <T extends { bullets: string[] }>(
+        sectionType: TailorDiffBullet["sectionType"], prefix: string, mine: T[] | undefined, titleOf: (entry: T) => string
+      ) => (mine ?? []).forEach((entry, entryIndex) => entry.bullets.forEach((bullet, bulletIndex) => {
+        const original = bullet.trim();
+        const improved = String(generated?.[sectionType]?.[entryIndex]?.bullets?.[bulletIndex] ?? "").trim();
+        if (!original || !improved || original === improved) return;
+        diffBullets.push({
+          id: `${prefix}-${entryIndex}-${bulletIndex}`,
+          sectionType, entryIndex, bulletIndex, entryTitle: titleOf(entry), original, improved, accepted: true,
+        });
+      }));
+      compare("experience", "exp", resumeData.experience, e => [e.role, e.company].filter(Boolean).join(" | ") || "Role");
+      compare("leadership", "lead", resumeData.leadership, l => [l.role, l.organization].filter(Boolean).join(" | ") || "Role");
+      compare("projects", "proj", resumeData.projects, p => p.name || "Project");
 
-      // 1. Experience bullets
-      protectedExperience.forEach((exp: any, expIdx: number) => {
-        const origExp = resumeData.experience[expIdx];
-        const origBullets = origExp?.bullets || [];
-        const genBullets = exp.bullets || [];
-        const maxLen = Math.max(origBullets.length, genBullets.length);
-
-        for (let bIdx = 0; bIdx < maxLen; bIdx++) {
-          const original = (origBullets[bIdx] || "").trim();
-          const improved = (genBullets[bIdx] || "").trim();
-          if (original !== improved) {
-            diffBullets.push({
-              id: `exp-${expIdx}-${bIdx}`,
-              sectionType: "experience",
-              entryIndex: expIdx,
-              bulletIndex: bIdx,
-              entryTitle: `${exp.role || "Role"} | ${exp.company || "Company"}`,
-              original,
-              improved: improved || original,
-              accepted: true,
-            });
-          }
-        }
-      });
-
-      // 2. Leadership bullets
-      protectedLeadership.forEach((lead: any, leadIdx: number) => {
-        const origLead = (resumeData.leadership || [])[leadIdx];
-        const origBullets = origLead?.bullets || [];
-        const genBullets = lead.bullets || [];
-        const maxLen = Math.max(origBullets.length, genBullets.length);
-
-        for (let bIdx = 0; bIdx < maxLen; bIdx++) {
-          const original = (origBullets[bIdx] || "").trim();
-          const improved = (genBullets[bIdx] || "").trim();
-          if (original !== improved) {
-            diffBullets.push({
-              id: `lead-${leadIdx}-${bIdx}`,
-              sectionType: "leadership",
-              entryIndex: leadIdx,
-              bulletIndex: bIdx,
-              entryTitle: `${lead.role || "Role"} | ${lead.organization || "Organization"}`,
-              original,
-              improved: improved || original,
-              accepted: true,
-            });
-          }
-        }
-      });
-
-      // 3. Projects bullets
-      protectedProjects.forEach((proj: any, projIdx: number) => {
-        const origProj = (resumeData.projects || [])[projIdx];
-        const origBullets = origProj?.bullets || [];
-        const genBullets = proj.bullets || [];
-        const maxLen = Math.max(origBullets.length, genBullets.length);
-
-        for (let bIdx = 0; bIdx < maxLen; bIdx++) {
-          const original = (origBullets[bIdx] || "").trim();
-          const improved = (genBullets[bIdx] || "").trim();
-          if (original !== improved) {
-            diffBullets.push({
-              id: `proj-${projIdx}-${bIdx}`,
-              sectionType: "projects",
-              entryIndex: projIdx,
-              bulletIndex: bIdx,
-              entryTitle: proj.name || "Project",
-              original,
-              improved: improved || original,
-              accepted: true,
-            });
-          }
-        }
-      });
-
-      // 4. Professional Summary diff
-      let summaryDiff: SummaryDiff | null = null;
       const originalSummary = (resumeData.summary || "").trim();
-      const improvedSummary = (generated.summary || "").trim();
-      if (originalSummary !== improvedSummary && improvedSummary) {
-        summaryDiff = {
-          original: originalSummary,
-          improved: improvedSummary,
-          accepted: true,
-        };
-      }
+      const improvedSummary = String(generated?.summary ?? "").trim();
+      const summaryDiff: SummaryDiff | null = improvedSummary && improvedSummary !== originalSummary
+        ? { original: originalSummary, improved: improvedSummary, accepted: true }
+        : null;
 
-      setPendingProtectedExperience(protectedExperience);
-      setPendingProtectedLeadership(protectedLeadership);
-      setPendingProtectedEducation(protectedEducation);
-      setPendingProtectedProjects(protectedProjects);
-      setPendingGeneratedResume(generated);
       setPendingDiffBullets(diffBullets);
       setPendingSummaryDiff(summaryDiff);
 
-      // Open side-by-side diff review modal if improvements exist
       if (diffBullets.length > 0 || summaryDiff) {
+        const count = diffBullets.length + (summaryDiff ? 1 : 0);
         setDiffModalOpen(true);
-        toast.info(`AI generated ${diffBullets.length + (summaryDiff ? 1 : 0)} improvements. Review & accept below.`);
+        toast.info(`${count} suggested ${count === 1 ? "change" : "changes"}. Pick the ones you want.`);
       } else {
-        toast.success("Resume already closely matches target requirements!");
+        toast.success("Your wording is already clear, so there is nothing to change.");
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
@@ -1172,116 +1000,33 @@ export default function ResumeBuilder() {
     acceptedDiffs: TailorDiffBullet[],
     appliedSummary: SummaryDiff | null
   ) => {
-    // 1. Rebuild experience bullets based on user's accept/discard choices
-    const finalExperience = (pendingProtectedExperience.length ? pendingProtectedExperience : resumeData.experience).map((exp, expIdx) => {
-      const origExp = resumeData.experience[expIdx];
-      const origBullets = origExp?.bullets || [];
-      const genBullets = exp.bullets || [];
-      const maxLen = Math.max(origBullets.length, genBullets.length);
-
-      const bullets: string[] = [];
-      for (let bIdx = 0; bIdx < maxLen; bIdx++) {
-        const diff = acceptedDiffs.find(
-          (d) => d.sectionType === "experience" && d.entryIndex === expIdx && d.bulletIndex === bIdx
-        );
-        if (diff) {
-          bullets.push(diff.accepted ? diff.improved : (diff.original || genBullets[bIdx]));
-        } else if (bIdx < genBullets.length) {
-          bullets.push(genBullets[bIdx]);
-        } else if (bIdx < origBullets.length) {
-          bullets.push(origBullets[bIdx]);
-        }
-      }
-      return {
-        ...exp,
-        bullets: bullets.filter(Boolean),
-      };
-    });
-
-    // 2. Rebuild leadership bullets
-    const finalLeadership = (pendingProtectedLeadership.length ? pendingProtectedLeadership : (resumeData.leadership || [])).map((lead, leadIdx) => {
-      const origLead = (resumeData.leadership || [])[leadIdx];
-      const origBullets = origLead?.bullets || [];
-      const genBullets = lead.bullets || [];
-      const maxLen = Math.max(origBullets.length, genBullets.length);
-
-      const bullets: string[] = [];
-      for (let bIdx = 0; bIdx < maxLen; bIdx++) {
-        const diff = acceptedDiffs.find(
-          (d) => d.sectionType === "leadership" && d.entryIndex === leadIdx && d.bulletIndex === bIdx
-        );
-        if (diff) {
-          bullets.push(diff.accepted ? diff.improved : (diff.original || genBullets[bIdx]));
-        } else if (bIdx < genBullets.length) {
-          bullets.push(genBullets[bIdx]);
-        } else if (bIdx < origBullets.length) {
-          bullets.push(origBullets[bIdx]);
-        }
-      }
-      return {
-        ...lead,
-        bullets: bullets.filter(Boolean),
-      };
-    });
-
-    // 3. Rebuild projects bullets
-    const finalProjects = (pendingProtectedProjects.length ? pendingProtectedProjects : (resumeData.projects || [])).map((proj, projIdx) => {
-      const origProj = (resumeData.projects || [])[projIdx];
-      const origBullets = origProj?.bullets || [];
-      const genBullets = proj.bullets || [];
-      const maxLen = Math.max(origBullets.length, genBullets.length);
-
-      const bullets: string[] = [];
-      for (let bIdx = 0; bIdx < maxLen; bIdx++) {
-        const diff = acceptedDiffs.find(
-          (d) => d.sectionType === "projects" && d.entryIndex === projIdx && d.bulletIndex === bIdx
-        );
-        if (diff) {
-          bullets.push(diff.accepted ? diff.improved : (diff.original || genBullets[bIdx]));
-        } else if (bIdx < genBullets.length) {
-          bullets.push(genBullets[bIdx]);
-        } else if (bIdx < origBullets.length) {
-          bullets.push(origBullets[bIdx]);
-        }
-      }
-      return {
-        ...proj,
-        bullets: bullets.filter(Boolean),
-      };
-    });
-
-    // 4. Summary
-    const finalSummary = appliedSummary?.accepted
-      ? appliedSummary.improved
-      : (resumeData.summary || "");
-
-    // 5. Skills
-    const generatedSkills = pendingGeneratedResume?.skills;
-    const finalSkills = generatedSkills && generatedSkills.length > 0
-      ? generatedSkills
-      : resumeData.skills;
-
+    // Change only the accepted lines, and only where the line is still the one that was reviewed.
+    const apply = <T extends { bullets: string[] }>(sectionType: TailorDiffBullet["sectionType"], entries: T[]): T[] =>
+      entries.map((entry, entryIndex) => ({
+        ...entry,
+        bullets: entry.bullets.map((bullet, bulletIndex) => {
+          const diff = acceptedDiffs.find(d =>
+            d.accepted && d.sectionType === sectionType && d.entryIndex === entryIndex && d.bulletIndex === bulletIndex);
+          return diff && diff.original === bullet.trim() ? diff.improved : bullet;
+        }),
+      }));
     const acceptedCount = acceptedDiffs.filter((d) => d.accepted).length + (appliedSummary?.accepted ? 1 : 0);
+    if (acceptedCount === 0) {
+      toast.info("No changes applied. Your resume is as you wrote it.");
+      return;
+    }
 
-    const currentSettings = {
-      ...resumeData.settings,
-      skillsLayout: resumeData.settings?.skillsLayout || "horizontal",
-    };
-
-    setResumeData(normalizeResumeSkills({
-      ...resumeData,
-      summary: finalSummary,
-      experience: finalExperience,
-      leadership: finalLeadership,
-      education: pendingProtectedEducation.length ? pendingProtectedEducation : resumeData.education,
-      projects: finalProjects,
-      skills: finalSkills,
+    setResumeData(prev => ({
+      ...prev,
+      summary: appliedSummary?.accepted ? appliedSummary.improved : prev.summary,
+      experience: apply("experience", prev.experience),
+      leadership: apply("leadership", prev.leadership || []),
+      projects: apply("projects", prev.projects),
       _isPolished: true,
-      settings: currentSettings,
     }));
-
-    toast.success(`Applied ${acceptedCount} approved improvements to your resume!`);
-    setShowEditHint(true);
+    setPendingDiffBullets([]);
+    setPendingSummaryDiff(null);
+    toast.success(`Applied ${acceptedCount} ${acceptedCount === 1 ? "change" : "changes"} to your resume.`);
   };
 
   const handleAutoFitToOnePage = () => {
@@ -1308,65 +1053,36 @@ export default function ResumeBuilder() {
   };
 
   const printPdf = async () => {
-    const toastId = toast.loading("Opening crisp vector print dialog...");
+    const toastId = toast.loading("Opening the print window...");
     try {
       await new Promise(r => setTimeout(r, 60));
       await printResumeVectorPdf(resumeData, template);
-      toast.success("Select 'Save as PDF' to save with 100% vector quality!", { id: toastId });
+      toast.success("The print window is open.", { id: toastId });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to open print dialog", { id: toastId });
     }
   };
 
   const downloadPdf = async () => {
-    setExportLifecycle("preparing");
-    const toastId = toast.loading("Preparing native vector PDF...");
+    const toastId = toast.loading("Preparing your PDF...");
     try {
-      setExportLifecycle("generating");
       await new Promise(r => setTimeout(r, 80));
-      await downloadResumePdfFromData(resumeData, template);
-      setExportLifecycle("ready");
-      toast.success("Native vector PDF downloaded!", { id: toastId });
+      const result = await downloadResumePdfFromData(resumeData, template);
+      toast.success(result === "print" ? 'Choose "Save as PDF" in the print window.' : "PDF downloaded.", { id: toastId });
     } catch (e) {
-      setExportLifecycle("failed");
       toast.error(e instanceof Error ? e.message : "Failed to generate PDF — try Print or DOCX.", { id: toastId });
     }
   };
 
   const downloadDocx = async () => {
-    setExportLifecycle("generating");
     const toastId = toast.loading("Generating editable Word document...");
     try {
       await downloadResumeDocxFromData(resumeData, template);
-      setExportLifecycle("ready");
       toast.success("Editable Word (.docx) downloaded!", { id: toastId });
     } catch (e) {
-      setExportLifecycle("failed");
       toast.error(e instanceof Error ? e.message : "Failed to generate Word document", { id: toastId });
     }
   };
-
-  const verifyCurrentExport = async () => {
-    if (!resumeData) return;
-    setExportLifecycle("validating");
-    try {
-      const [{ ensureUnicodeFontsLoaded, generateNativeVectorPdf }, { validateExportedPdf }] = await Promise.all([
-        import("@/lib/export/nativePdfExporter"),
-        import("@/lib/export/documentValidator"),
-      ]);
-      await ensureUnicodeFontsLoaded();
-      const pdfRes = generateNativeVectorPdf(resumeData, template, { paperSize: activePaperSize });
-      const report = await validateExportedPdf(pdfRes.bytes, resumeData, activePaperSize);
-      setExportDiagnosticSummary(
-        `Verified: ${report.pageCount} page(s), ${activePaperSize}, ${report.hasSelectableText ? "searchable text" : "no text"}, ${report.missingRequiredFields.length} missing fields`
-      );
-      setExportLifecycle("ready");
-    } catch (err) {
-      setExportLifecycle("failed");
-      setExportDiagnosticSummary(err instanceof Error ? err.message : "Export validation failed");
-    }
-  };
-
 
   const loadVersions = useCallback(async () => {
     if (!user) return;
@@ -1453,7 +1169,7 @@ export default function ResumeBuilder() {
             </div>
             <div>
               <h1 className="font-display text-3xl font-bold tracking-tight">AI Resume Builder</h1>
-              <p className="text-muted-foreground text-sm mt-1">Fill in your info — AI writes polished bullets and formats it into a template.</p>
+              <p className="text-muted-foreground text-sm mt-1">Fill in your details, choose a template and download. AI can tidy the wording without changing the facts.</p>
             </div>
           </div>
 
@@ -1908,12 +1624,12 @@ export default function ResumeBuilder() {
                       className="w-full justify-start gap-2.5 hover:bg-emerald-500/10 text-emerald-400 hover:text-emerald-300 text-xs h-9 font-semibold"
                       onClick={downloadPdf}
                       disabled={!resumeData || !resumeData.name}
-                      title="100% razor-sharp vector text, selectable, instant 1-click download"
+                      title="Download as PDF"
                     >
                       <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                       <div className="flex flex-col items-start text-left leading-tight">
-                        <span>Vector PDF (1-Click)</span>
-                        <span className="text-[9.5px] font-normal text-zinc-400">Crisp vector text & direct download</span>
+                        <span>PDF</span>
+                        <span className="text-[9.5px] font-normal text-zinc-400">Looks the same as on screen</span>
                       </div>
                     </Button>
                     <Button
@@ -1924,33 +1640,15 @@ export default function ResumeBuilder() {
                       title="Print directly or save via browser print dialog"
                     >
                       <Printer className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
-                      <span>Print / Browser Save</span>
+                      <span>Print</span>
                     </Button>
                     <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={downloadDocx} disabled={!resumeData || !resumeData.name}><FileEdit className="h-3.5 w-3.5 text-emerald-400 shrink-0" /> Word (.docx)</Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => { downloadPlainTextResume(resumeData); triggerConfetti(); }} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" /> Plain Text (.txt)</Button>
+                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => { downloadResumeTxtFromData(resumeData); triggerConfetti(); }} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" /> Plain Text (.txt)</Button>
                     <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-white/10 text-zinc-200 hover:text-white text-xs h-8" onClick={() => downloadResumeMarkdownFromData(resumeData)} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-sky-400 shrink-0" /> Markdown (.md)</Button>
                     <div className="mt-1.5 pt-1.5 border-t border-white/10 space-y-1.5">
                       <div className="px-2 flex items-center justify-between text-[10px] text-zinc-400">
                         <span>{activePaperDims.label} · {Math.max(1, Math.ceil(sheetHeight / activePaperDims.heightPx))}p</span>
-                        <span className="uppercase font-mono text-emerald-400">{exportLifecycle}</span>
                       </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        data-testid="verify-export-btn"
-                        onClick={verifyCurrentExport}
-                        disabled={!resumeData || !resumeData.name}
-                        className="w-full h-7 text-[11px] border-white/10 bg-[#11141b] text-zinc-200 hover:text-white"
-                      >
-                        <ShieldCheck className="h-3 w-3 mr-1.5 text-emerald-400" />
-                        Verify Exported PDF
-                      </Button>
-                      {exportDiagnosticSummary && (
-                        <p className="px-2 text-[10px] text-emerald-300 leading-snug" data-testid="export-diagnostic-summary">
-                          {exportDiagnosticSummary}
-                        </p>
-                      )}
                     </div>
                   </PopoverContent>
                 </Popover>
@@ -2031,7 +1729,7 @@ export default function ResumeBuilder() {
                                       </Button>
                                     </>
                                   )}
-                                  <Button variant="ghost" size="sm" onClick={downloadPdf} className="h-7 w-7 p-0 text-zinc-400 hover:text-white" title="Download Vector PDF">
+                                  <Button variant="ghost" size="sm" onClick={downloadPdf} className="h-7 w-7 p-0 text-zinc-400 hover:text-white" title="Download PDF">
                                     <Download className="h-4 w-4" />
                                   </Button>
                                 </div>
@@ -2133,20 +1831,30 @@ export default function ResumeBuilder() {
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Full Name</Label>
-                      <Input value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="John Doe" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-name" />
+                      <Input aria-label="Full Name" value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="John Doe" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-name" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Job Title</Label>
-                      <Input value={resumeData.title} onChange={e => setResumeData({ ...resumeData, title: e.target.value })} placeholder="Software Engineer" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-title" />
+                      <Input aria-label="Job Title" value={resumeData.title} onChange={e => setResumeData({ ...resumeData, title: e.target.value })} placeholder="Software Engineer" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-title" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Email</Label>
-                      <Input value={resumeData.email} onChange={e => setResumeData({ ...resumeData, email: e.target.value })} placeholder="john@example.com" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-email" />
+                      <Input aria-label="Email" value={resumeData.email} onChange={e => setResumeData({ ...resumeData, email: e.target.value })} placeholder="john@example.com" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-email" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Phone</Label>
-                      <Input value={resumeData.phone} onChange={e => setResumeData({ ...resumeData, phone: e.target.value })} placeholder="+1 (555) 000-0000" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-phone" />
+                      <Input aria-label="Phone" value={resumeData.phone} onChange={e => setResumeData({ ...resumeData, phone: e.target.value })} placeholder="+1 (555) 000-0000" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-phone" />
                     </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
+                      <Input aria-label="Location" value={resumeData.location} onChange={e => setResumeData({ ...resumeData, location: e.target.value })} placeholder="Pune, Maharashtra" className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" name="resume-location" />
+                    </div>
+                    {(["LinkedIn", "GitHub", "Portfolio"] as const).map(kind => (
+                      <div key={kind} className="space-y-1.5">
+                        <Label htmlFor={`resume-${kind.toLowerCase()}`} className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">{kind === "Portfolio" ? "Portfolio or website" : kind}</Label>
+                        <Input id={`resume-${kind.toLowerCase()}`} value={profileLink(kind)} onChange={e => setProfileLink(kind, e.target.value.trim())} placeholder={{ LinkedIn: "linkedin.com/in/your-name", GitHub: "github.com/your-name", Portfolio: "your-site.com" }[kind]} className="rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -2706,16 +2414,17 @@ export default function ResumeBuilder() {
                           type="button"
                           variant="outline" 
                           size="sm" 
-                          onClick={improveSummary}
+                          onClick={tidySummary}
                           className="h-8 rounded-full text-[10px] font-bold gap-1.5 bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 hover:border-emerald-500/60 shadow-sm transition-all cursor-pointer"
-                          title="Boost executive summary with high-impact action metrics"
+                          title="Fix spacing, capitals and punctuation"
                         >
                             <Sparkles className="h-3 w-3" />
-                            AI POLISH
+                            TIDY UP
                         </Button>
                      </div>
                    </div>
-                   <Textarea 
+                   <Textarea
+                     aria-label="Professional summary"
                      value={resumeData.summary} 
                      onChange={e => setResumeData({ ...resumeData, summary: e.target.value })} 
                      placeholder="A brief overview of your professional background..." 
@@ -2803,25 +2512,25 @@ export default function ResumeBuilder() {
                                  <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                    <div className="space-y-1.5">
                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Company</Label>
-                                     <Input value={exp.company} onChange={e => { const n = [...resumeData.experience]; n[i].company = e.target.value; setResumeData({ ...resumeData, experience: n }); }} placeholder="Company" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Input aria-label="Company" value={exp.company} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], company: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Company" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                    </div>
                                    <div className="space-y-1.5">
                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Role</Label>
-                                     <Input value={exp.role} onChange={e => { const n = [...resumeData.experience]; n[i].role = e.target.value; setResumeData({ ...resumeData, experience: n }); }} placeholder="Role" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Input aria-label="Role" value={exp.role} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], role: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Role" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                    </div>
                                  </div>
                                  <div className="grid sm:grid-cols-3 gap-4 mb-4">
                                    <div className="space-y-1.5">
                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
-                                     <Input value={exp.location} onChange={e => { const n = [...resumeData.experience]; n[i].location = e.target.value; setResumeData({ ...resumeData, experience: n }); }} placeholder="Remote / City" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Input aria-label="Location" value={exp.location} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Remote / City" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                    </div>
                                    <div className="space-y-1.5">
                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Start Date</Label>
-                                      <Input value={exp.start} onChange={e => { const n = [...resumeData.experience]; n[i].start = e.target.value; setResumeData({ ...resumeData, experience: n }); }} placeholder="Jan 2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Input aria-label="Start Date" value={exp.start} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Jan 2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                     </div>
                                     <div className="space-y-1.5">
                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">End Date</Label>
-                                      <Input value={exp.end} onChange={e => { const n = [...resumeData.experience]; n[i].end = e.target.value; setResumeData({ ...resumeData, experience: n }); }} placeholder="Present" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Input aria-label="End Date" value={exp.end} onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, experience: n }); }} placeholder="Present" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                     </div>
                                   </div>
                                   <div className="space-y-2">
@@ -2831,23 +2540,24 @@ export default function ResumeBuilder() {
                                           Impact Bullets
                                         </Label>
                                         <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono">
-                                          XYZ Formula
+                                          What you did + the result
                                         </span>
                                       </div>
                                       <Button 
                                         type="button" 
                                         size="sm" 
-                                        onClick={() => improveExperienceBullets(i)}
+                                        onClick={() => tidyEntry("experience", i)}
                                         className="h-7 px-2.5 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-lg shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer transition-all"
-                                        title="Auto-transform bullets with Action Verbs + Metrics + Impact"
+                                        title="Start with the verb and fix spacing. Adds no new claims."
                                       >
                                         <Sparkles className="h-3.5 w-3.5" />
-                                        <span>AI Boost Bullets</span>
+                                        <span>Tidy wording</span>
                                       </Button>
                                     </div>
                                     <Textarea 
+                                      aria-label="Role bullets, one per line"
                                       value={exp.bullets.join('\n')} 
-                                      onChange={e => { const n = [...resumeData.experience]; n[i].bullets = e.target.value.split('\n'); setResumeData({ ...resumeData, experience: n }); }} 
+                                      onChange={e => { const n = [...resumeData.experience]; n[i] = { ...n[i], bullets: e.target.value.split('\n') }; setResumeData({ ...resumeData, experience: n }); }} 
                                       placeholder="• Spearheaded migration of auth service, cutting latency by 45%&#10;• Engineered automated CI/CD pipeline saving 15+ hours weekly" 
                                       className="min-h-[110px] rounded-xl border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-600 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
                                       spellCheck={spellCheckEnabled} 
@@ -3016,11 +2726,25 @@ export default function ResumeBuilder() {
                                  <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                    <div className="space-y-1.5">
                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Organization</Label>
-                                     <Input value={lead.organization} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i].organization = e.target.value; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Organization" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Input aria-label="Organization" value={lead.organization} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], organization: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Organization" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                    </div>
                                    <div className="space-y-1.5">
                                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Role</Label>
-                                     <Input value={lead.role} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i].role = e.target.value; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Role" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                     <Input aria-label="Role" value={lead.role} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], role: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="Role" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                   </div>
+                                 </div>
+                                 <div className="grid sm:grid-cols-3 gap-4 mb-4">
+                                   <div className="space-y-1.5">
+                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
+                                     <Input aria-label="Location" value={lead.location || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="City" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                   </div>
+                                   <div className="space-y-1.5">
+                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Start Date</Label>
+                                     <Input aria-label="Start Date" value={lead.start || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="2021" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                   </div>
+                                   <div className="space-y-1.5">
+                                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">End Date</Label>
+                                     <Input aria-label="End Date" value={lead.end || ""} onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, leadership: n }); }} placeholder="2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                    </div>
                                  </div>
                                  <div className="space-y-2">
@@ -3030,23 +2754,24 @@ export default function ResumeBuilder() {
                                           Leadership Bullets
                                         </Label>
                                         <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono">
-                                          XYZ Formula
+                                          What you did + the result
                                         </span>
                                       </div>
                                       <Button 
                                         type="button" 
                                         size="sm" 
-                                        onClick={() => improveLeadershipBullets(i)}
+                                        onClick={() => tidyEntry("leadership", i)}
                                         className="h-7 px-2.5 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-lg shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer transition-all"
-                                        title="Auto-transform leadership bullets with action verbs & impact"
+                                        title="Start with the verb and fix spacing. Adds no new claims."
                                       >
                                         <Sparkles className="h-3.5 w-3.5" />
-                                        <span>AI Boost Bullets</span>
+                                        <span>Tidy wording</span>
                                       </Button>
                                     </div>
                                     <Textarea 
+                                      aria-label="Leadership bullets, one per line"
                                       value={(lead.bullets || []).join('\n')} 
-                                      onChange={e => { const n = [...(resumeData.leadership || [])]; n[i].bullets = e.target.value.split('\n'); setResumeData({ ...resumeData, leadership: n }); }} 
+                                      onChange={e => { const n = [...(resumeData.leadership || [])]; n[i] = { ...n[i], bullets: e.target.value.split('\n') }; setResumeData({ ...resumeData, leadership: n }); }} 
                                       placeholder="• Mentored team of 6 engineers and drove agile sprint rituals&#10;• Orchestrated cross-team delivery boosting throughput by 30%" 
                                       className="min-h-[100px] rounded-xl border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-600 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
                                       spellCheck={spellCheckEnabled} 
@@ -3146,41 +2871,41 @@ export default function ResumeBuilder() {
                                    <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">School</Label>
-                                       <Input value={edu.school} onChange={e => { const n = [...resumeData.education]; n[i].school = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="University Name" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="School" value={edu.school} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], school: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="University Name" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Degree</Label>
-                                       <Input value={edu.degree} onChange={e => { const n = [...resumeData.education]; n[i].degree = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="B.S. in Computer Science" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="Degree" value={edu.degree} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], degree: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="B.S. in Computer Science" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                    </div>
                                    <div className="grid sm:grid-cols-3 gap-4 mb-4">
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Location</Label>
-                                       <Input value={edu.location} onChange={e => { const n = [...resumeData.education]; n[i].location = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="City, State" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="Location" value={edu.location} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], location: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="City, State" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Start Date</Label>
-                                       <Input value={edu.start} onChange={e => { const n = [...resumeData.education]; n[i].start = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="2018" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="Start Date" value={edu.start} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], start: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="2018" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">End Date</Label>
-                                       <Input value={edu.end} onChange={e => { const n = [...resumeData.education]; n[i].end = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="End Date" value={edu.end} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], end: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="2022" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                    </div>
                                    <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Details / CGPA / % / Honors</Label>
-                                       <Input value={edu.details} onChange={e => { const n = [...resumeData.education]; n[i].details = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="8.9 CGPA, 94.2%, Dean's List..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="Details / CGPA / % / Honors" value={edu.details} onChange={e => { const n = [...resumeData.education]; n[i] = { ...n[i], details: e.target.value }; setResumeData({ ...resumeData, education: n }); }} placeholder="8.9 CGPA, 94.2%, Dean's List..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Specialization / Stream</Label>
-                                       <Input value={(edu as any).specialization || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).specialization = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="Finance, Computer Science..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="Specialization / Stream" value={(edu as any).specialization || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).specialization = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="Finance, Computer Science..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                    </div>
                                    <div className="grid sm:grid-cols-2 gap-4">
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">University / Board</Label>
-                                       <Input value={(edu as any).university || (edu as any).board || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).university = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="CBSE, Mumbai University..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                       <Input aria-label="University / Board" value={(edu as any).university || (edu as any).board || ""} onChange={e => { const n = [...resumeData.education]; (n[i] as any).university = e.target.value; setResumeData({ ...resumeData, education: n }); }} placeholder="CBSE, Mumbai University..." className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                      </div>
                                      <div className="space-y-1.5">
                                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Completion Status</Label>
@@ -3282,11 +3007,11 @@ export default function ResumeBuilder() {
                                   <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                     <div className="space-y-1.5">
                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Project Name</Label>
-                                      <Input value={proj.name} onChange={e => { const n = [...resumeData.projects]; n[i].name = e.target.value; setResumeData({ ...resumeData, projects: n }); }} placeholder="Project Alpha" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Input aria-label="Project Name" value={proj.name} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], name: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="Project Alpha" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                     </div>
                                     <div className="space-y-1.5">
                                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 ml-1">Technologies</Label>
-                                      <Input value={proj.tech} onChange={e => { const n = [...resumeData.projects]; n[i].tech = e.target.value; setResumeData({ ...resumeData, projects: n }); }} placeholder="React, Node.js, AWS" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
+                                      <Input aria-label="Technologies" value={proj.tech} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], tech: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="React, Node.js, AWS" className="h-9 rounded-lg border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" />
                                     </div>
                                   </div>
                                   <div className="space-y-2">
@@ -3296,23 +3021,24 @@ export default function ResumeBuilder() {
                                           Project Highlights & Impact
                                         </Label>
                                         <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono">
-                                          XYZ Formula
+                                          What you did + the result
                                         </span>
                                       </div>
                                       <Button 
                                         type="button" 
                                         size="sm" 
-                                        onClick={() => improveProjectBullets(i)}
+                                        onClick={() => tidyEntry("projects", i)}
                                         className="h-7 px-2.5 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-lg shadow-md shadow-emerald-500/20 gap-1.5 cursor-pointer transition-all"
-                                        title="Auto-transform project highlights into quantifiable impact formulas"
+                                        title="Start with the verb and fix spacing. Adds no new claims."
                                       >
                                         <Sparkles className="h-3.5 w-3.5" />
-                                        <span>AI Boost Bullets</span>
+                                        <span>Tidy wording</span>
                                       </Button>
                                     </div>
                                     <Textarea 
+                                      aria-label="Project bullets, one per line"
                                       value={proj.bullets.join('\n')} 
-                                      onChange={e => { const n = [...resumeData.projects]; n[i].bullets = e.target.value.split('\n'); setResumeData({ ...resumeData, projects: n }); }} 
+                                      onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], bullets: e.target.value.split('\n') }; setResumeData({ ...resumeData, projects: n }); }} 
                                       placeholder="• Architected microservices cluster handling 10k+ req/sec with 99.9% uptime&#10;• Built real-time analytics dashboard with WebSockets" 
                                       className="min-h-[90px] rounded-xl border-white/10 bg-[#0d0f14] text-zinc-100 placeholder:text-zinc-600 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60 resize-none" 
                                       spellCheck={spellCheckEnabled} 
@@ -3369,9 +3095,9 @@ export default function ResumeBuilder() {
                                 <SectionStyleControls value={resumeData.settings?.sections || {}} onChange={sections => setResumeData(prev => ({ ...prev, settings: { ...prev.settings, sections } }))} baseSize={resumeData.settings?.fontSize || 11} sectionKey="skills" hideHeader />
                             </PopoverContent>
                         </Popover>
-                        <Button variant="outline" size="sm" className="h-8 rounded-full text-[10px] font-bold gap-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/50 shadow-sm transition-all">
-                            <Sparkles className="h-3 w-3" />
-                            ATS OPTIMIZE
+                        <Button type="button" variant="outline" size="sm" onClick={() => setShowTargetJdDrawer(true)} title="Compare your skills with a job description" className="h-8 rounded-full text-[10px] font-bold gap-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/50 shadow-sm transition-all">
+                            <Target className="h-3 w-3" />
+                            MATCH TO A JOB
                         </Button>
                      </div>
                    </div>
@@ -3420,10 +3146,11 @@ export default function ResumeBuilder() {
                             </button>
                           </div>
                         </div>
-                        <Textarea 
+                        <DraftTextarea
+                          aria-label="Skills"
                           value={resumeData.skills.map(s => isGenericSkillCategory(s.category) ? s.items.join(', ') : `${s.category}: ${s.items.join(', ')}`).join('\n')} 
-                          onChange={e => {
-                            const lines = e.target.value.split('\n').filter(Boolean);
+                          onText={text => {
+                            const lines = text.split('\n').filter(line => line.trim());
                             const newSkills = lines.map(line => {
                                 const parts = line.split(':');
                                 if (parts.length > 1 && parts[0].trim() && !parts[0].includes(',')) {
@@ -3472,9 +3199,11 @@ export default function ResumeBuilder() {
                                 </PopoverContent>
                             </Popover>
                         </div>
-                        <Textarea 
-                          value={resumeData.certifications.join('\n')} 
-                          onChange={e => setResumeData({ ...resumeData, certifications: e.target.value.split('\n').filter(Boolean) })} 
+                        <DraftTextarea
+                          id="section-certs"
+                          aria-label="Certifications, one per line"
+                          value={resumeData.certifications.join('\n')}
+                          onText={text => setResumeData(prev => ({ ...prev, certifications: text.split('\n').map(line => line.trim()).filter(Boolean) }))} 
                           placeholder="AWS Certified Developer, PMP..." 
                           className="min-h-[60px] rounded-xl border-white/10 bg-[#161922] text-zinc-100 placeholder:text-zinc-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500/60" 
                         />
@@ -3647,7 +3376,7 @@ export default function ResumeBuilder() {
                             <h3 className="font-display font-bold text-emerald-400 tracking-tight text-base">✨ AI RESUME POLISH</h3>
                           </div>
                           <p className="text-xs text-zinc-400 ml-7">
-                            "Let AI transform your resume into stronger, job-ready content."
+                            Clearer wording for the lines you already wrote. You choose which changes to keep.
                           </p>
                         </div>
 
@@ -3659,7 +3388,7 @@ export default function ResumeBuilder() {
                           <Textarea 
                             value={targetJd} 
                             onChange={e => setTargetJd(e.target.value)} 
-                            placeholder="Paste the job description you're applying for to optimize your resume bullets and skills..." 
+                            placeholder="Optional: paste the job advert, so the summary puts your most relevant experience first..." 
                             className="min-h-[120px] bg-[#0d0f14] rounded-xl border-white/10 focus:border-emerald-500/50 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500" 
                           />
                         </div>
@@ -3676,13 +3405,10 @@ export default function ResumeBuilder() {
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                             {[
-                              "Preserve official job titles & companies strictly",
-                              "No hallucinated tasks or fake domains",
-                              "Rewrite bullets with strong action verbs",
-                              "Highlight genuine transferable skills",
-                              "Natural JD keyword & ATS alignment",
-                              "Compact & categorized skills layout",
-                              "Grounded executive profile summary"
+                              "Keeps job titles, companies and dates exactly as they are",
+                              "Never adds numbers, tools, skills or roles",
+                              "Makes each line shorter and starts it with the verb",
+                              "Shows every change before it touches your resume"
                             ].map((text, idx) => (
                               <div key={idx} className="flex items-start gap-2 group/item">
                                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400/70 mt-0.5 shrink-0 group-hover/item:text-emerald-400 transition-colors" />
@@ -3719,8 +3445,7 @@ export default function ResumeBuilder() {
                               {[
                                 "Analyzing your experience",
                                 "Improving your wording",
-                                "Matching relevant keywords",
-                                "Optimizing for ATS"
+                                "Checking that nothing was invented"
                               ].map((text, idx) => (
                                 <div 
                                   key={idx} 
@@ -3739,8 +3464,8 @@ export default function ResumeBuilder() {
                                 <div className="flex items-start gap-3">
                                   <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
                                   <div>
-                                    <p className="text-xs font-bold text-emerald-400">✓ Resume polished with AI</p>
-                                    <p className="text-[10px] text-zinc-400 mt-0.5">"Your content has been optimized with strong verbs and ATS alignment."</p>
+                                    <p className="text-xs font-bold text-emerald-400">✓ Wording improved with AI</p>
+                                    <p className="text-[10px] text-zinc-400 mt-0.5">Your facts are unchanged. Give it a last read before you send it.</p>
                                   </div>
                                 </div>
                                 {pendingDiffBullets.length > 0 && (
@@ -4028,7 +3753,7 @@ export default function ResumeBuilder() {
                     <div
                       ref={previewContainerRef}
                       data-testid="preview-scroll-viewport"
-                      className="flex-1 overflow-y-auto overflow-x-auto p-4 custom-scrollbar min-h-0 bg-[#090b0e]/90 flex flex-col items-center"
+                      className="flex-1 overflow-y-auto overflow-x-auto p-4 custom-scrollbar min-h-0 bg-[#090b0e]/90"
                     >
                       {resumeData ? (
                         <div className="min-w-full w-fit flex flex-col items-center justify-start pb-12">

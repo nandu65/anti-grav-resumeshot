@@ -5,7 +5,7 @@
  * academic tables, experience/education entries, bullet lists, and custom sections.
  */
 import React from "react";
-import type { ResumeData } from "@/lib/resumeTemplates";
+import { Editable, type ResumeData } from "@/lib/resumeTemplates";
 
 const INVALID_LITERALS = new Set(["undefined", "null", "nan", "invalid date"]);
 
@@ -38,8 +38,10 @@ export const SectionHeadingPrimitive: React.FC<{
   uppercase?: boolean;
   borderBottom?: boolean;
   className?: string;
-}> = ({ title, accentColor = "#1E293B", uppercase = true, borderBottom = true, className = "" }) => (
+  onChange?: (title: string) => void;
+}> = ({ title, accentColor = "#1E293B", uppercase = true, borderBottom = true, className = "", onChange }) => (
   <h2
+    data-rs-head="1"
     className={`font-bold tracking-wider mb-1.5 ${uppercase ? "uppercase" : ""} ${borderBottom ? "pb-0.5 border-b" : ""} ${className}`}
     style={{
       color: accentColor,
@@ -47,29 +49,15 @@ export const SectionHeadingPrimitive: React.FC<{
       fontSize: "11px",
     }}
   >
-    {safeStr(title)}
+    <Editable value={safeStr(title)} onChange={onChange} />
   </h2>
 );
-
-export const BulletListPrimitive: React.FC<{
-  bullets?: Array<unknown>;
-  className?: string;
-}> = ({ bullets, className = "" }) => {
-  const clean = (bullets || []).map(safeStr).filter(Boolean);
-  if (clean.length === 0) return null;
-  return (
-    <ul className={`list-disc pl-4 space-y-0.5 text-[10px] leading-snug text-slate-700 ${className}`}>
-      {clean.map((b, idx) => (
-        <li key={idx}>{b}</li>
-      ))}
-    </ul>
-  );
-};
 
 export const AcademicTablePrimitive: React.FC<{
   education: ResumeData["education"];
   accentColor?: string;
-}> = ({ education, accentColor = "#1E293B" }) => {
+  saveItem?: (index: number) => ((patch: Record<string, unknown>) => void) | undefined;
+}> = ({ education, accentColor = "#1E293B", saveItem }) => {
   if (!education || education.length === 0) return null;
   return (
     <div className="overflow-x-auto">
@@ -85,73 +73,48 @@ export const AcademicTablePrimitive: React.FC<{
         <tbody>
           {education.map((ed, idx) => {
             const anyEd = ed as Record<string, unknown>;
+            const save = saveItem?.(idx);
+            const field = (name: string, value: unknown) => (
+              <Editable value={safeStr(value)} onChange={save && ((v) => save({ [name]: v }))} />
+            );
             const rawDegree = safeStr(ed.degree);
             const rawSpec = safeStr(anyEd.specialization);
-            const degreeText = rawSpec && !rawDegree.toLowerCase().includes(rawSpec.toLowerCase())
-              ? `${rawDegree} (${rawSpec})`
-              : rawDegree;
+            const specText = rawSpec && !rawDegree.toLowerCase().includes(rawSpec.toLowerCase()) ? ` (${rawSpec})` : "";
 
             const rawSchool = safeStr(ed.school);
             const rawUniv = safeStr(anyEd.university || anyEd.board);
             const rawLoc = safeStr(ed.location);
-            const schoolParts = [rawSchool];
-            if (rawUniv && !rawSchool.toLowerCase().includes(rawUniv.toLowerCase())) schoolParts.push(rawUniv);
-            if (rawLoc && !rawSchool.toLowerCase().includes(rawLoc.toLowerCase())) schoolParts.push(rawLoc);
-            const schoolText = schoolParts.filter(Boolean).join(", ");
+            const univText = rawUniv && !rawSchool.toLowerCase().includes(rawUniv.toLowerCase()) ? `, ${rawUniv}` : "";
+            const showLoc = rawLoc && !rawSchool.toLowerCase().includes(rawLoc.toLowerCase());
 
-            const yearText = formatDateRange(ed.start, ed.end || anyEd.academicYear || anyEd.expectedCompletion);
+            const start = safeStr(ed.start);
+            const endField = safeStr(ed.end) ? "end" : safeStr(anyEd.academicYear) ? "academicYear" : "expectedCompletion";
+            const end = safeStr(anyEd[endField]);
 
-            const rawDetails = safeStr(ed.details);
-            const cleanScoreCandidate = rawDetails.includes("|")
-              ? (rawDetails.split("|").pop() || "").trim()
-              : rawDetails;
-            const baseScore =
-              cleanScoreCandidate ||
+            const score =
+              safeStr(ed.details) ||
               (safeStr(anyEd.cgpa) ? `${safeStr(anyEd.cgpa)} CGPA` : "") ||
               safeStr(anyEd.percentage) ||
               safeStr(anyEd.grade);
             const statusText =
-              anyEd.status === "pursuing" && !/pursuing|expected|ongoing/i.test(baseScore)
-                ? "Pursuing"
-                : "";
-            const scoreText = joinNonEmpty([baseScore, statusText]);
+              anyEd.status === "pursuing" && !/pursuing|expected|ongoing/i.test(score) ? "Pursuing" : "";
             return (
               <tr key={idx} className="border-b border-slate-200">
-                <td className="border border-slate-300 px-2 py-1 font-semibold text-slate-900">{degreeText}</td>
-                <td className="border border-slate-300 px-2 py-1 text-slate-700">{schoolText}</td>
-                <td className="border border-slate-300 px-2 py-1 text-center text-slate-700 whitespace-nowrap">{yearText}</td>
-                <td className="border border-slate-300 px-2 py-1 text-right font-medium text-slate-800">{scoreText}</td>
+                <td className="border border-slate-300 px-2 py-1 font-semibold text-slate-900">{field("degree", rawDegree)}{specText}</td>
+                <td className="border border-slate-300 px-2 py-1 text-slate-700">
+                  {field("school", rawSchool)}{univText}{showLoc ? <>, {field("location", rawLoc)}</> : null}
+                </td>
+                <td className="border border-slate-300 px-2 py-1 text-center text-slate-700 whitespace-nowrap">
+                  {start && field("start", start)}{start && end ? " – " : ""}{end && field(endField, end)}
+                </td>
+                <td className="border border-slate-300 px-2 py-1 text-right font-medium text-slate-800">
+                  {score && field("details", score)}{score && statusText ? " · " : ""}{statusText}
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
     </div>
-  );
-};
-
-export const CustomSectionsPrimitive: React.FC<{
-  customSections?: ResumeData["customSections"];
-  accentColor?: string;
-}> = ({ customSections, accentColor = "#1E293B" }) => {
-  if (!customSections || customSections.length === 0) return null;
-  return (
-    <>
-      {customSections.map((sec, idx) => {
-        const items = (sec.bullets && sec.bullets.length > 0
-          ? sec.bullets
-          : sec.content
-          ? [sec.content]
-          : []
-        ).map(safeStr).filter(Boolean);
-        if (!safeStr(sec.title) && items.length === 0) return null;
-        return (
-          <section key={sec.id || idx} className="mb-3" data-custom-section-id={sec.id}>
-            <SectionHeadingPrimitive title={sec.title || "Additional Information"} accentColor={accentColor} />
-            <BulletListPrimitive bullets={items} />
-          </section>
-        );
-      })}
-    </>
   );
 };

@@ -112,10 +112,10 @@ export function TailorDiffPreviewModal({
             <div>
               <DialogTitle className="font-display text-xl font-bold text-white flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-emerald-400" />
-                Review AI Polish & Tailoring
+                Review suggested wording
               </DialogTitle>
               <DialogDescription className="text-xs text-zinc-400 mt-1">
-                Compare side-by-side improvements. Accept polished action verbs or keep your original text per bullet.
+                Compare each line with your own. Keep only the wording that is true for you.
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -299,7 +299,7 @@ export function TailorDiffPreviewModal({
                           }`}
                         >
                           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">
-                            ✨ AI Enhanced (Impact & Action Verbs)
+                            Suggested wording
                           </span>
                           <div className="text-xs leading-relaxed">
                             <DiffView original={item.original} improved={item.improved} />
