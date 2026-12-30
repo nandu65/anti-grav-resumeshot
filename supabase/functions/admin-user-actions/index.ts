@@ -187,17 +187,14 @@ Deno.serve(async (req) => {
       }
 
       case "grant_scans": {
-        const delta = Number(body.delta || 0);
+        const delta = Math.trunc(Number(body.delta || 0));
         if (!Number.isFinite(delta) || delta === 0) return json({ error: "delta required" }, 400);
-        // grant = negative scans_used (effectively increases quota)
-        const { data: prof } = await admin.from("profiles").select("scans_used_month,bonus_scans").eq("user_id", target).maybeSingle();
-        if (!prof) return json({ error: "profile not found" }, 404);
-        const newUsed = Math.max(0, (prof.scans_used_month ?? 0) - delta);
-        const newBonus = (prof.bonus_scans ?? 0) + delta;
-        const { error } = await admin.from("profiles").update({ scans_used_month: newUsed, bonus_scans: newBonus }).eq("user_id", target);
+        const { data: balance, error } = await admin.rpc("adjust_bonus_scans", { _user_id: target, _delta: delta });
         if (error) throw error;
-        await audit({ delta });
-        return json({ ok: true });
+        if (!balance) return json({ error: "profile not found" }, 404);
+        if (balance.before === balance.after) return json({ error: "This user has no bonus scans to deduct" }, 400);
+        await audit({ delta: balance.after - balance.before, bonus_scans: balance.after });
+        return json({ ok: true, bonus_scans: balance.after });
       }
 
       case "reset_scans": {
@@ -635,14 +632,18 @@ Deno.serve(async (req) => {
         const requestedRevoke = body.revoke_scans === undefined || body.revoke_scans === null || body.revoke_scans === ""
           ? (isPartial ? Math.floor((granted * refundPaise) / Math.max(1, paid)) : granted)
           : Number(body.revoke_scans);
-        const revoke = Math.max(0, Math.min(granted, Math.round(Number.isFinite(requestedRevoke) ? requestedRevoke : 0)));
+        const wanted = Math.max(0, Math.min(granted, Math.round(Number.isFinite(requestedRevoke) ? requestedRevoke : 0)));
 
+        // Scans the customer already spent can't be taken back, so report what was removed.
+        let revoke = 0;
         let bonusAfter: number | null = null;
-        if (revoke > 0) {
-          const { data: prof } = await admin.from("profiles").select("bonus_scans").eq("user_id", offer.user_id).maybeSingle();
-          const current = Number(prof?.bonus_scans) || 0;
-          bonusAfter = Math.max(0, current - revoke);
-          await admin.from("profiles").update({ bonus_scans: bonusAfter }).eq("user_id", offer.user_id);
+        if (wanted > 0) {
+          const { data: balance, error: balanceErr } = await admin.rpc("adjust_bonus_scans", { _user_id: offer.user_id, _delta: -wanted });
+          if (balanceErr) console.error("refund: could not remove bonus scans", balanceErr);
+          if (balance) {
+            revoke = balance.before - balance.after;
+            bonusAfter = balance.after;
+          }
         }
 
         await admin.from("custom_offers").update({

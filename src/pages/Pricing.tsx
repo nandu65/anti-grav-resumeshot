@@ -78,6 +78,7 @@ export default function Pricing() {
     subscription_status: string;
     current_period_end: string | null;
     scans_used_month: number;
+    bonus_scans: number;
     pending_plan: string | null;
     payment_failed: boolean;
   } | null>(null);
@@ -88,7 +89,7 @@ export default function Pricing() {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("plan, subscription_status, current_period_end, scans_used_month, pending_plan, payment_failed")
+      .select("plan, subscription_status, current_period_end, scans_used_month, bonus_scans, pending_plan, payment_failed")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => data && setProfile(data as any));
@@ -207,6 +208,7 @@ export default function Pricing() {
                 </div>
                 <div className="text-xs text-zinc-400">
                   {profile?.scans_used_month ?? 0} scans used this month
+                  {(profile?.bonus_scans ?? 0) > 0 && ` · ${profile?.bonus_scans} bonus left`}
                   {profile?.current_period_end && ` · renews ${new Date(profile.current_period_end).toLocaleDateString()}`}
                 </div>
               </div>

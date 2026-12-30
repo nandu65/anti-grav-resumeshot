@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -171,7 +172,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
     });
     setBusy(null);
     if (error || (data as any)?.error) {
-      toast({ title: "Failed", description: error?.message || (data as any)?.error, variant: "destructive" });
+      toast({ title: "Failed", description: error ? await getFunctionErrorMessage(error, "Action failed") : (data as any)?.error, variant: "destructive" });
       return null;
     }
     toast({ title: "Done" });
@@ -264,7 +265,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                 <Field label="Email confirmed">{a?.email_confirmed_at ? "Yes" : "No"}</Field>
                 <Field label="Providers">{(a?.providers ?? []).join(", ") || "email"}</Field>
                 <Field label="Scans used (month)">{p?.scans_used_month}</Field>
-                <Field label="Bonus scans granted">{p?.bonus_scans ?? 0}</Field>
+                <Field label="Bonus scans left">{p?.bonus_scans ?? 0}</Field>
                 <Field label="Subscription">{p?.subscription_status}</Field>
                 <Field label="Period ends">{p?.current_period_end ? new Date(p.current_period_end).toLocaleDateString() : "—"}</Field>
               </div>

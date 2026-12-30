@@ -35,6 +35,7 @@ export default function Dashboard() {
     plan: string;
     optimizations_used: number;
     scans_used_month: number;
+    bonus_scans: number;
     subscription_status: string;
     current_period_end: string | null;
     payment_failed: boolean;
@@ -119,7 +120,7 @@ export default function Dashboard() {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("plan, optimizations_used, scans_used_month, subscription_status, current_period_end, payment_failed, pending_plan")
+      .select("plan, optimizations_used, scans_used_month, bonus_scans, subscription_status, current_period_end, payment_failed, pending_plan")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => setProfile(data as any));
@@ -229,6 +230,7 @@ export default function Dashboard() {
   const limit = plan === "pro" ? 50 : plan === "basic" ? 10 : 1;
   const used = profile?.scans_used_month ?? 0;
   const left = Math.max(0, limit - used);
+  const bonus = profile?.bonus_scans ?? 0;
   const isPaid = plan === "basic" || plan === "pro";
 
   const levels: { value: RewriteLevel; label: string; desc: string }[] = [
@@ -275,10 +277,15 @@ export default function Dashboard() {
           <div className="rounded-xl border border-white/[0.08] bg-[#11141b] px-4 py-3 text-sm shadow-xl min-w-[240px]">
             <div className="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Plan · <span className="text-emerald-400">{plan}</span></div>
             <div className="font-display font-bold text-white mt-0.5">{used}/{limit} scans used</div>
-            {left <= 2 && left > 0 && isPaid && (
+            {bonus > 0 && (
+              <div className="text-xs text-emerald-400 mt-0.5">
+                + {bonus} bonus scan{bonus === 1 ? "" : "s"}{left === 0 ? " left to use" : ", used after your monthly scans"}
+              </div>
+            )}
+            {left <= 2 && left > 0 && isPaid && bonus === 0 && (
               <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Only {left} scan{left === 1 ? "" : "s"} left this month</div>
             )}
-            {left === 0 && plan === "free" && (
+            {left === 0 && plan === "free" && bonus === 0 && (
               <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
                 You've used your free scan.{" "}
                 <Link to="/pricing" className="underline text-primary">Upgrade for ₹49/month</Link>

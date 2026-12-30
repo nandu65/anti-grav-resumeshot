@@ -67,27 +67,13 @@ Deno.serve(async (req) => {
         const offerId = (pay.notes as any)?.offer_id;
         if (offerId) {
           const { data: offer } = await admin.from("custom_offers").select("*").eq("id", offerId).maybeSingle();
-          if (offer && offer.status === "pending") {
-            await admin.from("custom_offers").update({
-              status: "paid",
-              payment_id: razorpay_payment_id,
-              order_id: razorpay_order_id,
-              paid_at: new Date().toISOString(),
-            }).eq("id", offer.id);
-
+          const { data: result, error: fulfilErr } = offer
+            ? await admin.rpc("fulfil_custom_offer", { _offer_id: offer.id, _order_id: razorpay_order_id, _payment_id: razorpay_payment_id })
+            : { data: null, error: null };
+          if (fulfilErr) throw fulfilErr;
+          if (offer && result?.fulfilled) {
             const grant = Number(offer.scans ?? 0);
-            let bonusAfter: number | null = null;
-            if (grant > 0) {
-              const { data: prof } = await admin.from("profiles")
-                .select("scans_used_month,bonus_scans").eq("user_id", offer.user_id).maybeSingle();
-              if (prof) {
-                bonusAfter = (prof.bonus_scans ?? 0) + grant;
-                await admin.from("profiles").update({
-                  scans_used_month: Math.max(0, (prof.scans_used_month ?? 0) - grant),
-                  bonus_scans: bonusAfter,
-                }).eq("user_id", offer.user_id);
-              }
-            }
+            const bonusAfter: number | null = result.bonus_scans ?? null;
 
             // In-app notification for the customer
             const rupees = (Number(offer.amount_paise) || 0) / 100;
