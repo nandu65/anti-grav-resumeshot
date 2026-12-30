@@ -1,9 +1,12 @@
 // ATS scoring engine: deterministic ATS evaluation using unified computeAtsScore algorithm
 // with Gemini 2.5 Flash for high-leverage textual suggestions.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { getCallerId, isUnderHourlyLimit } from "../_shared/aiGuard.ts";
 import { logAiUsage, estimateTokens } from "../_shared/aiUsage.ts";
 import { computeAtsScore } from "../_shared/atsScore.ts";
+
+const MAX_AI_SCORES_PER_HOUR = 30;
+const MAX_INPUT_LENGTH = 50_000;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,12 +53,21 @@ serve(async (req) => {
       );
     }
 
+    if (typeof resume !== "string" || typeof jobDescription !== "string" || resume.length > MAX_INPUT_LENGTH || jobDescription.length > MAX_INPUT_LENGTH) {
+      return new Response(
+        JSON.stringify({ error: "The resume and job description must be text under 50,000 characters each." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // Always compute deterministic ATS score based on uniform scoring rubric
     const computed = computeAtsScore(resume, jobDescription);
 
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    if (!GEMINI_API_KEY) {
-      // Deterministic fallback if API key is not configured
+    // Guests can use the free scorer, but only signed-in users within the limit spend AI credits.
+    const callerId = GEMINI_API_KEY ? await getCallerId(req) : null;
+    const useAi = Boolean(callerId) && (await isUnderHourlyLimit(callerId!, "ats-score", MAX_AI_SCORES_PER_HOUR));
+    if (!GEMINI_API_KEY || !useAi) {
       return new Response(
         JSON.stringify({
           score: computed.ats_score,
@@ -79,8 +91,7 @@ Apply the rubric strictly and return the JSON.`;
 
     const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3-flash-preview";
     const geminiUrl =
-      `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=` +
-      GEMINI_API_KEY;
+      `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`;
 
     const startedAt = Date.now();
     let parsed: any = null;
@@ -90,7 +101,7 @@ Apply the rubric strictly and return the JSON.`;
       const timeoutId = setTimeout(() => controller.abort(), 15000);
       const geminiRes = await fetch(geminiUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
         signal: controller.signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -123,17 +134,7 @@ Apply the rubric strictly and return the JSON.`;
           data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? ""
         );
 
-        let callerId: string | null = null;
-        const authHeader = req.headers.get("Authorization");
-        if (authHeader) {
-          try {
-            const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
-            const { data: u } = await sb.auth.getUser();
-            callerId = u?.user?.id ?? null;
-          } catch { /* ignore */ }
-        }
-
-        logAiUsage({
+        await logAiUsage({
           userId: callerId,
           feature: "ats-score",
           model: geminiModel,

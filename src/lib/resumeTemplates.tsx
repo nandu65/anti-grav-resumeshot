@@ -8034,9 +8034,17 @@ export async function downloadResumePdfFromData(rawData: ResumeData, template: T
 </body>
 </html>`;
 
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: auth } = await supabase.auth.getSession();
+      // Guests use the local exporter below; the server renderer needs a signed-in user.
+      if (!auth.session) throw new Error("Not signed in");
+
       const response = await fetch("/api/export-pdf", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${auth.session.access_token}`,
+        },
         body: JSON.stringify({
           html: fullHtml,
           title: `${data.name || "Resume"} - Resume`,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -78,9 +78,6 @@ export function TemplatePreferencesWizard({
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <button onClick={() => onOpenChange(false)} className="absolute top-6 right-6 p-1 rounded hover:bg-accent" aria-label="Close">
-            <X className="h-5 w-5" />
-          </button>
 
           {/* STEP 0: STYLE */}
           {step === 0 && (

@@ -32,11 +32,18 @@ export const TEMPLATE_META: Record<TemplateId, { style: ResumePrefs["style"]; co
   "slate-frame-sidebar":   { style: "modern",    columns: 2, photoFriendly: false },
   "burgundy-boxed-monogram":{ style: "executive", columns: 2, photoFriendly: false },
   "christ-template":        { style: "classic",   columns: 1, photoFriendly: true  },
+  "harvard-classic":        { style: "classic",   columns: 1, photoFriendly: false },
+  "indian-mba-placement":   { style: "classic",   columns: 1, photoFriendly: false },
+  "indian-fresher":         { style: "classic",   columns: 1, photoFriendly: false },
+  "ib-consulting":          { style: "executive", columns: 1, photoFriendly: false },
+  "tech-specialist":        { style: "modern",    columns: 1, photoFriendly: false },
+  "academic-cv":            { style: "classic",   columns: 1, photoFriendly: false },
 };
 
 
 export function scoreTemplate(id: TemplateId, prefs: ResumePrefs): number {
   const m = TEMPLATE_META[id];
+  if (!m) return 0;
   let score = 0;
   if (prefs.style !== "any" && m.style === prefs.style) score += 3;
   if (prefs.columns !== 0 && m.columns === prefs.columns) score += 2;

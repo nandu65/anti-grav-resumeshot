@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 import { compareResumeVersionsV2, type V2VersionComparison } from "@/lib/atsService";
 import { toast } from "@/hooks/use-toast";
 
@@ -66,7 +67,7 @@ export default function AtsCompareTool() {
           const { data, error } = await supabase.functions.invoke("ats-score", {
             body: { resume: row.resume, jobDescription: jd },
           });
-          if (error) throw error;
+          if (error) throw new Error(await getFunctionErrorMessage(error));
           if ((data as any)?.error) throw new Error((data as any).error);
           update(row.id, { loading: false, result: data as AtsResult });
         } catch (e: any) {

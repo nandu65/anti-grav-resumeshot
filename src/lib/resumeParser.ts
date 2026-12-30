@@ -430,6 +430,8 @@ export function parseResumeTextLocally(rawText: string): ParsedResumeResult {
     ) {
       continue;
     }
+    // The headline sits above the first section, never inside it.
+    if (nameFound && /^(professional |work |career |executive )?(summary|profile|objective|experience|leadership|education|skills|projects|certifications)\s*:?$/i.test(line)) break;
     if (!nameFound) {
       result.name = line.replace(/[•|·]/g, "").trim();
       nameFound = true;

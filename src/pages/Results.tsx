@@ -12,13 +12,15 @@ import { KeywordHighlight } from "@/components/KeywordHighlight";
 import { ShareScoreDialog } from "@/components/ShareScoreDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCoverLetterPdf } from "@/lib/pdfExport";
-import { downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeTxtFromData, downloadResumeMarkdownFromData, TemplateId, ResumePreview, normalizeResumeSkills } from "@/lib/resumeTemplates";
+import { downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeTxtFromData, downloadResumeMarkdownFromData, type ResumeData, type TemplateId, ResumePreview } from "@/lib/resumeTemplates";
 import { useFeatureFlag } from "@/lib/featureFlags";
 import { invokeAtsScoreV2 } from "@/components/ats-v2/apiClient";
 import type { AnalysisStatus } from "@/components/ats-v2/types";
 import { AtsEngineV2ResultSchema, type AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { toast } from "sonner";
-import { setScopedItem } from "@/lib/builder/userScopedStorage";
+import { openTailoredResumeInBuilder } from "@/lib/builder/openTailoredResume";
+import { buildTailoredResume, hasResumeContent } from "@/lib/tailoredResume";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
@@ -56,22 +58,7 @@ interface Optimization {
   created_at: string;
 }
 
-const EMPTY_RESUME: any = {
-  name: "",
-  title: "",
-  email: "",
-  phone: "",
-  location: "",
-  links: [],
-  summary: "",
-  experience: [],
-  leadership: [],
-  education: [],
-  projects: [],
-  skills: [],
-  certifications: [],
-  settings: { fontSize: 11, fontFamily: "Inter, sans-serif", sections: {} }
-};
+const EXPORT_TEMPLATE: TemplateId = "modern";
 
 export default function Results() {
   const { id } = useParams();
@@ -146,7 +133,7 @@ export default function Results() {
     setCoverLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("generate-cover-letter", { body: { optimizationId: id } });
-      if (error) { toast.error((error as any).context?.error || error.message); return; }
+      if (error) { toast.error(await getFunctionErrorMessage(error)); return; }
       if (data?.error) { toast.error(data.error); return; }
       toast.success("Cover letter ready!");
       load();
@@ -160,7 +147,7 @@ export default function Results() {
       const { data, error } = await supabase.functions.invoke("company-brief", {
         body: { optimizationId: id, url: briefUrl || undefined, company: opt?.company, role: opt?.role },
       });
-      if (error) { toast.error((error as any).context?.error || error.message); return; }
+      if (error) { toast.error(await getFunctionErrorMessage(error)); return; }
       if (data?.error) { toast.error(data.error); return; }
       toast.success("Company brief ready!");
       load();
@@ -172,7 +159,7 @@ export default function Results() {
     setGapsLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("skill-gap", { body: { optimizationId: id } });
-      if (error) { toast.error((error as any).context?.error || error.message); return; }
+      if (error) { toast.error(await getFunctionErrorMessage(error)); return; }
       if (data?.error) { toast.error(data.error); return; }
       toast.success("Skill gap analysis ready!");
       load();
@@ -239,52 +226,19 @@ export default function Results() {
     </div>
   );
 
-  const buildResumeDataFromOptimization = (o: Optimization): any => {
-    // Maps flat optimization record back to structured ResumeData for template engine
-    let originalData: any = {};
-    try {
-      if (o.resume_text && o.resume_text.trim().startsWith('{')) {
-        originalData = JSON.parse(o.resume_text);
-      }
-    } catch (e) {
-      console.warn("Could not parse original resume_text, falling back to defaults");
-    }
+  // Returns null, after telling the user why, when an export would be nearly empty.
+  const buildExport = (o: Optimization): ResumeData | null => {
+    const data = buildTailoredResume(o);
+    if (hasResumeContent(data)) return data;
+    toast.error("We couldn't find sections like Experience or Education in this resume. Upload it in the Resume Builder to export it.");
+    return null;
+  };
 
-    // Merge AI optimizations into the authoritative structured data
-    const improved = {
-      ...EMPTY_RESUME,
-      ...originalData,
-      name: o.title?.split("'s")[0] || originalData.name || "Resume Candidate",
-      title: o.role || originalData.title || "",
-      summary: o.professional_summary || originalData.summary || "",
-      // If we have improved bullets, we need to map them back to the experience entries
-      experience: o.improved_bullets?.length && originalData.experience?.length
-        ? originalData.experience.map((exp: any) => {
-            // This is a simple heuristic: if a bullet matches an original one, replace it
-            const newBullets = exp.bullets.map((b: string) => {
-              const match = o.improved_bullets?.find(ib => ib.original.trim() === b.trim());
-              return match ? match.improved : b;
-            });
-            return { ...exp, bullets: newBullets };
-          })
-        : originalData.experience || [],
-      // Handle skills similarly
-      skills: o.skills_to_add?.length || o.missing_keywords?.length
-        ? normalizeResumeSkills({
-            skills: [
-              ...(originalData.skills || []),
-              { category: "Additional Skills", items: [...(o.skills_to_add || []), ...(o.missing_keywords || [])] }
-            ]
-          }).skills
-        : originalData.skills || [],
-      settings: { 
-        ...originalData.settings,
-        fontSize: originalData.settings?.fontSize || 11, 
-        fontFamily: originalData.settings?.fontFamily || "Inter, sans-serif",
-      }
-    };
-
-    return improved;
+  const openInBuilder = () => {
+    const data = buildExport(opt);
+    if (!data) return;
+    openTailoredResumeInBuilder(data, opt.job_description, EXPORT_TEMPLATE);
+    navigate("/tools/builder");
   };
 
   const deltaCopy = (() => {
@@ -304,7 +258,7 @@ export default function Results() {
           <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-1.5" /> Back</Link>
         </Button>
 
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-8">
           <div className="min-w-0">
             <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight break-words">{opt.title || "Your tailored resume"}</h1>
             <div className="flex flex-wrap gap-x-2 gap-y-1 items-center text-sm text-muted-foreground mt-1.5">
@@ -314,7 +268,7 @@ export default function Results() {
               {opt.rewrite_level && <span className="rounded-full bg-accent px-2 py-0.5 text-xs capitalize">{opt.rewrite_level} rewrite</span>}
             </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto md:shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 w-full lg:w-auto lg:justify-end">
             <ShareScoreDialog
               score={score}
               previousScore={prevScore}
@@ -338,17 +292,7 @@ export default function Results() {
             <Button
               size="lg"
               variant="outline"
-              onClick={() => {
-                const data = buildResumeDataFromOptimization(opt);
-                try {
-                  setScopedItem("rs-current-resume", JSON.stringify(data));
-                  setScopedItem("rs-builder-starter", "uploaded");
-                  if (opt.rewrite_level) {
-                    setScopedItem("rs-current-template", opt.rewrite_level);
-                  }
-                } catch {}
-                navigate("/tools/builder");
-              }}
+              onClick={openInBuilder}
               className="w-full sm:w-auto border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200 cursor-pointer"
             >
               <Sparkles className="h-4 w-4 mr-2 text-emerald-400" /> Edit in Builder
@@ -381,12 +325,13 @@ export default function Results() {
                 <DropdownMenuContent align="end" className="w-60">
                   <DropdownMenuItem
                     onClick={async () => {
-                      const data = buildResumeDataFromOptimization(opt);
+                      const data = buildExport(opt);
+                      if (!data) return;
                       setExportData(data);
                       setIsExporting(true);
                       setTimeout(async () => {
                         try {
-                          await downloadResumePdfFromData(data, (opt.rewrite_level as any) || "modern");
+                          await downloadResumePdfFromData(data, EXPORT_TEMPLATE);
                         } finally {
                           setIsExporting(false);
                         }
@@ -398,19 +343,21 @@ export default function Results() {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={async () => {
-                      const data = buildResumeDataFromOptimization(opt);
-                      await printResumeVectorPdf(data, (opt.rewrite_level as any) || "modern");
+                      const data = buildExport(opt);
+                      if (!data) return;
+                      await printResumeVectorPdf(data, EXPORT_TEMPLATE);
                     }}
                     className="cursor-pointer"
                   >
                     <Printer className="h-4 w-4 mr-2 text-muted-foreground" /> Print / Browser Save
                   </DropdownMenuItem>
                   {proOnly && <DropdownMenuItem onClick={async () => {
-                    const data = buildResumeDataFromOptimization(opt);
-                    await downloadResumeDocxFromData(data, (opt.rewrite_level as any) || "modern");
+                    const data = buildExport(opt);
+                    if (!data) return;
+                    await downloadResumeDocxFromData(data, EXPORT_TEMPLATE);
                   }}><FileText className="h-4 w-4 mr-2" /> Word (Template Match)</DropdownMenuItem>}
-                  {proOnly && <DropdownMenuItem onClick={() => downloadResumeTxtFromData(buildResumeDataFromOptimization(opt))}><FileText className="h-4 w-4 mr-2" /> Plain text (ATS-safe)</DropdownMenuItem>}
-                  {proOnly && <DropdownMenuItem onClick={() => downloadResumeMarkdownFromData(buildResumeDataFromOptimization(opt))}><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>}
+                  {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeTxtFromData(data); }}><FileText className="h-4 w-4 mr-2" /> Plain text (ATS-safe)</DropdownMenuItem>}
+                  {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeMarkdownFromData(data); }}><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>}
                   {!proOnly && (
                     <DropdownMenuItem onClick={() => navigate("/pricing")} className="text-muted-foreground">
                       <Lock className="h-4 w-4 mr-2" /> DOCX / TXT / Markdown — Pro
@@ -730,17 +677,7 @@ export default function Results() {
                 </p>
               </div>
               <Button
-                onClick={() => {
-                  const data = buildResumeDataFromOptimization(opt);
-                  try {
-                    setScopedItem("rs-current-resume", JSON.stringify(data));
-                    setScopedItem("rs-builder-starter", "uploaded");
-                    if (opt.rewrite_level) {
-                      setScopedItem("rs-current-template", opt.rewrite_level);
-                    }
-                  } catch {}
-                  navigate("/tools/builder");
-                }}
+                onClick={openInBuilder}
                 className="shrink-0 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/20 rounded-xl cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 mr-1.5" /> Customize in Builder <ArrowRight className="h-4 w-4 ml-1.5" />

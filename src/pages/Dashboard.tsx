@@ -9,6 +9,7 @@ import { Navbar } from "@/components/Navbar";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { CustomOffers } from "@/components/CustomOffers";
 import { supabase } from "@/integrations/supabase/client";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 import { useAuth } from "@/hooks/useAuth";
 import { extractTextFromFile } from "@/lib/extractText";
 import { validateResumeFile } from "@/lib/fileValidation";
@@ -100,7 +101,7 @@ export default function Dashboard() {
     try {
       const { data, error } = await supabase.functions.invoke("jd-from-url", { body: { url } });
       if (error || (data as any)?.error) {
-        toast.error((data as any)?.error || (error as any)?.message || "Could not fetch URL");
+        toast.error((data as any)?.error || (await getFunctionErrorMessage(error, "Could not fetch URL")));
         return;
       }
       const d = data as { jobDescription: string; title?: string | null; company?: string | null };
@@ -158,7 +159,7 @@ export default function Dashboard() {
     try {
       const { data, error } = await supabase.functions.invoke("razorpay-cancel-subscription");
       if (error || (data as any)?.error) {
-        toast.error((error as any)?.message || (data as any)?.error || "Could not cancel");
+        toast.error((data as any)?.error || (await getFunctionErrorMessage(error, "Could not cancel")));
         return;
       }
       toast.success("Subscription cancelled. Access continues until the cycle ends.");
@@ -206,7 +207,7 @@ export default function Dashboard() {
         body: { resume: resumeText, jobDescription, rewriteLevel, title: title.trim() || undefined },
       });
       if (error) {
-        const msg = (error as any).context?.error || error.message || "Analysis failed";
+        const msg = await getFunctionErrorMessage(error, "Analysis failed");
         setLastError(msg);
         toast.error(msg);
         return;

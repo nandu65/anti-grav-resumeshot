@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { isPrivateOrReservedIp } from "../_shared/safeUrl.ts";
 import { logAiUsage } from "../_shared/aiUsage.ts";
 import { callAi } from "../_shared/aiClient.ts";
 
@@ -7,32 +8,6 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-
-function isPrivateOrReservedIp(rawIp: string): boolean {
-  const ip = rawIp.replace(/^\[|\]$/g, "").toLowerCase();
-  const ipv4Parts = ip.split(".").map(Number);
-  if (ipv4Parts.length === 4 && ipv4Parts.every((p) => !isNaN(p) && p >= 0 && p <= 255)) {
-    const [b0, b1] = ipv4Parts;
-    if (b0 === 0 || b0 === 10 || b0 === 127) return true;
-    if (b0 === 169 && b1 === 254) return true;
-    if (b0 === 172 && b1 >= 16 && b1 <= 31) return true;
-    if (b0 === 192 && b1 === 168) return true;
-    if (b0 === 100 && b1 >= 64 && b1 <= 127) return true;
-    if (b0 >= 224) return true;
-    return false;
-  }
-  return (
-    ip === "::1" ||
-    ip === "::" ||
-    ip.startsWith("fc") ||
-    ip.startsWith("fd") ||
-    ip.startsWith("fe80") ||
-    ip.startsWith("::ffff:127.") ||
-    ip.startsWith("::ffff:10.") ||
-    ip.startsWith("::ffff:192.168.") ||
-    ip.startsWith("::ffff:169.254.")
-  );
-}
 
 function validateSafeUrl(rawUrl: string): URL {
   const parsed = new URL(rawUrl);
@@ -42,7 +17,7 @@ function validateSafeUrl(rawUrl: string): URL {
   if (parsed.username || parsed.password) {
     throw new Error("URL credentials are not allowed");
   }
-  const hostname = parsed.hostname.toLowerCase().trim();
+  const hostname = parsed.hostname.toLowerCase().trim().replace(/\.$/, "");
   if (
     !hostname ||
     hostname === "localhost" ||

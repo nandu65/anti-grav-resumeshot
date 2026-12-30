@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getPricingVariant, PRO_PRICES, trackPricingEvent } from "@/lib/abTest";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 
 type Tier = "free" | "basic" | "pro";
 
@@ -51,7 +52,7 @@ const PLANS: Array<{
   {
     tier: "pro",
     name: "Pro",
-    price: "₹99", // overridden at render time by A/B variant
+    price: "₹99",
     cadence: "/month · autopay",
     tagline: "Land your next role",
     highlight: true,
@@ -141,7 +142,7 @@ export default function Pricing() {
       if (error || (data as any)?.error) {
         toast({
           title: "Could not cancel",
-          description: (error as any)?.message || (data as any)?.error || "Try again",
+          description: (data as any)?.error || (await getFunctionErrorMessage(error)),
           variant: "destructive",
         });
         return;
@@ -163,7 +164,7 @@ export default function Pricing() {
     try {
       const { data, error } = await supabase.functions.invoke("razorpay-change-plan", { body: { tier } });
       if (error || (data as any)?.error) {
-        toast({ title: "Could not schedule downgrade", description: (error as any)?.message || (data as any)?.error || "Try again", variant: "destructive" });
+        toast({ title: "Could not schedule downgrade", description: (data as any)?.error || (await getFunctionErrorMessage(error)), variant: "destructive" });
         return;
       }
       toast({ title: "Downgrade scheduled", description: `You'll keep Pro access until ${cycleEnd}. Basic plan starts from next billing cycle.` });

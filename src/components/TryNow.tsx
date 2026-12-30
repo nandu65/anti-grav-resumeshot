@@ -11,6 +11,7 @@ import { runLocalAtsV2Preview } from "@/lib/atsService";
 import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { AnalyzeProgress } from "@/components/AnalyzeProgress";
 import { supabase } from "@/integrations/supabase/client";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 
 type Result = {
   score: number;
@@ -130,7 +131,7 @@ export function TryNow() {
         }),
       ]);
       if (v2Res) setV2Preview(v2Res);
-      if (v1Res.error) throw v1Res.error;
+      if (v1Res.error) throw new Error(await getFunctionErrorMessage(v1Res.error));
       setResult(v1Res.data as Result);
       setOpen(true);
     } catch (e: any) {

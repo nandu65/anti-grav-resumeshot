@@ -2,18 +2,14 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type PricingVariant = "a49" | "b99" | "c149";
 
-const VARIANTS: PricingVariant[] = ["a49", "b99", "c149"];
-const KEY = "rs_pricing_variant_v1";
 const SESSION_KEY = "rs_session_id_v1";
 
+/**
+ * Pro is always charged at ₹99 by razorpay-create-subscription, so every visitor must see
+ * that price. Restart a price test only together with a server-side price per variant.
+ */
 export function getPricingVariant(): PricingVariant {
-  if (typeof window === "undefined") return "b99";
-  let v = localStorage.getItem(KEY) as PricingVariant | null;
-  if (!v || !VARIANTS.includes(v)) {
-    v = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
-    localStorage.setItem(KEY, v);
-  }
-  return v;
+  return "b99";
 }
 
 function safeRandomUUID(): string {

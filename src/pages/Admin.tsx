@@ -21,6 +21,47 @@ import { GrowthPanel } from "@/components/admin/GrowthPanel";
 import { UserMessagesPanel } from "@/components/admin/UserMessagesPanel";
 import { clearSessionScopedStorage } from "@/lib/builder/userScopedStorage";
 
+interface AdminUser {
+  user_id: string; email: string | null; display_name: string | null;
+  plan: string; subscription_status: string; scans_used_month: number;
+  current_period_end: string | null; created_at: string;
+  status?: string; tags?: string[];
+}
+
+interface AdminData {
+  users: AdminUser[];
+  total: number;
+  counts: Record<string, number>;
+  monthlyRevenueINR: number;
+  metrics: {
+    mrrINR: number; activeSubs: number; cancelled: number;
+    churnRate: number; conversionRate: number; totalScans30d: number;
+    avgScore: number; paymentFailed: number;
+    aiCostInr30d?: number; aiCalls30d?: number;
+    aiInputTokens30d?: number; aiOutputTokens30d?: number; aiErrors30d?: number;
+  };
+  timeseries: { date: string; signups: number; scans: number }[];
+  abTest: Record<"a49" | "b99" | "c149", { view: number; click: number; success: number }>;
+  aiCost?: {
+    exactTokenPct?: number;
+    usdToInr?: number;
+    byFeature: { feature: string; calls: number; input: number; output: number; cost: number; errors: number; avgCost: number }[];
+    byPlan: { plan: string; calls: number; input: number; output: number; cost: number; avgCost: number }[];
+    byUser?: {
+      user_id: string; email: string | null; plan: string | null;
+      calls: number; input: number; output: number; cost: number; avgCost: number;
+      exactPct: number; errors: number; last: string | null;
+      calls30d: number; input30d: number; output30d: number; cost30d: number;
+      avgCostRange?: number; exactPctRange?: number; errorsRange?: number;
+    }[];
+    range?: { from: string; to: string };
+    series: { date: string; cost: number }[];
+  };
+}
+
+const VARIANT_LABEL: Record<string, string> = { a49: "₹49", b99: "₹99", c149: "₹149" };
+const PIE_COLORS = ["hsl(var(--muted))", "hsl(var(--primary))", "hsl(var(--accent-foreground))"];
+
 export default function Admin() {
   const { user, loading } = useAuth();
   const [data, setData] = useState<AdminData | null>(null);

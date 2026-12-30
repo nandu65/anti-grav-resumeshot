@@ -21,6 +21,14 @@ Deno.serve(async (req) => {
     }
 
     const { adminClient: admin } = authResult;
+    const { user_id, plan } = await req.json();
+    if (!user_id || typeof user_id !== "string" || !ALLOWED.includes(plan)) {
+      return new Response(JSON.stringify({ error: "A user and a valid plan are required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const updates: any = { plan, updated_at: new Date().toISOString() };
     if (plan === "free") {
       updates.subscription_status = "inactive";

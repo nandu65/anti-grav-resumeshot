@@ -38,6 +38,14 @@ serve(async (req) => {
     }
     const userId = userData.user.id;
 
+    const { resume, jobDescription, rewriteLevel = "balanced", title } = await req.json();
+    if (!resume || !jobDescription) {
+      return new Response(JSON.stringify({ error: "Resume and job description are required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Enforce monthly scan quota atomically
     const { data: gate, error: gateErr } = await admin.rpc("consume_scan", { _user_id: userId });
     if (gateErr) {
@@ -57,14 +65,6 @@ serve(async (req) => {
         JSON.stringify({ error: msg, code: g.reason, plan: g.plan, used: g.used, limit: g.limit }),
         { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
-    }
-
-    const { resume, jobDescription, rewriteLevel = "balanced", title } = await req.json();
-    if (!resume || !jobDescription) {
-      return new Response(JSON.stringify({ error: "Resume and job description are required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
     }
 
     const levelGuidance: Record<string, string> = {

@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
+import { getFunctionErrorMessage } from "@/lib/functionError";
 import {
   buildV2KeywordMapping,
   runLocalAtsV2Preview,
@@ -94,7 +95,7 @@ export default function KeywordDensityTool() {
       const { data, error } = await supabase.functions.invoke("ats-score", {
         body: { resume, jobDescription: jd },
       });
-      if (error) throw error;
+      if (error) throw new Error(await getFunctionErrorMessage(error));
       if ((data as any)?.error) throw new Error((data as any).error);
 
       const r = data as AtsResult;

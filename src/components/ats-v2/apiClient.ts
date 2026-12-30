@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getFunctionErrorBody } from "@/lib/functionError";
 import {
   AtsEngineV2ResultSchema,
   parseDocumentInput,
@@ -68,10 +69,11 @@ export async function invokeAtsScoreV2(params: RunV2ApiParams): Promise<RunV2Api
     });
 
     if (error || (data && typeof data === "object" && "error" in data)) {
-      const errObj = error as { message?: string; context?: { error?: string; code?: string } } | null;
+      const errObj = error as { message?: string } | null;
+      const errBody = await getFunctionErrorBody(error);
       const dataObj = data as { error?: string; code?: string } | null;
-      const msg = dataObj?.error || errObj?.context?.error || errObj?.message || "Analysis request failed";
-      const code = (dataObj?.code || errObj?.context?.code || "").toLowerCase();
+      const msg = dataObj?.error || errBody.error || errObj?.message || "Analysis request failed";
+      const code = (dataObj?.code || errBody.code || "").toLowerCase();
       const lower = `${msg} ${code}`.toLowerCase();
       if (lower.includes("401") || lower.includes("unauthorized")) {
         return { status: "auth_error", result: null, errorMessage: "Please sign in to run ATS Engine 2.0 analysis." };
