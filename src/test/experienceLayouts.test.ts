@@ -53,6 +53,26 @@ describe("reading jobs from an uploaded resume", () => {
     expect(importJobs(section)).toEqual(PUNE);
   });
 
+  it.each([
+    ["company, title, dates", `LUMEN SHOP\nProduct Analyst\nJan 2022 - Present\n${A}\nKITE FOODS\nData Analyst\nJun 2019 - Dec 2021\n${B}`],
+    ["company, then title with dates", `LUMEN SHOP\nProduct Analyst  Jan 2022 - Present\n${A}\nKITE FOODS\nData Analyst  Jun 2019 - Dec 2021\n${B}`],
+    ["title with dates, then company", `Product Analyst  Jan 2022 - Present\nLUMEN SHOP\n${A}\nData Analyst  Jun 2019 - Dec 2021\nKITE FOODS\n${B}`],
+    ["title, company, dates, all in capitals", `PRODUCT ANALYST\nLUMEN SHOP\nJan 2022 - Present\n${A}\nDATA ANALYST\nKITE FOODS\nJun 2019 - Dec 2021\n${B}`],
+    ["dates first", `Jan 2022 - Present\nLUMEN SHOP\nProduct Analyst\n${A}\nJun 2019 - Dec 2021\nKITE FOODS\nData Analyst\n${B}`],
+  ])("keeps names in capitals in the job: %s", (_, section) => {
+    const lower = (jobs: ReturnType<typeof importJobs>) => jobs.map((j) => ({ ...j, role: j.role.toLowerCase(), company: j.company.toLowerCase() }));
+    expect(lower(importJobs(section))).toEqual(lower([LUMEN, KITE]));
+  });
+
+  it.each([
+    ["with bullets", "HOBBIES\n- Chess"],
+    ["with dates", "WORKSHOPS\nDesign Week  Jan 2020 - Feb 2020"],
+    ["with an unusual name", "FUN FACTS\n- Ran a marathon"],
+    ["right before education", "FUN FACTS\nEDUCATION\nB.Com, Fergusson College  2017 - 2020"],
+  ])("still ends the jobs at another section in capitals %s", (_, extra) => {
+    expect(importJobs(`${REPORTED}\n${extra}`)).toEqual([LUMEN, KITE]);
+  });
+
   it("reads internships and jobs without bullets", () => {
     expect(importJobs("Marketing Intern, Lumen Shop\nMay 2021 - Jul 2021\nSales Intern, Kite Foods\nMay 2020 - Jul 2020", "INTERNSHIPS")).toMatchObject([
       { role: "Marketing Intern", company: "Lumen Shop", start: "May 2021", end: "Jul 2021", bullets: [] },

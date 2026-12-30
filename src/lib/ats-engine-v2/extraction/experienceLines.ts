@@ -91,7 +91,7 @@ function readHeading(head: string[]): Heading {
 
 interface DatedLine { text: string; interval: DateInterval }
 
-function readDates(line: string): DatedLine | null {
+export function readDates(line: string): DatedLine | null {
   if (isBullet(line)) return null;
   const single = line.match(SINGLE_DATE);
   if (single) return { text: "", interval: parseDateInterval("", single[1]) };

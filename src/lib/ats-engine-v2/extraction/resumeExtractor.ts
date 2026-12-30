@@ -18,7 +18,7 @@ import {
   type PublicationEntry,
 } from "../types/canonical.ts";
 import { extractDateRangeFromLine, parseDateInterval } from "./dateParser.ts";
-import { groupJobs } from "./experienceLines.ts";
+import { groupJobs, readDates } from "./experienceLines.ts";
 import { extractDynamicSkillsFromText } from "../skills/skillNormalizer.ts";
 
 const SECTION_HEADINGS: { canonical: string; re: RegExp }[] = [
@@ -260,6 +260,30 @@ function parseSkillsLines(lines: string[], sectionName: string): {
   return { technical, functional, soft };
 }
 
+/** The standard section a heading names, or null. */
+function findSection(text: string): string | null {
+  const known = SECTION_HEADINGS.find((pat) => pat.re.test(text));
+  if (known) return known.canonical;
+  // Partially spaced PDF headings like "ed uca t ion" or "p ro jec ts"
+  const compact = text.toLowerCase().replace(/[^a-z&]/g, "");
+  return COMPACT_HEADING_ALIASES.find((a) => a.compact === compact)?.canonical ?? null;
+}
+
+/** Words that name a section of their own, even when dates follow. */
+const OWN_SECTION_RE = /\b(?:hobbies|interests?|references?|referees|declaration|personal|details|information|training|trainings|workshops?|seminars?|conferences?|courses?|coursework|patents?|memberships?|affiliations?|activities|service|volunteer|volunteering|projects?|research|publications?|awards?|honou?rs|achievements?|certifications?|skills|tools|languages?|education|qualifications?|experience|employment|internships?|strengths|additional|other|contact|summary|profile)\b/i;
+
+/** In an experience section, "LUMEN SHOP" in capitals is a company or a title when dates or the section heading sit next to it. */
+function isJobLineInCapitals(text: string, blockLines: string[], following: string[]): boolean {
+  if (OWN_SECTION_RE.test(text)) return false;
+  const above = blockLines.filter((l) => l.trim()).pop();
+  if (!above || readDates(above.trim())) return true;
+  for (const next of following.map((l) => l.trim()).filter(Boolean).slice(0, 3)) {
+    if (isBulletLine(next) || findSection(next.replace(/[:\-_]+$/, "").trim())) return false;
+    if (readDates(next)) return true;
+  }
+  return false;
+}
+
 export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
   if (doc.isBuilderData && doc.builderData) {
     return extractFromBuilderData(doc);
@@ -292,21 +316,13 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
 
     let matchedCanonical: string | null = null;
     if (trimmed.length <= 60 && !isBulletLine(lines[i])) {
-      for (const pat of SECTION_HEADINGS) {
-        if (pat.re.test(trimmed)) {
-          matchedCanonical = pat.canonical;
-          break;
-        }
-      }
-      // Compact-alias fallback for partially spaced PDF headings like "ed uca t ion" or "p ro jec ts"
-      if (!matchedCanonical) {
-        const compact = trimmed.toLowerCase().replace(/[^a-z&]/g, "");
-        const alias = COMPACT_HEADING_ALIASES.find((a) => a.compact === compact);
-        if (alias) matchedCanonical = alias.canonical;
-      }
+      matchedCanonical = findSection(trimmed);
       // All-caps heading fallback
       if (!matchedCanonical && /^[A-Z][A-Z\s&/]{2,35}$/.test(trimmed) && trimmed.split(/\s+/).length <= 5) {
-        matchedCanonical = `custom:${trimmed.toLowerCase()}`;
+        const inJobs = activeBlock?.canonical === "experience" || activeBlock?.canonical === "internships";
+        if (!inJobs || !isJobLineInCapitals(trimmed, activeBlock.lines, lines.slice(i + 1, i + 12))) {
+          matchedCanonical = `custom:${trimmed.toLowerCase()}`;
+        }
       }
     }
 
