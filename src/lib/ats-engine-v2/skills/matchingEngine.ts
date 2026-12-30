@@ -42,7 +42,7 @@ function collectResumeSentences(resume: CanonicalResume): { text: string; sectio
   }
   for (const exp of [...resume.workExperience, ...resume.internshipExperience]) {
     segments.push({
-      text: `${exp.role.value} at ${exp.company.value}`,
+      text: [exp.role.value, exp.company.value].filter(Boolean).join(" at "),
       section: exp.employmentType === "internship" ? "internship" : "experience",
       isExperienceBacked: true,
     });

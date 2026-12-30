@@ -310,12 +310,21 @@ export async function runUnifiedDocumentImport(
       reason: "Candidate name could not be confidently extracted from header.",
     });
   }
-  if (stagedDocument.content.education.some((e) => e.school === "Institution")) {
+  if (stagedDocument.content.education.some((e) => !e.school)) {
     ambiguousFields.push({
       id: "amb_edu_school",
       field: "Education Institution",
-      value: "Institution",
+      value: "",
       reason: "One or more education rows lacked a clear institution name.",
+    });
+  }
+  const jobs = [...stagedDocument.content.experience, ...stagedDocument.content.internships];
+  if (jobs.some((e) => !e.role || !e.company)) {
+    ambiguousFields.push({
+      id: "amb_exp_heading",
+      field: "Job Title or Company",
+      value: "",
+      reason: "One or more jobs have no clear title or company. They are left empty for you to fill in.",
     });
   }
 
@@ -382,7 +391,7 @@ export function applyImportToBuilderDocument(
   merged.updatedAt = new Date().toISOString();
   const existingExpKeys = new Set(merged.content.experience.map((e) => `${e.role}|${e.company}`.toLowerCase()));
   for (const exp of nextDoc.content.experience) {
-    if (!existingExpKeys.has(`${exp.role}|${exp.company}`.toLowerCase())) {
+    if ((!exp.role && !exp.company) || !existingExpKeys.has(`${exp.role}|${exp.company}`.toLowerCase())) {
       merged.content.experience.push(exp);
     }
   }

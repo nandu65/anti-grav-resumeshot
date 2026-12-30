@@ -140,11 +140,11 @@ export function buildCandidateCareerProfile(
     .filter(Boolean);
 
   const professionalExperience = canonical.workExperience
-    .map((w) => `${w.role.value} at ${w.company.value}${w.bullets.length ? `: ${w.bullets.map((b) => b.value).join("; ")}` : ""}`)
+    .map((w) => `${[w.role.value, w.company.value].filter(Boolean).join(" at ")}${w.bullets.length ? `: ${w.bullets.map((b) => b.value).join("; ")}` : ""}`)
     .filter(Boolean);
 
   const internshipExperience = canonical.internshipExperience
-    .map((w) => `${w.role.value} at ${w.company.value}${w.bullets.length ? `: ${w.bullets.map((b) => b.value).join("; ")}` : ""}`)
+    .map((w) => `${[w.role.value, w.company.value].filter(Boolean).join(" at ")}${w.bullets.length ? `: ${w.bullets.map((b) => b.value).join("; ")}` : ""}`)
     .filter(Boolean);
 
   const academicProjects = canonical.projects
@@ -182,7 +182,7 @@ export function buildCandidateCareerProfile(
     new Set(
       [...canonical.workExperience, ...canonical.internshipExperience]
         .map((w) => w.role.value)
-        .filter((r) => r && r !== "Unspecified Role" && r !== "Professional")
+        .filter(Boolean)
     )
   );
 

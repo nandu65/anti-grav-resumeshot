@@ -1,4 +1,4 @@
-import { isEducationResult, looksLikeRole, splitEducationLine, splitProjectLine, splitRoleLine } from "@/lib/resumeLines";
+import { isEducationResult, splitEducationLine, splitProjectLine } from "@/lib/resumeLines";
 import type { ParsedDocument } from "../parsing/textParser.ts";
 import {
   CANONICAL_SCHEMA_VERSION,
@@ -18,6 +18,7 @@ import {
   type PublicationEntry,
 } from "../types/canonical.ts";
 import { extractDateRangeFromLine, parseDateInterval } from "./dateParser.ts";
+import { groupJobs } from "./experienceLines.ts";
 import { extractDynamicSkillsFromText } from "../skills/skillNormalizer.ts";
 
 const SECTION_HEADINGS: { canonical: string; re: RegExp }[] = [
@@ -196,116 +197,25 @@ function parseExperienceBlock(
   const work: ExperienceEntry[] = [];
   const internships: ExperienceEntry[] = [];
 
-  let current: {
-    role: string;
-    company: string;
-    location: string;
-    rawHeader: string;
-    start: string;
-    end: string;
-    bullets: ExtractedStringFact[];
-    lineIdx: number;
-  } | null = null;
-
-  const flush = () => {
-    if (!current) return;
-    const isIntern = forceInternship || INTERNSHIP_RE.test(current.role) || INTERNSHIP_RE.test(current.company);
-    const interval = parseDateInterval(current.start, current.end);
+  for (const job of groupJobs(lines)) {
+    const isIntern = forceInternship || INTERNSHIP_RE.test(job.role) || INTERNSHIP_RE.test(job.company);
     const entry: ExperienceEntry = {
       id: `${sectionName}_${work.length + internships.length + 1}`,
-      company: makeFact(current.company || "Unspecified Company", current.rawHeader, sectionName, current.company ? 0.85 : 0.4, !current.company, current.lineIdx),
-      role: makeFact(current.role || "Unspecified Role", current.rawHeader, sectionName, current.role ? 0.85 : 0.4, !current.role, current.lineIdx),
-      location: current.location,
-      dates: interval,
+      // Left empty when the resume does not say it: this text is printed on the resume.
+      company: makeFact(job.company, job.rawHeader, sectionName, job.company ? 0.85 : 0.4, !job.company, job.lineIdx),
+      role: makeFact(job.role, job.rawHeader, sectionName, job.role ? 0.85 : 0.4, !job.role, job.lineIdx),
+      location: job.location,
+      dates: job.dates,
       employmentType: isIntern ? "internship" : "full-time",
-      bullets: current.bullets,
+      bullets: job.lines
+        .map((l) => makeFact(l.isBullet ? stripBulletPrefix(l.text) : l.text, l.text, sectionName, l.isBullet ? 0.92 : 0.75, false, l.index))
+        .filter((b) => b.value),
       extractedSkills: [],
-      confidence: current.company && current.role ? 0.88 : 0.65,
+      confidence: job.company && job.role ? 0.88 : 0.65,
     };
     if (isIntern) internships.push(entry);
     else work.push(entry);
-    current = null;
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (isBulletLine(line)) {
-      if (!current) {
-        current = {
-          role: "Professional",
-          company: "",
-          location: "",
-          rawHeader: line,
-          start: "",
-          end: "",
-          bullets: [],
-          lineIdx: i,
-        };
-      }
-      const clean = stripBulletPrefix(line);
-      if (clean) {
-        current.bullets.push(makeFact(clean, line, sectionName, 0.92, false, i));
-      }
-      continue;
-    }
-
-    const { cleanedLine, interval } = extractDateRangeFromLine(line);
-    const hasPipeOrAt = /\s[|@–—-]\s|\bat\b/i.test(cleanedLine);
-
-    if (interval || hasPipeOrAt || !current) {
-      if (current && (interval || current.bullets.length > 0)) {
-        flush();
-      }
-      if (!current) {
-        const parts = cleanedLine
-          .split(/\s*[|@–—]\s*|\s+-\s+|\s+at\s+/i)
-          .map((p) => p.replace(/^[·,\-\s]+|[·,\-\s]+$/g, "").trim())
-          .filter(Boolean);
-        let rolePart = parts[0] || cleanedLine;
-        let companyPart = parts[1] || "";
-        let locationPart = parts[2] || "";
-        // "Product Analyst, Bluefin Retail, Pune": commas are the only separator.
-        if (!companyPart && cleanedLine.includes(",")) {
-          const line = splitRoleLine(cleanedLine);
-          rolePart = line.role;
-          companyPart = line.org;
-          locationPart = line.location;
-        } else if (companyPart && !looksLikeRole(rolePart) && looksLikeRole(companyPart)) {
-          [rolePart, companyPart] = [companyPart, rolePart];
-        }
-
-        // Handle "Company, Location" when no separate 3rd column exists
-        if (!locationPart && companyPart.includes(",")) {
-          const commaIdx = companyPart.lastIndexOf(",");
-          const tail = companyPart.slice(commaIdx + 1).trim();
-          if (tail && !/^(inc|ltd|llc|llp|corp|pvt|co|plc)\.?$/i.test(tail)) {
-            companyPart = companyPart.slice(0, commaIdx).trim();
-            locationPart = tail;
-          }
-        }
-        // Clean trailing middle-dot from location if date extraction left "Mumbai ·"
-        locationPart = locationPart.replace(/[·,\s]+$/, "").trim();
-
-        current = {
-          role: rolePart,
-          company: companyPart,
-          location: locationPart,
-          rawHeader: line,
-          start: interval?.rawStart || "",
-          end: interval?.rawEnd || "",
-          bullets: [],
-          lineIdx: i,
-        };
-      } else if (!current.company && cleanedLine) {
-        current.company = cleanedLine;
-      }
-    } else if (current.bullets.length === 0 && !current.company) {
-      current.company = cleanedLine;
-    } else {
-      current.bullets.push(makeFact(line, line, sectionName, 0.75, false, i));
-    }
   }
-  flush();
 
   return { work, internships };
 }
@@ -495,7 +405,7 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
           continue;
         }
         const nextLine = stripBulletPrefix(cleanLines[i + 1] || "");
-        const startsNextSchool = Boolean(lastEdu && lastEdu.degree.value && lastEdu.institution.value !== "Institution")
+        const startsNextSchool = Boolean(lastEdu && lastEdu.degree.value && lastEdu.institution.value)
           && Boolean(read.school) && !read.degree && !isEducationResult(line) && DEGREE_START_RE.test(nextLine) && !splitEducationLine(nextLine).school;
 
         // Group continuation lines (board, institution, CGPA, pursuing, year) onto active entry
@@ -505,7 +415,7 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
             lastEdu.dates = interval;
           }
           if (
-            lastEdu.institution.value === "Institution" &&
+            !lastEdu.institution.value &&
             /\b(?:university|college|institute|school|board|cbse|icse|academy)\b/i.test(cleanedLine)
           ) {
             lastEdu.institution = makeFact(cleanedLine, line, "education", 0.82, false, i);
@@ -531,7 +441,7 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
 
         education.push({
           id: `edu_${education.length + 1}`,
-          institution: makeFact(instStr || "Institution", line, "education", instStr ? 0.85 : 0.5, !instStr, i),
+          institution: makeFact(instStr, line, "education", instStr ? 0.85 : 0.5, !instStr, i),
           degree: makeFact(degreeStr, line, "education", 0.88, false, i),
           normalizedLevel: classifyEducationLevel(degreeStr),
           fieldOfStudy: "",
@@ -702,8 +612,8 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
       ) {
         activeEntry = {
           id: `para_exp_${workExperience.length + internshipExperience.length + 1}`,
-          company: makeFact("Previous Employer", s, "paragraph_fallback", 0.45, true, i),
-          role: makeFact("Professional", s, "paragraph_fallback", 0.45, true, i),
+          company: makeFact("", s, "paragraph_fallback", 0.45, true, i),
+          role: makeFact("", s, "paragraph_fallback", 0.45, true, i),
           location: "",
           dates: parseDateInterval("", ""),
           employmentType: "full-time",
@@ -804,8 +714,8 @@ function extractFromBuilderData(doc: ParsedDocument): CanonicalResume {
         : [];
       const entry: ExperienceEntry = {
         id: `builder_exp_${workExperience.length + internshipExperience.length + 1}`,
-        company: makeFact(company || "Company", company, "experience", 1, false),
-        role: makeFact(role || "Role", role, "experience", 1, false),
+        company: makeFact(company, company, "experience", 1, false),
+        role: makeFact(role, role, "experience", 1, false),
         location: str(rawExp.location),
         dates: parseDateInterval(str(rawExp.start), str(rawExp.end)),
         employmentType: isIntern ? "internship" : "full-time",

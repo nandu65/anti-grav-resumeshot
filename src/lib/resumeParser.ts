@@ -49,11 +49,11 @@ export function separateExperienceAndLeadership(
 
   // 1. Existing leadership entries
   for (const lead of leadership) {
-    const role = (lead.role || "Member").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
-    const organization = (lead.organization || lead.company || "Organization").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
+    const role = (lead.role || "").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
+    const organization = (lead.organization || lead.company || "").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
     cleanLead.push({
-      organization: organization || "Organization",
-      role: role || "Member",
+      organization,
+      role,
       location: lead.location || "",
       start: lead.start || "",
       end: lead.end || "",
@@ -64,22 +64,22 @@ export function separateExperienceAndLeadership(
   // 2. Filter experience entries and extract leadership roles
   for (const exp of experience) {
     if (isLeadershipEntry(exp)) {
-      const role = (exp.role || "Member").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
-      const organization = (exp.organization || exp.company || "Organization").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
+      const role = (exp.role || "").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
+      const organization = (exp.organization || exp.company || "").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
       cleanLead.push({
-        organization: organization || "Organization",
-        role: role || "Member",
+        organization,
+        role,
         location: exp.location || "",
         start: exp.start || "",
         end: exp.end || "",
         bullets: (Array.isArray(exp.bullets) ? exp.bullets : (exp.bullets ? [exp.bullets] : [])).map(b => b.replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim()),
       });
     } else {
-      const role = (exp.role || "Professional").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
-      const company = (exp.company || exp.organization || "Company").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
+      const role = (exp.role || "").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
+      const company = (exp.company || exp.organization || "").replace(/^[•\-\–\—\*\u2022\u25E6\u25AA▪\|\s]+/, "").trim();
       cleanExp.push({
-        company: company || "Company",
-        role: role || "Professional",
+        company,
+        role,
         location: exp.location || "",
         start: exp.start || "",
         end: exp.end || "",
@@ -145,6 +145,9 @@ function extractLocation(text: string): { cleanText: string; location: string } 
 
 const COMMON_ROLE_TITLES = /\b(lead|chapter lead|coordinator|placement coordinator|event coordinator|engineer|developer|intern|hr intern|freelancer|representative|class representative|captain|member|president|vice president|volunteer|analyst|manager|specialist|consultant|associate|officer|assistant|director|head|founder|co-founder|designer|administrator|executive)\b/i;
 
+/** Marks a title or company the resume does not give. It never leaves this function: the field ends up empty. */
+const NOT_STATED = "(not stated)";
+
 function parseExperienceLikeSection(lines: string[], defaultOrgKey: "company" | "organization") {
   const entries: any[] = [];
   let current: any = null;
@@ -183,8 +186,8 @@ function parseExperienceLikeSection(lines: string[], defaultOrgKey: "company" | 
       const bulletText = bulletClean;
       if (!current) {
         current = {
-          [defaultOrgKey]: defaultOrgKey === "company" ? "Company" : "Organization",
-          role: defaultOrgKey === "company" ? "Professional" : "Member",
+          [defaultOrgKey]: NOT_STATED,
+          role: NOT_STATED,
           location: "",
           start: "",
           end: "",
@@ -239,7 +242,7 @@ function parseExperienceLikeSection(lines: string[], defaultOrgKey: "company" | 
         current.start = start;
         current.end = end;
         if (cleanText) {
-          if (!current.role || current.role === "Role" || current.role === "Member" || current.role === "Professional") {
+          if (!current.role || current.role === NOT_STATED) {
             current.role = cleanText;
           } else if (!current.location && loc) {
             current.location = loc;
@@ -250,7 +253,7 @@ function parseExperienceLikeSection(lines: string[], defaultOrgKey: "company" | 
         // New entry starting with a dated line
         if (current) entries.push(current);
         let role = cleanText;
-        let org = defaultOrgKey === "company" ? "Company" : "Organization";
+        let org = NOT_STATED;
 
         if (cleanText.includes("|")) {
           const parts = cleanText.split("|").map(p => p.trim());
@@ -278,7 +281,7 @@ function parseExperienceLikeSection(lines: string[], defaultOrgKey: "company" | 
 
         current = {
           [defaultOrgKey]: org,
-          role: role || (defaultOrgKey === "company" ? "Professional" : "Member"),
+          role: role || NOT_STATED,
           location: loc,
           start,
           end,
@@ -325,8 +328,8 @@ function parseExperienceLikeSection(lines: string[], defaultOrgKey: "company" | 
 
   // Post-sanitize entries
   return entries.map(e => {
-    let role = (e.role || "").trim();
-    let org = (e[defaultOrgKey] || "").trim();
+    let role = e.role === NOT_STATED ? "" : (e.role || "").trim();
+    let org = e[defaultOrgKey] === NOT_STATED ? "" : (e[defaultOrgKey] || "").trim();
     let loc = (e.location || "").trim();
 
     if (!role && org.includes("|")) {
@@ -339,12 +342,10 @@ function parseExperienceLikeSection(lines: string[], defaultOrgKey: "company" | 
       org = parts[1] || org;
     }
 
-    if (role === "Role" || !role) {
+    if (!role) {
       if (COMMON_ROLE_TITLES.test(org)) {
         role = org;
-        org = defaultOrgKey === "company" ? "Company" : "Organization";
-      } else {
-        role = defaultOrgKey === "company" ? "Professional" : "Member";
+        org = "";
       }
     }
 

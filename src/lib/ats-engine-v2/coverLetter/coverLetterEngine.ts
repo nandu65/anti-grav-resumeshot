@@ -413,7 +413,7 @@ function generateDeterministicParagraphs(
 
   const candidateRoles = [...context.canonicalResume.workExperience, ...context.canonicalResume.internshipExperience]
     .map((e) => e.role.value)
-    .filter((r) => r && r !== "Unspecified Role" && r !== "Professional");
+    .filter(Boolean);
   const primaryRole = candidateRoles[0];
   const candidateSkills = [
     ...context.canonicalResume.technicalSkills,
