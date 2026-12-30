@@ -23,8 +23,9 @@ const ResumeBuilder = lazy(() => import("./pages/tools/ResumeBuilder.tsx"));
 // Idle prefetch: loads ResumeBuilder into browser cache during idle time so opening it is instantaneous
 if (typeof window !== "undefined") {
   const prefetchBuilder = () => {
-    import("./pages/tools/ResumeBuilder.tsx");
-    import("./lib/resumeTemplates.tsx");
+    // Only a speed-up: if it fails, the page is loaded again when it's opened.
+    import("./pages/tools/ResumeBuilder.tsx").catch(() => {});
+    import("./lib/resumeTemplates.tsx").catch(() => {});
   };
   if ("requestIdleCallback" in window) {
     (window as any).requestIdleCallback(prefetchBuilder, { timeout: 1500 });

@@ -9,6 +9,16 @@ declare global {
 
 const SCRIPT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
+/** The server's reason for refusing a checkout, in words that make sense to a customer. */
+async function checkoutError(error: unknown, data: { error?: string } | null, fallback: string): Promise<string> {
+  const reason = error ? (await getFunctionErrorBody(error)).error : data?.error;
+  if (reason && /not configured/i.test(reason)) {
+    return "Online payments aren't available yet. You haven't been charged.";
+  }
+  if (reason === "Unauthorized") return "Your session has expired. Please sign in again.";
+  return reason || fallback;
+}
+
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === "undefined") return resolve(false);
@@ -78,7 +88,7 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
   if (orderErr || !orderData?.order_id) {
     return {
       success: false,
-      error: orderErr?.message || orderData?.error || "Could not create order",
+      error: await checkoutError(orderErr, orderData, "Could not start the payment. Please try again."),
     };
   }
 
@@ -166,7 +176,7 @@ export async function subscribeWithRazorpay(
   if (error || !data?.subscription_id) {
     return {
       success: false,
-      error: error?.message || data?.error || "Could not start subscription",
+      error: await checkoutError(error, data, "Could not start the subscription. Please try again."),
     };
   }
 

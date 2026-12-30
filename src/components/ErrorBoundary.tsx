@@ -2,6 +2,7 @@ import React, { Component, ErrorInfo, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { clearSessionScopedStorage } from "@/lib/builder/userScopedStorage";
+import { claimUpdateReload, isMissingPageFile } from "@/lib/updateRecovery";
 
 interface Props {
   children: ReactNode;
@@ -10,6 +11,7 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  updating: boolean;
   confirmResetOpen: boolean;
 }
 
@@ -17,6 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     error: null,
+    updating: false,
     confirmResetOpen: false,
   };
 
@@ -26,6 +29,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("Uncaught runtime error:", error, errorInfo);
+    if (claimUpdateReload(error)) {
+      this.setState({ updating: true });
+      window.location.reload();
+    }
   }
 
   private handleReset = () => {
@@ -38,7 +45,16 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   public render() {
+    if (this.state.updating) {
+      return (
+        <div role="status" className="min-h-screen bg-background text-muted-foreground flex items-center justify-center p-4 text-sm">
+          Loading the latest version…
+        </div>
+      );
+    }
+
     if (this.state.hasError) {
+      const missingFile = isMissingPageFile(this.state.error);
       return (
         <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
           <div className="max-w-md w-full text-center space-y-6 bg-card border border-border p-8 rounded-3xl shadow-xl">
@@ -48,9 +64,11 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="space-y-2">
               <h2 className="text-2xl font-bold font-display">Something went wrong</h2>
               <p className="text-sm text-muted-foreground">
-                We encountered an unexpected error while loading this page. Your saved resumes are preserved on reload.
+                {missingFile
+                  ? "This page couldn't be loaded. Check your connection, then reload to get the latest version."
+                  : "We encountered an unexpected error while loading this page. Your saved resumes are preserved on reload."}
               </p>
-              {this.state.error?.message && (
+              {this.state.error?.message && !missingFile && (
                 <div className="p-3 mt-2 rounded-xl bg-muted/60 text-xs text-muted-foreground font-mono text-left break-words max-h-32 overflow-y-auto">
                   {this.state.error.message}
                 </div>
