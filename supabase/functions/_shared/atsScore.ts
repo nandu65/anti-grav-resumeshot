@@ -1,6 +1,6 @@
 // Deterministic ATS scoring engine.
 // Same input -> same output. Different (improved) resume -> different score.
-// Used by edge functions and mirrored in the browser tool.
+// Used by the edge functions and, through src/lib/atsScore.ts, by the website.
 
 const STOP = new Set([
   "the","a","an","and","or","of","to","in","for","on","with","by","at","as","is","are","be","this","that",
@@ -8,7 +8,13 @@ const STOP = new Set([
   "were","into","more","than","such","also","any","all","each","other","its","these","those","may","most",
   "using","use","used","based","across","over","under","about","via","etc","per","up","out","new","work",
   "role","team","job","company","candidate","experience","years","year","strong","ability","including",
-  "able","help","make","made","do","does","did","one","two","three"
+  "able","help","make","made","do","does","did","one","two","three",
+  "required","require","requires","requirement","requirements","preferred","must","should","would","could","nice","plus","bonus",
+  "senior","junior","responsible","responsibilities","responsibility","duties","description","position","title","looking","seeking",
+  "hiring","hire","join","apply","candidates","applicants","applicant","ideal","excellent","good","great","well","knowledge",
+  "understanding","familiarity","familiar","skills","skill","experienced","minimum","least","who","what","when","where","how","why",
+  "within","between","while","both","every","many","much","very","own","day","days","week","month","full-time","part-time","full","part",
+  "time","location","office","salary","benefits","equal","opportunity","employer","people","person","someone","world","best"
 ]);
 
 const ACTION_VERBS = new Set([
@@ -18,6 +24,8 @@ const ACTION_VERBS = new Set([
   "transformed","accelerated","generated","produced","analyzed","analysed","engineered","orchestrated",
   "championed","pioneered","achieved","exceeded","cut","saved","boosted","tripled","doubled"
 ]);
+
+const BULLET = /^[-•*▪●·]/;
 
 const SECTION_PATTERNS: { name: string; re: RegExp }[] = [
   { name: "summary",    re: /\b(summary|profile|objective|about\s+me)\b/i },
@@ -31,7 +39,14 @@ function tokens(s: string): string[] {
   return s.toLowerCase()
     .replace(/[^a-z0-9+#./\s-]/g, " ")
     .split(/\s+/)
-    .filter(t => t.length > 2 && !STOP.has(t));
+    .map(t => t.replace(/^[^a-z0-9]+|[^a-z0-9+#]+$/g, ""))
+    .filter(t => t.length > 2 && !STOP.has(t) && !/^[\d.,+-]+$/.test(t));
+}
+
+/** Whole-word search, so "ai" is not found in "maintain" or "java" in "javascript". */
+function mentions(text: string, term: string): boolean {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9+#])`, "i").test(text);
 }
 
 function bigrams(toks: string[]): string[] {
@@ -65,12 +80,14 @@ export interface AtsScoreResult {
   missing_top_keywords: string[];
 }
 
-export function computeAtsScore(resumeText: string, jdText: string): AtsScoreResult {
+export function computeAtsScore(resumeText: string, jdText: string, company = ""): AtsScoreResult {
   const resume = resumeText || "";
   const jd = jdText || "";
+  // The employer's own name is not something a resume should repeat.
+  const companyWords = new Set(tokens(company));
 
   const rTokens = tokens(resume);
-  const jTokens = tokens(jd);
+  const jTokens = tokens(jd).filter(t => !companyWords.has(t));
   const rSet = new Set(rTokens);
   const rBigramSet = new Set(bigrams(rTokens));
 
@@ -106,13 +123,13 @@ export function computeAtsScore(resumeText: string, jdText: string): AtsScoreRes
     "jira","git","ci/cd","graphql","rest","api","ml","ai","llm","nlp","seo","sem","crm","erp","saas",
     "agile","scrum","kanban","linux","spark","hadoop","kafka","redis","postgres","mysql","mongodb"
   ];
-  const jdSkills = SKILL_HINTS.filter(s => jd.toLowerCase().includes(s));
+  const jdSkills = SKILL_HINTS.filter(s => mentions(jd, s));
   let skillsEarned = 0;
   if (jdSkills.length === 0) {
     // Fall back: top capitalised tokens in JD
     skillsEarned = 0.6; // neutral
   } else {
-    const present = jdSkills.filter(s => resume.toLowerCase().includes(s)).length;
+    const present = jdSkills.filter(s => mentions(resume, s)).length;
     skillsEarned = present / jdSkills.length;
   }
   const skillsScore = Math.round(skillsEarned * 20);
@@ -143,16 +160,21 @@ export function computeAtsScore(resumeText: string, jdText: string): AtsScoreRes
   const structureScore = Math.round(structPct * 10);
 
   // ---------- 5. Impact & Metrics (10) ----------
-  const numberHits = (resume.match(/\b\d[\d,.]*\s*(%|percent|x|k|m|million|billion|users|customers|hrs|hours|days)?\b/gi) || []).length;
-  const dollarHits = (resume.match(/\$\s?\d/g) || []).length;
-  const totalImpact = numberHits + dollarHits * 2;
-  // Saturate around 18 impact signals
-  const impactPct = Math.min(1, totalImpact / 18);
+  // Results live in the bullet points. Years, dates and phone numbers are not results.
+  const allLines = resume.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  const resultLines = allLines.some(l => BULLET.test(l)) ? allLines.filter(l => BULLET.test(l)) : allLines;
+  const totalImpact = resultLines.reduce((sum, line) => sum + (line
+    .replace(/\S+@\S+|https?:\/\/\S+/g, " ")
+    .replace(/\+?\d[\d\s().-]{8,}\d/g, " ")
+    .replace(/\b(19|20)\d{2}\b/g, " ")
+    .match(/(?<![A-Za-z0-9])\d[\d,.]*/g) || []).length, 0);
+  // Saturate around 10 results
+  const impactPct = Math.min(1, totalImpact / 10);
   const impactScore = Math.round(impactPct * 10);
 
   // ---------- 6. Readability & Formatting (10) ----------
   const lines = resume.split(/\n+/).map(l => l.trim()).filter(Boolean);
-  const bulletLines = lines.filter(l => /^[-•*▪●·]/.test(l));
+  const bulletLines = lines.filter(l => BULLET.test(l));
   const bulletRatio = lines.length ? bulletLines.length / lines.length : 0;
   const avgBulletWords = bulletLines.length
     ? bulletLines.reduce((s, l) => s + l.split(/\s+/).length, 0) / bulletLines.length
@@ -168,7 +190,7 @@ export function computeAtsScore(resumeText: string, jdText: string): AtsScoreRes
 
   const breakdown: CategoryScore[] = [
     { key: "keywords",   label: "Keyword Match",       score: keywordScore,    max: 35, detail: `${matched.length} of ${topUnigrams.length + topBigrams.length} important JD terms found` },
-    { key: "skills",     label: "Skills Alignment",    score: skillsScore,     max: 20, detail: jdSkills.length ? `${jdSkills.filter(s => resume.toLowerCase().includes(s)).length}/${jdSkills.length} JD skills present` : "No technical skills detected in JD" },
+    { key: "skills",     label: "Skills Alignment",    score: skillsScore,     max: 20, detail: jdSkills.length ? `${jdSkills.filter(s => mentions(resume, s)).length}/${jdSkills.length} JD skills present` : "No technical skills detected in JD" },
     { key: "experience", label: "Experience Relevance",score: experienceScore, max: 15, detail: `${headHits}/${headTokens.length} role terms aligned${jdYearsMatch ? `, ${rYearsMatch?.[1] || 0}/${jdYearsMatch[1]} yrs` : ""}` },
     { key: "structure",  label: "Resume Structure",    score: structureScore,  max: 10, detail: `${sectionsFound.length}/${SECTION_PATTERNS.length} core sections detected` },
     { key: "impact",     label: "Impact & Metrics",    score: impactScore,     max: 10, detail: `${totalImpact} quantified results detected` },
@@ -188,9 +210,9 @@ export function computeAtsScore(resumeText: string, jdText: string): AtsScoreRes
 
   // ---------- Recommendations ----------
   const recs: { score: number; text: string }[] = [];
-  if (keywordPct < 0.7) recs.push({ score: 35 - keywordScore, text: `Add missing JD keywords: ${missing.slice(0, 6).join(", ")}` });
-  if (skillsEarned < 0.7) recs.push({ score: 20 - skillsScore, text: "Add a Skills section listing the exact tools/technologies named in the JD." });
-  if (impactPct < 0.6)   recs.push({ score: 10 - impactScore, text: "Quantify more achievements — add %, $ amounts, time saved, users impacted." });
+  if (keywordPct < 0.7) recs.push({ score: 35 - keywordScore, text: `If you have used them, mention: ${missing.slice(0, 6).join(", ")}` });
+  if (skillsEarned < 0.7) recs.push({ score: 20 - skillsScore, text: "List the tools from the job description that you have really used in your Skills section." });
+  if (impactPct < 0.6)   recs.push({ score: 10 - impactScore, text: "Add real numbers to your bullets: how many, how often, how much time or money." });
   if (verbRatio < 0.7)   recs.push({ score: 8, text: "Start every bullet with a strong action verb (Led, Built, Launched, Reduced, Drove)." });
   if (structPct < 1)     recs.push({ score: 10 - structureScore, text: `Add missing sections: ${SECTION_PATTERNS.filter(p => !p.re.test(resume)).map(p => p.name).join(", ")}.` });
   if (avgBulletWords > 30) recs.push({ score: 5, text: "Tighten long bullets — keep them under 25 words for scannability." });

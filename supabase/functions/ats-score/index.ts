@@ -1,9 +1,10 @@
 // ATS scoring engine: deterministic ATS evaluation using unified computeAtsScore algorithm
-// with Gemini 2.5 Flash for high-leverage textual suggestions.
+// with Gemini for high-leverage textual suggestions.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getCallerId, isUnderHourlyLimit } from "../_shared/aiGuard.ts";
 import { logAiUsage, estimateTokens } from "../_shared/aiUsage.ts";
 import { computeAtsScore } from "../_shared/atsScore.ts";
+import { appearsIn, realMissingKeywords } from "../_shared/factCheck.ts";
 
 const MAX_AI_SCORES_PER_HOUR = 30;
 const MAX_INPUT_LENGTH = 50_000;
@@ -163,11 +164,11 @@ Apply the rubric strictly and return the JSON.`;
 
     // Blend deterministic score with Gemini's tailored insights if available
     const matchedKws = Array.isArray(parsed?.matched_keywords) && parsed.matched_keywords.length > 0
-      ? parsed.matched_keywords.slice(0, 15)
+      ? parsed.matched_keywords.filter((k: unknown) => typeof k === "string" && appearsIn(k, resume)).slice(0, 15)
       : computed.matched_keywords.slice(0, 15);
 
     const missingKws = Array.isArray(parsed?.missing_keywords) && parsed.missing_keywords.length > 0
-      ? parsed.missing_keywords.slice(0, 15)
+      ? realMissingKeywords(parsed.missing_keywords, resume, jobDescription).slice(0, 15)
       : computed.missing_top_keywords.slice(0, 15);
 
     const improvements = Array.isArray(parsed?.improvements) && parsed.improvements.length > 0
@@ -190,7 +191,7 @@ Apply the rubric strictly and return the JSON.`;
   } catch (e) {
     console.error("ats-score error", e);
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
+      JSON.stringify({ error: "Something went wrong. Please try again." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }

@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiUsage } from "../_shared/aiUsage.ts";
 import { callAi } from "../_shared/aiClient.ts";
+import { isUnderHourlyLimit } from "../_shared/aiGuard.ts";
+import { describeError, HOURLY_LIMIT_MESSAGE, UserError } from "../_shared/aiErrors.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,6 +43,8 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    if (!(await isUnderHourlyLimit(userData.user.id, "resume-parse", 30))) throw new UserError(HOURLY_LIMIT_MESSAGE, 429);
 
     const startedAt = Date.now();
     const sysMsg = `You extract structured resume data from raw resume text. Return STRICT JSON only.
@@ -85,7 +89,7 @@ Rules:
       throw new Error("AI returned invalid JSON");
     }
 
-    logAiUsage({
+    await logAiUsage({
       userId: userData.user.id,
       feature: "resume-parse",
       model: aiResult.model,
@@ -100,9 +104,10 @@ Rules:
     });
   } catch (e) {
     console.error("parse-resume error:", e);
+    const { message, status } = describeError(e);
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: message }),
+      { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
