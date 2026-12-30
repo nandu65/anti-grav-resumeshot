@@ -266,8 +266,8 @@ export default function Dashboard() {
             <Link to="/notifications" className="text-xs text-emerald-400 underline mt-1 inline-block">View your notifications & messages</Link>
           </div>
           <div className="rounded-xl border border-white/[0.08] bg-[#11141b] px-4 py-3 text-sm shadow-xl min-w-[240px]">
-            <div className="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Plan · <span className="text-emerald-400">{plan}</span></div>
-            <div className="font-display font-bold text-white mt-0.5">{used}/{limit} scans used</div>
+            <div className="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Plan · <span className="text-emerald-400">{profile ? plan : "…"}</span></div>
+            <div className="font-display font-bold text-white mt-0.5">{profile ? `${used}/${limit} scans used` : "Loading…"}</div>
             {bonus > 0 && (
               <div className="text-xs text-emerald-400 mt-0.5">
                 + {bonus} bonus scan{bonus === 1 ? "" : "s"}{left === 0 ? " left to use" : ", used after your monthly scans"}
@@ -276,7 +276,7 @@ export default function Dashboard() {
             {left <= 2 && left > 0 && isPaid && bonus === 0 && (
               <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Only {left} scan{left === 1 ? "" : "s"} left this month</div>
             )}
-            {left === 0 && plan === "free" && bonus === 0 && (
+            {profile && left === 0 && plan === "free" && bonus === 0 && (
               <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
                 You've used your free scan.{" "}
                 <Link to="/pricing" className="underline text-primary">Upgrade for ₹49/month</Link>

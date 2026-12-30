@@ -86,6 +86,24 @@ describe("job keywords", () => {
     expect(result.breakdown.find((b) => b.key === "impact")?.detail).toBe("6 quantified results detected");
   });
 
+  it("reads experience, verbs and plurals as a person would", () => {
+    const resume = ["EXPERIENCE", "Analyst, A | Jan 2020 - Dec 2021", "- Wrote reports", "Lead, B | Jul 2021 - Dec 2022", "- Cleaned data", "- Train staff",
+      "EDUCATION", "B.Com | 2014 - 2017", "- Detailed notes"].join("\n");
+    const result = computeAtsScore(resume, "Needs 4+ years and a report", "", ["Tableau"]);
+    const detail = (key: string) => result.breakdown.find((b) => b.key === key)?.detail;
+    expect(detail("experience")).toContain("3 years worked, 4 asked for");
+    expect(detail("readability")).toBe("4 bullets, 75% verb-led");
+    expect(result.matched_keywords).toContain("report");
+    const tips = computeAtsScore("Cook", "Bengaluru. Tableau, dbt, better decisions", "", ["Tableau", "dbt"]).recommendations.join(" ");
+    expect(tips).toContain("mention: Tableau, dbt");
+  });
+
+  it("keeps the tense of a rewritten line", () => {
+    expect(checkRewrite("Cleaned sales data for 12 regions", "Clean sales data for 12 regions").ok).toBe(false);
+    expect(checkRewrite("Was responsible for cleaning sales data", "Cleaned sales data").ok).toBe(true);
+    expect(checkRewrite("Helped to write weekly reports", "Wrote weekly reports").ok).toBe(true);
+  });
+
   it("matches whole words", () => {
     const skills = computeAtsScore("I maintain digital interest rapidly", "We need AI, Git, REST and API knowledge").breakdown.find((b) => b.key === "skills");
     expect(skills?.detail).toBe("0/4 JD skills present");

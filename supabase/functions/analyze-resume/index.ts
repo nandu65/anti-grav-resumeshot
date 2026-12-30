@@ -93,7 +93,7 @@ serve(async (req) => {
     giveBackScan = () => refundScan(admin, userId, toUsedScan(gate, usedAt));
 
     const levelGuidance: Record<string, string> = {
-      light: "LIGHT POLISH: change as little as possible. Fix grammar, tense and filler only.",
+      light: "LIGHT POLISH: change as little as possible. Fix grammar and filler only.",
       balanced: "BALANCED REWRITE: make each line shorter and clearer, and start it with the verb.",
       aggressive: "FULL REWRITE: restructure lines freely so the action and the stated result come first. The facts stay the same.",
     };
@@ -125,7 +125,9 @@ Return JSON with this schema:
       systemPrompt,
       userPrompt,
       jsonMode: true,
-      model: "gemini-3-flash-preview",
+      // The slower model often ran past the time limit, and every rewrite is checked anyway.
+      model: "gemini-3.5-flash-lite",
+      fallbackModels: ["gemini-3-flash-preview"],
     });
 
     let analysis: any;
@@ -158,7 +160,7 @@ Return JSON with this schema:
     analysis.keyword_density = keywordCounts(analysis.keyword_density, resume, jobDescription, company);
 
     // Deterministic scoring engine — recomputes every time, so improved resumes raise the score.
-    const scoring = computeAtsScore(resume, jobDescription, company);
+    const scoring = computeAtsScore(resume, jobDescription, company, analysis.missing_keywords);
 
     // Look up the user's previous score for the SAME job description (delta).
     const { data: prev } = await supabase

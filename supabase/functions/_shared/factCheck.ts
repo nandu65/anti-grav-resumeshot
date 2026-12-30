@@ -78,6 +78,11 @@ function names(text: string): string[] {
   return out;
 }
 
+const PAST = new Set((
+  "built wrote ran led made took kept held gave taught sold won grew drove oversaw brought found met spent rebuilt rewrote sent chose spoke"
+).split(" "));
+const isPast = (word = "") => PAST.has(word) || /[a-z]{2,}ed$/.test(word);
+
 export interface FactCheckResult {
   ok: boolean;
   /** What the rewrite added, for logs. */
@@ -94,6 +99,8 @@ export function checkRewrite(original: string, rewrite: string, jobAd = ""): Fac
   if (next.length === 0) return { ok: false, added: ["nothing left"] };
 
   const added = new Set<string>();
+  // "Cleaned" must not become "Clean": it would say the person still does it.
+  if (isPast(source[0]) && !isPast(next[0])) added.add("changed tense");
   const sourceNumbers = numbers(original);
   const nextNumbers = numbers(rewrite);
   nextNumbers.filter((n) => !sourceNumbers.includes(n)).forEach((n) => added.add(n));
@@ -211,5 +218,6 @@ export const TRUTH_RULES = `REWRITING RULES (each rewrite is checked by software
 - Never add a number, percentage, result, tool, skill, product, method or audience the original line does not mention, even if the job advert asks for it or the resume mentions it elsewhere.
 - Never make the claim bigger: no "led", "managed", "optimized", "automated", "improved", "strategic", "stakeholders", "cross-functional", "expert" or similar unless the original line says so.
 - Do not finish a line with an invented purpose or outcome ("to improve efficiency", "ensuring accuracy").
-- Good changes: start with the verb, remove "responsible for", "helped to", "worked on", first person and filler, fix grammar and tense, split a run-on line.
+- Good changes: start with the verb, remove "responsible for", "helped to", "worked on", first person and filler, fix grammar, split a run-on line.
+- Keep the tense of each line: "Built" stays "Built", never "Build".
 - If a line is already clear, return it unchanged.`;
