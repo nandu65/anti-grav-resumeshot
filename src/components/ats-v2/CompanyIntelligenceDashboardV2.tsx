@@ -77,7 +77,9 @@ export function CompanyIntelligenceDashboardV2({
             </h2>
             <Badge variant="outline" className="text-[11px]">
               {report.researchMode === "live_web_grounded"
-                ? "Live Source-Grounded"
+                ? "From web sources"
+                : report.researchMode === "fetched_url_grounded"
+                ? "From the company's website"
                 : report.researchMode === "user_provided_only"
                 ? "User-Provided Notes Only"
                 : "Research Unavailable"}
@@ -233,7 +235,7 @@ export function CompanyIntelligenceDashboardV2({
                     {d.freshness} {d.eventDate || d.publicationDate ? `• ${d.eventDate || d.publicationDate}` : "• date unverified"}
                   </Badge>
                 </div>
-                <p className="text-muted-foreground">Relevance: {d.relevanceToRole}</p>
+                {d.relevanceToRole && <p className="text-muted-foreground">Relevance: {d.relevanceToRole}</p>}
                 {d.sourceUrl && (
                   <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline text-[11px]">
                     Source <ExternalLink className="h-3 w-3" />

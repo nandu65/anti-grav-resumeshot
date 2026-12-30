@@ -13,6 +13,7 @@ import {
   type CompanyIdentityOption,
   type CompanyIntelligenceReport,
 } from "@/lib/ats-engine-v2";
+import { companyBriefProvider } from "@/lib/companyBrief";
 import { CompanyIntelligenceDashboardV2 } from "@/components/ats-v2/CompanyIntelligenceDashboardV2";
 
 export default function CompanyBriefTool() {
@@ -27,6 +28,7 @@ export default function CompanyBriefTool() {
 
   const runResearch = async (override?: CompanyIdentityOption, forceRefresh = false) => {
     const companyName = override?.companyName || company.trim();
+    const website = url.trim();
     if (!companyName) {
       toast.error("Enter a company name");
       return;
@@ -49,19 +51,21 @@ export default function CompanyBriefTool() {
 
       const result = await runCompanyIntelligence({
         companyName,
-        officialWebsite: override?.officialWebsite || url.trim() || undefined,
+        officialWebsite: override?.officialWebsite || (website && (/^[a-z][a-z0-9+.-]*:/i.test(website) ? website : `https://${website}`)) || undefined,
         companyDomain: override?.domain,
         location: override?.location,
         userProvidedCompanyNotes: notes.trim() || undefined,
         context,
         forceRefresh,
-      });
+      }, companyBriefProvider);
 
       setReport(result);
       if (result.identity.status === "ambiguous") {
         toast.info("Multiple organizations matched — please select the intended company.");
+      } else if (result.researchMode === "unavailable" || result.researchMode === "user_provided_only") {
+        toast.warning("No sourced company facts found. See the note at the top of the report.");
       } else {
-        toast.success("Company intelligence ready");
+        toast.success("Company brief ready");
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
@@ -110,7 +114,7 @@ export default function CompanyBriefTool() {
               <Textarea value={jd} onChange={(e) => setJd(e.target.value)} placeholder="Paste target JD..." className="mt-1 min-h-[100px] text-xs" />
             </div>
             <div>
-              <Label className="text-xs">Your Resume / Company Notes (optional)</Label>
+              <Label className="text-xs">Your Resume (optional)</Label>
               <Textarea value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste resume for Candidate Alignment & STAR prep..." className="mt-1 min-h-[100px] text-xs font-mono" />
             </div>
           </div>

@@ -35,12 +35,12 @@ export const FloatingResume = () => {
       {/* Floating dynamic tags around the card */}
       <div className="hidden sm:flex absolute -top-4 -left-6 z-20 items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#11141b]/95 border border-emerald-500/30 text-emerald-400 text-xs font-semibold shadow-lg shadow-black/50 animate-bounce" style={{ animationDuration: "3s" }}>
         <Sparkles className="h-3.5 w-3.5" />
-        <span>ATS Score: 96 / 100</span>
+        <span>Example score: 82 / 100</span>
       </div>
 
       <div className="hidden sm:flex absolute -bottom-3 -right-4 z-20 items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#11141b]/95 border border-white/[0.08] text-zinc-200 text-xs font-semibold shadow-lg shadow-black/50">
         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-        <span>100% Recruiter Approved</span>
+        <span>Sample resume</span>
       </div>
 
       {/* Interactive Card Stage */}
@@ -89,7 +89,7 @@ export const FloatingResume = () => {
             <div className="mt-4 space-y-3">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-zinc-200">Lead Product Designer • Razorpay</span>
+                  <span className="font-bold text-zinc-200">Lead Product Designer • Sample Pay</span>
                   <span className="text-[10px] text-zinc-400 font-mono">2022 — Present</span>
                 </div>
                 <div className="space-y-1.5 text-[11px] text-zinc-300 leading-relaxed">
@@ -106,13 +106,13 @@ export const FloatingResume = () => {
 
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-bold text-zinc-200">Product Designer • Swiggy</span>
+                  <span className="font-bold text-zinc-200">Product Designer • Sample Foods</span>
                   <span className="text-[10px] text-zinc-400 font-mono">2019 — 2022</span>
                 </div>
                 <div className="space-y-1.5 text-[11px] text-zinc-300 leading-relaxed">
                   <div className="flex items-start gap-1.5">
                     <span className="text-emerald-400 font-bold">•</span>
-                    <span>Architected Instamart live search UI, lowering cart abandonment rate by <strong className="text-emerald-400">19%</strong>.</span>
+                    <span>Designed the live search UI, lowering cart abandonment rate by <strong className="text-emerald-400">19%</strong>.</span>
                   </div>
                 </div>
               </div>
@@ -121,7 +121,7 @@ export const FloatingResume = () => {
             {/* Matched Keywords */}
             <div className="mt-4 pt-3 border-t border-white/[0.08]">
               <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                ATS Matched Keywords (14/14)
+                Matched keywords (6 of 7)
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {["Design Systems", "Figma", "User Testing", "Conversion Rate", "A/B Testing", "TypeScript"].map((k) => (
@@ -170,7 +170,7 @@ export const FloatingResume = () => {
                 <span className="font-bold text-sm text-zinc-100">ATS Match Analysis</span>
               </div>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold uppercase">
-                Ready to Apply
+                Example
               </span>
             </div>
 
@@ -187,18 +187,18 @@ export const FloatingResume = () => {
                     stroke="#10b981"
                     strokeWidth="8"
                     strokeLinecap="round"
-                    strokeDasharray={`${0.96 * 2 * Math.PI * 42} ${2 * Math.PI * 42}`}
+                    strokeDasharray={`${0.82 * 2 * Math.PI * 42} ${2 * Math.PI * 42}`}
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-xl font-extrabold text-white">96</span>
+                  <span className="text-xl font-extrabold text-white">82</span>
                   <span className="text-[8px] text-zinc-400 font-mono -mt-1">/ 100</span>
                 </div>
               </div>
               <div>
-                <h5 className="font-bold text-sm text-emerald-400">Top 1% Resume Score</h5>
+                <h5 className="font-bold text-sm text-emerald-400">Strong match</h5>
                 <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                  Matches 100% of required technical competencies for Senior Product Designer.
+                  An example of the report you get for your own resume and job.
                 </p>
               </div>
             </div>
@@ -206,10 +206,10 @@ export const FloatingResume = () => {
             {/* Metrics Breakdown */}
             <div className="space-y-2.5">
               {[
-                { label: "Keyword Alignment", pct: 98, color: "bg-emerald-400" },
-                { label: "Impact & Quantifiable Metrics", pct: 94, color: "bg-emerald-400" },
-                { label: "ATS Parser Layout Integrity", pct: 100, color: "bg-teal-400" },
-                { label: "6-Second Recruiter Readability", pct: 92, color: "bg-emerald-400" },
+                { label: "Keyword Alignment", pct: 86, color: "bg-emerald-400" },
+                { label: "Impact & Quantifiable Metrics", pct: 80, color: "bg-emerald-400" },
+                { label: "Sections and Layout", pct: 90, color: "bg-teal-400" },
+                { label: "Recruiter Readability", pct: 78, color: "bg-emerald-400" },
               ].map((m) => (
                 <div key={m.label} className="space-y-1">
                   <div className="flex justify-between text-[11px]">

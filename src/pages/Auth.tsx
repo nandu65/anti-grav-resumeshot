@@ -272,7 +272,7 @@ export default function Auth() {
               <div>
                 <p className="text-sm font-semibold">Searchable PDF &amp; editable DOCX</p>
                 <p className="text-xs text-muted-foreground">
-                  Download crisp vector PDFs and editable Word documents anytime.
+                  Download PDFs and editable Word documents anytime.
                 </p>
               </div>
             </li>
@@ -477,7 +477,7 @@ export default function Auth() {
                           minLength={2}
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Harsha Naidu"
+                          placeholder="e.g. Asha Rao"
                           className="h-10 rounded-xl"
                         />
                       </div>

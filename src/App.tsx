@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { NotificationsProvider } from "./components/NotificationsProvider";
+import { PageTitle } from "./components/PageTitle";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { usePresence } from "./hooks/usePresence";
 
@@ -172,6 +173,7 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <PageTitle />
             <NotificationsProvider>
               <AppRoutes />
             </NotificationsProvider>

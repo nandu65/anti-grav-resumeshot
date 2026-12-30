@@ -376,7 +376,7 @@ export function TryNow() {
               {/* Conversion Callout */}
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-center">
                 <div className="font-display font-bold text-base text-zinc-900 dark:text-white">
-                  Unlock Full Report & 1-Click AI Tailoring
+                  Sign up for the full report
                 </div>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1 leading-relaxed">
                   Get full missing keyword list, line-by-line bullet rewrites, tailored cover letter, and instant PDF download.

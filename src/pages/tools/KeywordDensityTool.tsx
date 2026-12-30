@@ -13,6 +13,7 @@ import {
   type V2KeywordMappingRow,
 } from "@/lib/atsService";
 import { toast } from "@/hooks/use-toast";
+import { usePlan } from "@/hooks/usePlan";
 
 interface AtsResult {
   score: number;
@@ -71,6 +72,11 @@ export default function KeywordDensityTool() {
   const [v2Mapping, setV2Mapping] = useState<V2KeywordMappingRow[] | null>(null);
   const [previousScore, setPreviousScore] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Free shows a preview; Basic and Pro include every keyword and suggestion.
+  const plan = usePlan();
+  const shownKeywords = plan === "free" ? 3 : Infinity;
+  const shownImprovements = plan === "free" ? 1 : Infinity;
 
   const score = result?.score ?? 0;
   const scoreColor = score >= 75 ? "text-primary" : score >= 50 ? "text-warning" : "text-destructive";
@@ -136,7 +142,7 @@ export default function KeywordDensityTool() {
             <div>
               <h1 className="font-display text-3xl font-bold tracking-tight">ATS Score & Keyword Meter</h1>
               <p className="text-muted-foreground text-sm mt-1">
-                Powered by Gemini 2.5 Flash · Deterministic scoring · Tracks improvement vs your original
+                The same resume and job always get the same score, so you can see your progress
               </p>
             </div>
           </div>
@@ -188,7 +194,7 @@ export default function KeywordDensityTool() {
             className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow h-12 px-8"
           >
             {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-            {loading ? "Scoring with Gemini…" : "Analyze ATS Score"}
+            {loading ? "Scoring…" : "Analyze ATS Score"}
           </Button>
         </div>
 
@@ -254,11 +260,11 @@ export default function KeywordDensityTool() {
 
               <div className="lg:col-span-2 rounded-2xl border border-border bg-gradient-card p-7 shadow-card">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-                  <Sparkles className="h-3.5 w-3.5" /> Scored by
+                  <Sparkles className="h-3.5 w-3.5" /> How it's scored
                 </div>
-                <div className="font-display text-xl font-bold mt-2">Google Gemini 2.5 Flash</div>
+                <div className="font-display text-xl font-bold mt-2">Compared with the job</div>
                 <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                  Deterministic settings (temperature 0). Same resume + same JD always returns the same score.
+                  We count the job's keywords and skills in your resume, results with numbers, and clear sections. Employers' own systems may score differently.
                 </p>
               </div>
             </div>
@@ -287,7 +293,7 @@ export default function KeywordDensityTool() {
                   Missing keywords ({result.missing_keywords.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {result.missing_keywords.slice(0, 3).map((k) => (
+                  {result.missing_keywords.slice(0, shownKeywords).map((k) => (
                     <span
                       key={k}
                       className="inline-flex rounded-full border border-destructive/30 bg-destructive/5 text-foreground/80 px-2.5 py-0.5 text-xs font-medium"
@@ -295,7 +301,7 @@ export default function KeywordDensityTool() {
                       {k}
                     </span>
                   ))}
-                  {result.missing_keywords.slice(3).map((k, i) => (
+                  {result.missing_keywords.slice(shownKeywords).map((k, i) => (
                     <span
                       key={`locked-${i}`}
                       className="relative inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium select-none"
@@ -311,7 +317,7 @@ export default function KeywordDensityTool() {
               </div>
             </div>
 
-            {(result.improvements.length > 0 || result.missing_keywords.length > 3) && (
+            {(result.improvements.length > 0 || result.missing_keywords.length > shownKeywords) && (
               <div className="mt-6 rounded-2xl border border-primary/40 bg-gradient-card p-6 shadow-card relative overflow-hidden">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="h-8 w-8 rounded-lg bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
@@ -320,7 +326,7 @@ export default function KeywordDensityTool() {
                   <h3 className="font-display font-semibold">Top ways to improve</h3>
                 </div>
                 <ol className="space-y-2.5">
-                  {result.improvements.slice(0, 1).map((r, i) => (
+                  {result.improvements.slice(0, shownImprovements).map((r, i) => (
                     <li key={i} className="flex gap-3 text-sm">
                       <span className="h-6 w-6 shrink-0 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">
                         {i + 1}
@@ -328,7 +334,7 @@ export default function KeywordDensityTool() {
                       <span className="leading-relaxed">{r}</span>
                     </li>
                   ))}
-                  {result.improvements.slice(1).map((r, i) => (
+                  {result.improvements.slice(shownImprovements).map((r, i) => (
                     <li key={`locked-imp-${i}`} className="flex gap-3 text-sm">
                       <span className="h-6 w-6 shrink-0 rounded-full bg-muted text-muted-foreground text-xs font-bold flex items-center justify-center">
                         <Lock className="h-3 w-3" />
@@ -340,8 +346,8 @@ export default function KeywordDensityTool() {
 
                 {(() => {
                   const hiddenIssues =
-                    Math.max(0, result.missing_keywords.length - 3) +
-                    Math.max(0, result.improvements.length - 1);
+                    Math.max(0, result.missing_keywords.length - shownKeywords) +
+                    Math.max(0, result.improvements.length - shownImprovements);
                   if (hiddenIssues === 0) return null;
                   return (
                     <div className="mt-6 rounded-xl border border-primary/40 bg-background/70 backdrop-blur p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
@@ -351,10 +357,10 @@ export default function KeywordDensityTool() {
                         </div>
                         <div>
                           <div className="font-display font-semibold text-base">
-                            {hiddenIssues} more critical issues found
+                            {hiddenIssues} more {hiddenIssues === 1 ? "suggestion" : "suggestions"}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            Unlock every missing keyword & rewrite suggestion.
+                            Paid plans show every missing keyword and suggestion.
                           </div>
                         </div>
                       </div>
@@ -365,11 +371,8 @@ export default function KeywordDensityTool() {
                           className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow h-11 px-5"
                         >
                           <Zap className="h-4 w-4 mr-2" />
-                          Fix all issues for ₹99
+                          See plans
                         </Button>
-                        <p className="text-[10px] text-muted-foreground text-center sm:text-right">
-                          One job offer pays for this 1000x over.
-                        </p>
                       </div>
                     </div>
                   );
@@ -380,10 +383,10 @@ export default function KeywordDensityTool() {
               <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card space-y-3" data-testid="v2-keyword-mapping">
                 <div>
                   <h3 className="font-display font-semibold text-base">
-                    ATS Engine 2.0 Semantic vs Literal Keyword Mapping ({v2Mapping.length})
+                    How each job requirement matches your resume ({v2Mapping.length})
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Literal frequency is kept separate from synonym/contextual requirement matching.
+                    Exact mentions are counted separately from matches in meaning.
                   </p>
                 </div>
                 <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">

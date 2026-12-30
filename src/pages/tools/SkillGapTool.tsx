@@ -10,9 +10,12 @@ import {
   runLocalAtsV2Preview,
   type V2SkillGapGroups,
 } from "@/lib/atsService";
+import { getFunctionErrorBody } from "@/lib/functionError";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
 export default function SkillGapTool() {
+  const { user } = useAuth();
   const [resume, setResume] = useState("");
   const [jd, setJd] = useState("");
   const [v2Gaps, setV2Gaps] = useState<V2SkillGapGroups | null>(null);
@@ -22,6 +25,7 @@ export default function SkillGapTool() {
   const analyze = async () => {
     if (!resume.trim() || !jd.trim()) return toast.error("Add resume and job description");
     setLoading(true);
+    setAiResources(null);
     try {
       // Deterministic Engine 2.0 gap classification (recognizes synonyms/equivalents & avoids false gaps)
       const v2Res = await runLocalAtsV2Preview({
@@ -31,14 +35,21 @@ export default function SkillGapTool() {
       });
       setV2Gaps(groupV2SkillGaps(v2Res));
 
-      // Optional AI course lookup (non-blocking if unauthenticated or unavailable)
-      const { data } = await supabase.functions.invoke("skill-gap", {
-        body: { resume, jobDescription: jd },
-      }).catch(() => ({ data: null }));
-      if (data?.gaps && Array.isArray(data.gaps)) {
-        setAiResources(data.gaps);
+      // Learning suggestions are an extra: the analysis above stands without them.
+      if (!user) {
+        toast.success("Skill gaps ready. Sign in to also get learning suggestions.");
+        return;
       }
-      toast.success("ATS Engine 2.0 skill gap analysis complete");
+      const { data, error } = await supabase.functions.invoke("skill-gap", {
+        body: { resume, jobDescription: jd },
+      });
+      if (error || !Array.isArray(data?.gaps)) {
+        const { error: reason } = await getFunctionErrorBody(error);
+        toast.warning(reason ? `Skill gaps ready, without learning suggestions. ${reason}` : "Skill gaps ready. Learning suggestions aren't available right now.");
+        return;
+      }
+      setAiResources(data.gaps);
+      toast.success("Skill gap analysis ready");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -57,7 +68,7 @@ export default function SkillGapTool() {
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight">Skill Gap Analysis</h1>
             <p className="text-muted-foreground text-sm mt-1">
-              Powered by ATS Engine 2.0 — distinguishes equivalent skills, partial evidence, and genuine learning gaps.
+              See which skills you already show, which need better evidence, and which are real gaps.
             </p>
           </div>
         </div>

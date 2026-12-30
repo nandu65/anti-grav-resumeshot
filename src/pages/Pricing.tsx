@@ -33,9 +33,10 @@ const PLANS: Array<{
     tagline: "Try it out",
     features: [
       "1 resume scan only",
-      "ATS score (blurred breakdown)",
+      "ATS score, without the breakdown",
       "First 2 missing keywords only",
-      "No downloads",
+      "Resume builder with every template",
+      "Downloads from the resume builder",
     ],
   },
   {
@@ -48,7 +49,7 @@ const PLANS: Array<{
       "10 scans / month",
       "Full ATS score breakdown",
       "All missing keywords",
-      "PDF download",
+      "PDF download of tailored resumes",
       "No AI writing features",
     ],
   },
@@ -67,7 +68,7 @@ const PLANS: Array<{
       "Cover letter generator",
       "Company research brief",
       "Skill gap analysis",
-      "Word / TXT / PDF download",
+      "Word, text and PDF of tailored resumes",
     ],
   },
 ];
@@ -429,9 +430,9 @@ export default function Pricing() {
             <AccordionItem value="basic-vs-pro" className="px-5">
               <AccordionTrigger className="text-left">How is Basic different from Pro?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
-                Basic (₹49/mo) gives 10 scans, full ATS breakdown, all missing keywords and PDF download — no AI writing.
+                Basic (₹49/mo) gives 10 scans, full ATS breakdown, all missing keywords and PDF downloads of tailored resumes, without AI writing.
                 Pro (₹99/mo) gives 50 scans plus AI bullet rewrites, profile summary, cover letter, company brief,
-                skill gap analysis and Word/TXT/PDF downloads.
+                skill gap analysis and Word, text and PDF downloads of tailored resumes.
               </AccordionContent>
             </AccordionItem>
           </Accordion>

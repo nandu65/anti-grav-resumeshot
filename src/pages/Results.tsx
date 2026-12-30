@@ -12,7 +12,7 @@ import { KeywordHighlight } from "@/components/KeywordHighlight";
 import { ShareScoreDialog } from "@/components/ShareScoreDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCoverLetterPdf } from "@/lib/pdfExport";
-import { downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeTxtFromData, downloadResumeMarkdownFromData, type ResumeData, type TemplateId, ResumePreview } from "@/lib/resumeTemplates";
+import { downloadResumePdfFromData, printResumeVectorPdf, downloadResumeDocxFromData, downloadResumeTxtFromData, downloadResumeMarkdownFromData, type ResumeData, type TemplateId } from "@/lib/resumeTemplates";
 import { useFeatureFlag } from "@/lib/featureFlags";
 import { invokeAtsScoreV2 } from "@/components/ats-v2/apiClient";
 import type { AnalysisStatus } from "@/components/ats-v2/types";
@@ -21,6 +21,8 @@ import { toast } from "sonner";
 import { openTailoredResumeInBuilder } from "@/lib/builder/openTailoredResume";
 import { buildTailoredResume, hasResumeContent } from "@/lib/tailoredResume";
 import { getFunctionErrorMessage } from "@/lib/functionError";
+import { readCompanyBrief } from "@/lib/companyBrief";
+import { usePlan } from "@/hooks/usePlan";
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
@@ -28,7 +30,6 @@ const AtsResultsDashboardV2 = lazy(() =>
 
 interface KeywordDensity { keyword: string; jd_count: number; resume_count: number; importance: "high" | "medium" | "low"; }
 interface SkillGap { skill: string; priority: "critical" | "important" | "nice-to-have"; why: string; time_to_learn?: string; resources: { name: string; type: string; provider: string; cost?: string }[]; }
-interface CompanyBrief { company_name: string; what_they_do: string; industry?: string; size?: string; values: string[]; recent_news?: string[]; role_focus?: string; interview_talking_points: string[]; questions_to_ask: string[]; }
 interface ScoreCategory { key: string; label: string; score: number; max: number; detail: string; }
 interface Optimization {
   id: string;
@@ -47,7 +48,7 @@ interface Optimization {
   improved_bullets: { original: string; improved: string }[] | null;
   skills_to_add: string[] | null;
   cover_letter: string | null;
-  company_brief: CompanyBrief | null;
+  company_brief: unknown;
   skill_gaps: SkillGap[] | null;
   resume_text: string | null;
   job_description: string | null;
@@ -64,7 +65,7 @@ export default function Results() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [opt, setOpt] = useState<Optimization | null>(null);
-  const [plan, setPlan] = useState<"free" | "basic" | "pro">("free");
+  const plan = usePlan();
   const [loading, setLoading] = useState(true);
   const [diffMode, setDiffMode] = useState(true);
   const [coverLoading, setCoverLoading] = useState(false);
@@ -72,7 +73,6 @@ export default function Results() {
   const [gapsLoading, setGapsLoading] = useState(false);
   const [briefUrl, setBriefUrl] = useState("");
   const [isExporting, setIsExporting] = useState(false);
-  const [exportData, setExportData] = useState<any>(null);
   const v2Enabled = useFeatureFlag("ats_engine_v2");
   const [showV2, setShowV2] = useState(false);
   const [v2Status, setV2Status] = useState<AnalysisStatus>("idle");
@@ -112,14 +112,6 @@ export default function Results() {
         }
         setLoading(false);
       });
-    supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) return;
-      supabase.from("profiles").select("plan")
-        .eq("user_id", data.user.id).maybeSingle()
-        .then(({ data: p }) => {
-          setPlan(((p as any)?.plan as any) || "free");
-        });
-    });
   };
 
   useEffect(load, [id]);
@@ -128,7 +120,7 @@ export default function Results() {
     if (!id) return;
     setCoverLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-cover-letter", { body: { optimizationId: id } });
+      const { data, error } = await supabase.functions.invoke("generate-cover-letter", { body: { optimizationId: id, saveToOptimization: true } });
       if (error) { toast.error(await getFunctionErrorMessage(error)); return; }
       if (data?.error) { toast.error(data.error); return; }
       toast.success("Cover letter ready!");
@@ -162,7 +154,7 @@ export default function Results() {
     } finally { setGapsLoading(false); }
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading || !plan) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   if (!opt) {
     return (
       <div className="min-h-screen bg-background">
@@ -221,6 +213,22 @@ export default function Results() {
       </Button>
     </div>
   );
+
+  const downloadPdf = async (data: ResumeData) => {
+    setIsExporting(true);
+    try {
+      const result = await downloadResumePdfFromData(data, EXPORT_TEMPLATE);
+      if (result === "print") toast.info('Choose "Save as PDF" in the print window.');
+    } catch (e) {
+      console.error(e);
+      toast.error("The PDF couldn't be made. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const brief = readCompanyBrief(opt.company_brief);
+  const skillGaps = Array.isArray(opt.skill_gaps) ? opt.skill_gaps.filter((g) => g?.skill) : [];
 
   // Returns null, after telling the user why, when an export would be nearly empty.
   const buildExport = (o: Optimization): ResumeData | null => {
@@ -282,14 +290,14 @@ export default function Results() {
                 className="w-full sm:w-auto"
               >
                 <BarChart3 className="h-4 w-4 mr-2" />
-                {showV2 ? "View V1 Tailoring" : "ATS Engine 2.0 Report"}
+                {showV2 ? "Hide detailed report" : "Detailed ATS report"}
               </Button>
             )}
             <Button
               size="lg"
               variant="outline"
               onClick={openInBuilder}
-              className="w-full sm:w-auto border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200 cursor-pointer"
+              className="w-full sm:w-auto border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 cursor-pointer"
             >
               <Sparkles className="h-4 w-4 mr-2 text-emerald-400" /> Edit in Builder
             </Button>
@@ -315,27 +323,16 @@ export default function Results() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="lg" className="w-full sm:w-auto bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
-                    <Download className="h-4 w-4 mr-2" /> Download
+                    {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />} {isExporting ? "Making PDF…" : "Download"}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
                   <DropdownMenuItem
-                    onClick={async () => {
-                      const data = buildExport(opt);
-                      if (!data) return;
-                      setExportData(data);
-                      setIsExporting(true);
-                      setTimeout(async () => {
-                        try {
-                          await downloadResumePdfFromData(data, EXPORT_TEMPLATE);
-                        } finally {
-                          setIsExporting(false);
-                        }
-                      }, 400);
-                    }}
+                    disabled={isExporting}
+                    onClick={() => { const data = buildExport(opt); if (data) void downloadPdf(data); }}
                     className="font-semibold text-primary focus:text-primary cursor-pointer"
                   >
-                    <Download className="h-4 w-4 mr-2 text-primary" /> Vector PDF (1-Click)
+                    <Download className="h-4 w-4 mr-2 text-primary" /> PDF
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={async () => {
@@ -345,13 +342,13 @@ export default function Results() {
                     }}
                     className="cursor-pointer"
                   >
-                    <Printer className="h-4 w-4 mr-2 text-muted-foreground" /> Print / Browser Save
+                    <Printer className="h-4 w-4 mr-2 text-muted-foreground" /> Print
                   </DropdownMenuItem>
                   {proOnly && <DropdownMenuItem onClick={async () => {
                     const data = buildExport(opt);
                     if (!data) return;
                     await downloadResumeDocxFromData(data, EXPORT_TEMPLATE);
-                  }}><FileText className="h-4 w-4 mr-2" /> Word (Template Match)</DropdownMenuItem>}
+                  }}><FileText className="h-4 w-4 mr-2" /> Word</DropdownMenuItem>}
                   {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeTxtFromData(data); }}><FileText className="h-4 w-4 mr-2" /> Plain text (ATS-safe)</DropdownMenuItem>}
                   {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeMarkdownFromData(data); }}><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>}
                   {!proOnly && (
@@ -533,7 +530,8 @@ export default function Results() {
                       );
                     }
                     if (isBasic) {
-                      const sample = skills.length ? skills : ["System Design", "Kubernetes", "GraphQL", "TypeScript", "AWS", "CI/CD"];
+                      if (!skills.length) return <p className="text-sm text-muted-foreground">All key skills already present.</p>;
+                      const sample = skills;
                       const visible = sample.slice(0, 2);
                       const hidden = sample.slice(2);
                       return (
@@ -550,13 +548,7 @@ export default function Results() {
                         </>
                       );
                     }
-                    return (
-                      <div className="blur-sm pointer-events-none select-none flex flex-wrap gap-2">
-                        {["System Design", "Kubernetes", "GraphQL", "TypeScript"].map((s) => (
-                          <span key={s} className="inline-flex items-center rounded-full bg-gradient-primary text-primary-foreground px-3 py-1 text-xs font-medium">{s}</span>
-                        ))}
-                      </div>
-                    );
+                    return <LockedLines />;
                   })()}
                 </Card>
                 {isFree && <UpgradeOverlay label="Skills suggestions are a Pro feature" />}
@@ -566,25 +558,21 @@ export default function Results() {
             <div className="relative">
               <Card icon={Sparkles} title="Suggested professional summary">
                 {(() => {
-                  const summary = opt.professional_summary || "Results-driven engineer with 5+ years building scalable systems. Led cross-functional teams to ship features used by millions, reduced infra costs by 30%, and mentored junior developers across distributed teams.";
-                  if (proOnly) {
-                    return <p className="text-sm leading-relaxed text-foreground/90">{opt.professional_summary || "—"}</p>;
+                  const summary = opt.professional_summary?.trim() || "";
+                  if (isFree) return <LockedLines />;
+                  if (proOnly || !summary) {
+                    return <p className="text-sm leading-relaxed text-foreground/90">{summary || "No summary changes suggested."}</p>;
                   }
-                  if (isBasic) {
-                    const words = summary.split(" ");
-                    const cut = Math.ceil(words.length / 3);
-                    const visible = words.slice(0, cut).join(" ");
-                    const hidden = words.slice(cut).join(" ");
-                    return (
-                      <>
-                        <p className="text-sm leading-relaxed text-foreground/90">
-                          {visible} <span className="blur-sm select-none">{hidden}</span>
-                        </p>
-                        <TeaserCTA hiddenLabel="Full AI-rewritten summary hidden" />
-                      </>
-                    );
-                  }
-                  return <p className="text-sm leading-relaxed text-foreground/90 blur-sm pointer-events-none select-none">{summary}</p>;
+                  const words = summary.split(" ");
+                  const cut = Math.ceil(words.length / 3);
+                  return (
+                    <>
+                      <p className="text-sm leading-relaxed text-foreground/90">
+                        {words.slice(0, cut).join(" ")} <span className="blur-sm select-none">{words.slice(cut).join(" ")}</span>
+                      </p>
+                      <TeaserCTA hiddenLabel="Full AI-rewritten summary hidden" />
+                    </>
+                  );
                 })()}
               </Card>
               {isFree && <UpgradeOverlay label="Profile summary rewrite is a Pro feature" />}
@@ -623,11 +611,8 @@ export default function Results() {
                     );
                   }
                   if (isBasic) {
-                    const sample = bullets.length ? bullets : [
-                      { original: "Worked on backend services for the platform.", improved: "Architected and shipped 4 microservices handling 2M+ daily requests, reducing p95 latency by 40%." },
-                      { original: "Helped improve performance.", improved: "Optimized PostgreSQL queries and Redis caching, cutting API response time from 800ms to 120ms." },
-                      { original: "Collaborated with team on features.", improved: "Led 6-engineer pod through 3 quarterly releases, shipping 12 features used by 500K MAU." },
-                    ];
+                    if (!bullets.length) return <p className="text-sm text-muted-foreground">No bullet improvements suggested.</p>;
+                    const sample = bullets;
                     const visible = sample.slice(0, 1);
                     const hidden = sample.slice(1);
                     return (
@@ -652,11 +637,7 @@ export default function Results() {
                       </div>
                     );
                   }
-                  return (
-                    <div className="blur-sm pointer-events-none select-none rounded-xl border border-border bg-background p-4">
-                      <p className="text-sm font-medium">Architected and shipped 4 microservices handling 2M+ daily requests, reducing p95 latency by 40%.</p>
-                    </div>
-                  );
+                  return <LockedLines />;
                 })()}
               </Card>
               {isFree && <UpgradeOverlay label="AI bullet rewrites are a Pro feature" />}
@@ -665,11 +646,11 @@ export default function Results() {
             {/* 1-Click Launch into Resume Builder */}
             <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent p-6 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h4 className="font-display font-semibold text-base text-zinc-100 flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-emerald-400" /> Open in Interactive Resume Builder
+                <h4 className="font-display font-semibold text-base text-foreground flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-emerald-400" /> Open in the Resume Builder
                 </h4>
-                <p className="text-xs text-zinc-400 mt-1 max-w-xl">
-                  Load this tailored resume directly into the visual builder to switch templates, adjust section spacing, customize fonts, or export as vector PDF.
+                <p className="text-xs text-muted-foreground mt-1 max-w-xl">
+                  Load this tailored resume directly into the visual builder to switch templates, adjust section spacing, customize fonts, or download it.
                 </p>
               </div>
               <Button
@@ -783,27 +764,8 @@ export default function Results() {
 
           {/* COVER LETTER */}
           <TabsContent value="cover" className="mt-6">
-            {isFree ? (
+            {!proOnly ? (
               <ProGate title="Cover Letter Generator" desc="Generate tailored cover letters for every application." onUpgrade={() => navigate("/pricing")} />
-            ) : isBasic ? (
-              <Card icon={Mail} title="Cover letter — preview">
-                <div className="text-sm leading-relaxed text-foreground/90 space-y-3">
-                  <p>Dear Hiring Manager,</p>
-                  <p>
-                    I'm excited to apply for the <span className="font-semibold">{opt.role || "role"}</span>
-                    {opt.company ? <> at <span className="font-semibold">{opt.company}</span></> : null}.
-                    With over five years of experience shipping production systems at scale, I'm confident I can…
-                  </p>
-                  <p className="blur-sm select-none">
-                    contribute meaningfully from day one. In my last role I led a team of six engineers to deliver a real-time analytics platform processing 2M+ events per minute, reducing infrastructure costs by 30% while improving p95 latency by 40%. I'm particularly drawn to your work on…
-                  </p>
-                  <p className="blur-sm select-none">
-                    …and would love to bring my background in distributed systems, technical leadership, and customer-obsessed product thinking to your team. I'd welcome the opportunity to discuss how my experience aligns with your roadmap.
-                  </p>
-                  <p className="blur-sm select-none">Sincerely,<br />[Your name]</p>
-                </div>
-                <TeaserCTA hiddenLabel="Full personalized cover letter is a Pro feature" />
-              </Card>
             ) : (
             <Card icon={Mail} title="Cover letter" right={opt.cover_letter ? (
               <div className="flex gap-2">
@@ -833,79 +795,54 @@ export default function Results() {
 
           {/* COMPANY BRIEF */}
           <TabsContent value="company" className="mt-6">
-            {isFree ? (
+            {!proOnly ? (
               <ProGate title="Company Research Brief" desc="Get an AI dossier on the company, role, and smart questions to ask." onUpgrade={() => navigate("/pricing")} />
-            ) : isBasic ? (
-              <Card icon={Building2} title="Company research brief — preview">
-                <div className="space-y-5">
-                  <div>
-                    <h4 className="font-display font-bold text-lg">{opt.company || "Acme Corp"}</h4>
-                    <p className="text-sm text-muted-foreground">SaaS · 500–1000 employees</p>
-                    <p className="text-sm mt-2 leading-relaxed">
-                      A fast-growing platform helping mid-market teams automate operations across sales, finance, and customer success.
-                    </p>
-                  </div>
-                  <Section title="Values & culture">
-                    <div className="flex flex-wrap gap-2">
-                      <span className="rounded-full bg-accent text-accent-foreground px-3 py-1 text-xs font-medium">Customer obsession</span>
-                      <span className="rounded-full bg-accent text-accent-foreground px-3 py-1 text-xs font-medium">Bias for action</span>
-                      <span className="rounded-full bg-accent text-accent-foreground px-3 py-1 text-xs font-medium blur-sm select-none">Ownership</span>
-                      <span className="rounded-full bg-accent text-accent-foreground px-3 py-1 text-xs font-medium blur-sm select-none">High standards</span>
-                    </div>
-                  </Section>
-                  <Section title="Interview talking points">
-                    <ul className="text-sm space-y-1.5 list-disc pl-5">
-                      <li>Recent product launch in the AI workflow space — discuss how your background aligns.</li>
-                      <li className="blur-sm select-none">Their Series C raise and expansion into APAC — connect to your scaling experience.</li>
-                      <li className="blur-sm select-none">Engineering blog post on platform reliability — reference relevant work.</li>
-                    </ul>
-                  </Section>
-                  <Section title="Smart questions to ask them">
-                    <ul className="text-sm space-y-1.5 list-disc pl-5 blur-sm select-none">
-                      <li>How does the team measure success in the first 90 days?</li>
-                      <li>What's the biggest technical challenge facing the team this quarter?</li>
-                      <li>How do engineering and product collaborate on roadmap decisions?</li>
-                    </ul>
-                  </Section>
-                </div>
-                <TeaserCTA hiddenLabel="Full company research brief is a Pro feature" />
-              </Card>
             ) : (
             <Card icon={Building2} title="Company research brief">
-              {opt.company_brief ? (
+              {brief ? (
                 <div className="space-y-5">
-                  <div>
-                    <h4 className="font-display font-bold text-lg">{opt.company_brief.company_name}</h4>
-                    <p className="text-sm text-muted-foreground">{[opt.company_brief.industry, opt.company_brief.size].filter(Boolean).join(" · ")}</p>
-                    <p className="text-sm mt-2 leading-relaxed">{opt.company_brief.what_they_do}</p>
-                  </div>
-                  {opt.company_brief.role_focus && (
-                    <Section title="Role focus"><p className="text-sm">{opt.company_brief.role_focus}</p></Section>
+                  {(brief.basis === "memory" || brief.basis === "unknown") && (
+                    <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
+                      <strong>Not checked against a source.</strong> This comes from the AI's general knowledge. Look at the company's own website before your interview.
+                    </p>
                   )}
-                  <Section title="Values & culture">
-                    <div className="flex flex-wrap gap-2">
-                      {opt.company_brief.values.map(v => (
-                        <span key={v} className="rounded-full bg-accent text-accent-foreground px-3 py-1 text-xs font-medium">{v}</span>
-                      ))}
-                    </div>
-                  </Section>
-                  {opt.company_brief.recent_news?.length ? (
-                    <Section title="Recent / notable">
-                      <ul className="text-sm space-y-1 list-disc pl-5">
-                        {opt.company_brief.recent_news.map((n, i) => <li key={i}>{n}</li>)}
+                  <div>
+                    <h4 className="font-display font-bold text-lg">{brief.company_name || opt.company}</h4>
+                    <p className="text-sm text-muted-foreground">{[brief.industry, brief.size].filter(Boolean).join(" · ")}</p>
+                    <p className="text-sm mt-2 leading-relaxed">{brief.what_they_do}</p>
+                  </div>
+                  {brief.role_focus && (
+                    <Section title="Role focus"><p className="text-sm">{brief.role_focus}</p></Section>
+                  )}
+                  {brief.values.length > 0 && (
+                    <Section title="Values & culture">
+                      <div className="flex flex-wrap gap-2">
+                        {brief.values.map((v) => (
+                          <span key={v} className="rounded-full bg-accent text-accent-foreground px-3 py-1 text-xs font-medium">{v}</span>
+                        ))}
+                      </div>
+                    </Section>
+                  )}
+                  {([["Recent / notable", brief.recent_news], ["Interview talking points", brief.interview_talking_points], ["Smart questions to ask them", brief.questions_to_ask]] as const).map(([title, items]) => items.length > 0 && (
+                    <Section key={title} title={title}>
+                      <ul className="text-sm space-y-1.5 list-disc pl-5">
+                        {items.map((item, i) => <li key={i}>{item}</li>)}
                       </ul>
                     </Section>
-                  ) : null}
-                  <Section title="Interview talking points">
-                    <ul className="text-sm space-y-1.5 list-disc pl-5">
-                      {opt.company_brief.interview_talking_points.map((t, i) => <li key={i}>{t}</li>)}
-                    </ul>
-                  </Section>
-                  <Section title="Smart questions to ask them">
-                    <ul className="text-sm space-y-1.5 list-disc pl-5">
-                      {opt.company_brief.questions_to_ask.map((q, i) => <li key={i}>{q}</li>)}
-                    </ul>
-                  </Section>
+                  ))}
+                  {brief.sources.length > 0 && (
+                    <Section title="Sources">
+                      <ul className="text-sm space-y-1">
+                        {brief.sources.map((source) => (
+                          <li key={source.uri}>
+                            <a href={source.uri} target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1 break-all">
+                              {source.title} <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </Section>
+                  )}
                   <Button variant="ghost" size="sm" onClick={generateBrief} disabled={briefLoading}>
                     {briefLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null} Regenerate
                   </Button>
@@ -928,52 +865,13 @@ export default function Results() {
 
           {/* SKILL GAPS */}
           <TabsContent value="gaps" className="mt-6">
-            {isFree ? (
+            {!proOnly ? (
               <ProGate title="Skill Gap Analysis" desc="See exactly which skills to learn — and where — to close the gap to your target role." onUpgrade={() => navigate("/pricing")} />
-            ) : isBasic ? (
-              <Card icon={GraduationCap} title="Skill gap analysis — preview">
-                <div className="space-y-4">
-                  {[
-                    { skill: "System Design at scale", priority: "critical", why: "JD emphasizes architecting distributed systems handling 10M+ requests/day.", time: "6–8 weeks", resources: [{ name: "Designing Data-Intensive Applications", provider: "O'Reilly", type: "book", cost: "₹1,500" }, { name: "System Design Primer", provider: "GitHub", type: "guide", cost: "Free" }], visible: true },
-                    { skill: "Kubernetes & service mesh", priority: "important", why: "Required for managing the microservices fleet they describe.", time: "4–6 weeks", resources: [{ name: "CKA Certification", provider: "Linux Foundation", type: "cert", cost: "$395" }, { name: "Istio Up & Running", provider: "O'Reilly", type: "book", cost: "₹1,800" }], visible: false },
-                    { skill: "Event-driven architecture", priority: "important", why: "Core to their async processing pipeline.", time: "3–4 weeks", resources: [{ name: "Kafka: The Definitive Guide", provider: "Confluent", type: "book", cost: "Free" }], visible: false },
-                  ].map((g, i) => {
-                    const priColor = g.priority === "critical" ? "border-destructive/40 bg-destructive/5" : "border-warning/40 bg-warning/5";
-                    const priBadge = g.priority === "critical" ? "bg-destructive text-destructive-foreground" : "bg-warning text-warning-foreground";
-                    return (
-                      <div key={i} className={`rounded-xl border ${priColor} p-4 ${!g.visible ? "blur-sm select-none pointer-events-none" : ""}`}>
-                        <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
-                          <div>
-                            <h4 className="font-display font-semibold">{g.skill}</h4>
-                            <p className="text-xs text-muted-foreground mt-0.5">{g.why}</p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className={`text-[10px] uppercase tracking-wide font-bold px-2 py-1 rounded ${priBadge}`}>{g.priority}</span>
-                            <span className="text-xs text-muted-foreground">~{g.time}</span>
-                          </div>
-                        </div>
-                        <div className="mt-3 grid sm:grid-cols-2 gap-2">
-                          {g.resources.map((r, ri) => (
-                            <div key={ri} className="rounded-lg border border-border bg-background p-2.5 text-sm">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-medium">{r.name}</span>
-                                <span className="text-xs text-muted-foreground shrink-0">{r.cost}</span>
-                              </div>
-                              <div className="text-xs text-muted-foreground mt-0.5 capitalize">{r.type} · {r.provider}</div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <TeaserCTA hiddenLabel="+2 more skill gaps and curated resources hidden" />
-              </Card>
             ) : (
             <Card icon={GraduationCap} title="Skill gap analysis">
-              {opt.skill_gaps?.length ? (
+              {skillGaps.length ? (
                 <div className="space-y-4">
-                  {opt.skill_gaps.map((g, i) => {
+                  {skillGaps.map((g, i) => {
                     const priColor = g.priority === "critical" ? "border-destructive/40 bg-destructive/5" : g.priority === "important" ? "border-warning/40 bg-warning/5" : "border-border bg-background";
                     const priBadge = g.priority === "critical" ? "bg-destructive text-destructive-foreground" : g.priority === "important" ? "bg-warning text-warning-foreground" : "bg-muted text-muted-foreground";
                     return (
@@ -989,13 +887,13 @@ export default function Results() {
                           </div>
                         </div>
                         <div className="mt-3 grid sm:grid-cols-2 gap-2">
-                          {g.resources.map((r, ri) => (
+                          {(g.resources ?? []).map((r, ri) => (
                             <div key={ri} className="rounded-lg border border-border bg-background p-2.5 text-sm">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-medium">{r.name}</span>
                                 {r.cost && <span className="text-xs text-muted-foreground shrink-0">{r.cost}</span>}
                               </div>
-                              <div className="text-xs text-muted-foreground mt-0.5 capitalize">{r.type} · {r.provider}</div>
+                              <div className="text-xs text-muted-foreground mt-0.5 capitalize">{[r.type, r.provider].filter(Boolean).join(" · ")}</div>
                             </div>
                           ))}
                         </div>
@@ -1019,28 +917,6 @@ export default function Results() {
           </TabsContent>
         </Tabs>
       </div>
-      
-      {/* Hidden export portal to ensure DOM capture works with canonical renderer */}
-      {isExporting && exportData && (
-        <div 
-          className="fixed left-0 top-0 pointer-events-none" 
-          style={{ 
-            width: '794px', 
-            minHeight: '1123px', 
-            zIndex: 9999,
-            opacity: 0.01, // Nearly invisible but enough for html2canvas to "see" it
-            backgroundColor: 'white',
-            position: 'fixed'
-          }}
-        >
-          <div className="bg-white">
-            <ResumePreview 
-              template={(opt?.rewrite_level as any) || "modern"} 
-              data={exportData} 
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -1060,6 +936,15 @@ function Card({ icon: Icon, title, children, right, className = "" }: { icon: an
   );
 }
 
+/** Stands in for locked content. It shows no text, so nobody mistakes an example for their own result. */
+function LockedLines() {
+  return (
+    <div className="space-y-2.5 py-3" aria-hidden="true">
+      {["w-full", "w-11/12", "w-4/5", "w-2/3"].map((width) => <div key={width} className={`h-3 rounded bg-muted ${width}`} />)}
+    </div>
+  );
+}
+
 function ProGate({ title, desc, onUpgrade }: { title: string; desc: string; onUpgrade: () => void }) {
   return (
     <div className="rounded-2xl border border-primary/30 bg-gradient-card p-10 shadow-card text-center">
@@ -1069,7 +954,7 @@ function ProGate({ title, desc, onUpgrade }: { title: string; desc: string; onUp
       <h3 className="font-display text-xl font-bold">{title} — Pro feature</h3>
       <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">{desc}</p>
       <Button onClick={onUpgrade} className="mt-5 bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
-        Upgrade to Pro · ₹99/mo
+        Upgrade to Pro
       </Button>
     </div>
   );

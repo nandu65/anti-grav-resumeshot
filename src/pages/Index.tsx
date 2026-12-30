@@ -1,13 +1,12 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { ArrowRight, Sparkles, FileText, Target, Zap, CheckCircle2, BarChart3, ShieldCheck, Mail, Layers, GitCompare, Gauge, SlidersHorizontal, Download, Building2, GraduationCap, Star, Quote, Lock, RefreshCw, Clock, Users, TrendingUp, ShieldOff, KeyRound, Trash2, Wand2, Trophy, Eye } from "lucide-react";
+import { ArrowRight, Sparkles, FileText, Target, Zap, CheckCircle2, BarChart3, ShieldCheck, Mail, Layers, GitCompare, Gauge, SlidersHorizontal, Download, Building2, GraduationCap, Lock, RefreshCw, Clock, Users, TrendingUp, ShieldOff, KeyRound, Trash2, Wand2, Trophy, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExitIntentPopup } from "@/components/ExitIntentPopup";
 import { FloatingResume } from "@/components/FloatingResume";
 import { SkillConstellation } from "@/components/SkillConstellation";
-import { ResumeRollingMarquee } from "@/components/ResumeRollingMarquee";
 import { InteractiveTailorDemo } from "@/components/InteractiveTailorDemo";
 import { SpotlightCard } from "@/components/SpotlightCard";
 import { TryNow } from "@/components/TryNow";
@@ -63,7 +62,7 @@ const Index = () => {
 
               {/* Description */}
               <p className="mt-5 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-xl leading-relaxed">
-                Paste any job description and we'll tailor your resume to beat ATS parsers, highlight critical keywords, and impress recruiters — in under 30 seconds.
+                Paste a job description and see how well your resume matches, which keywords are missing, and how to word your real experience better.
               </p>
 
               {/* Product capability highlights (honest, verifiable capabilities) */}
@@ -74,7 +73,7 @@ const Index = () => {
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm">
                   <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span>Evidence-first factual verification</span>
+                  <span>No invented experience or numbers</span>
                 </div>
               </div>
 
@@ -114,11 +113,6 @@ const Index = () => {
           </div>
         </div>
       </section>
-
-      {/* ================================================================
-          INFINITE ROLLING RESUME MARQUEE RIBBON
-          ================================================================ */}
-      <ResumeRollingMarquee />
 
       {/* ================================================================
           INTERACTIVE AI TAILOR SIMULATOR & ATS LIVE ENGINE
@@ -184,17 +178,17 @@ const Index = () => {
                         <span className="text-rose-500 dark:text-rose-400">Generic</span>
                       </div>
                       <p className="text-[11px] text-zinc-500 dark:text-zinc-400 line-through">
-                        "Wrote React code and fixed bugs in the backend SQL database."
+                        "Was responsible for writing React code and I fixed bugs in the backend SQL database."
                       </p>
                     </div>
 
                     <div className="rounded-lg bg-emerald-500/[0.07] border border-emerald-500/30 p-2.5">
                       <div className="flex items-center justify-between text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mb-1">
-                        <span className="flex items-center gap-1"><Wand2 className="h-3 w-3" /> AI OPTIMIZED (METRIC-DRIVEN)</span>
-                        <span className="bg-emerald-500/20 px-1.5 py-0.2 rounded text-[9px]">+42% Match</span>
+                        <span className="flex items-center gap-1"><Wand2 className="h-3 w-3" /> AI SUGGESTION</span>
+                        <span className="bg-emerald-500/20 px-1.5 py-0.2 rounded text-[9px]">Same facts</span>
                       </div>
                       <p className="text-[11px] font-medium text-zinc-800 dark:text-zinc-200">
-                        "Architected <span className="text-emerald-600 dark:text-emerald-400 font-bold">14+ React micro-frontends</span> and indexed PostgreSQL queries, reducing latency by <span className="text-emerald-600 dark:text-emerald-400 font-bold">42%</span> for 1M+ active users."
+                        "Wrote React code and fixed bugs in the backend SQL database."
                       </p>
                     </div>
                   </div>
@@ -249,9 +243,9 @@ const Index = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6">
           {[
             { icon: Target, title: "ATS Match Score", desc: "Get an instant 0–100 score showing exactly how well your resume matches the job description." },
-            { icon: Zap, title: "AI-Rewritten Bullets", desc: "Action-driven, quantifiable achievement lines that mirror the terminology recruiters search for." },
-            { icon: BarChart3, title: "Missing Keyword Radar", desc: "Detect missing industry skills, tools, and certifications and incorporate them seamlessly." },
-            { icon: FileText, title: "Tailored Summary", desc: "Generate a captivating 3-4 sentence executive summary targeted for the exact opportunity." },
+            { icon: Zap, title: "AI-Rewritten Bullets", desc: "Clearer, stronger wording for what you really did. We never add numbers or skills you didn't give us." },
+            { icon: BarChart3, title: "Missing Keyword Radar", desc: "See which skills, tools, and certifications the job asks for that your resume doesn't show." },
+            { icon: FileText, title: "Tailored Summary", desc: "Get a short profile summary for the job, written only from your own resume." },
             { icon: ShieldCheck, title: "Clean PDF & DOCX Export", desc: "Export selectable-text PDF and DOCX templates structured for reliable text extraction across common ATS parsers." },
             { icon: Sparkles, title: "Cross-Industry Adaptation", desc: "From software engineering and data to product, marketing, and operations." },
           ].map(({ icon: Icon, title, desc }) => (
@@ -264,104 +258,6 @@ const Index = () => {
               </div>
               <h3 className="font-semibold text-lg text-zinc-900 dark:text-white">{title}</h3>
               <p className="mt-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">{desc}</p>
-            </SpotlightCard>
-          ))}
-        </div>
-      </section>
-
-      {/* ================================================================
-          COMPANY LOGOS / OUTCOMES STRIP
-          ================================================================ */}
-      <section className="relative border-y border-zinc-200/80 dark:border-white/[0.08] bg-slate-100/60 dark:bg-[#0c0e14] py-16 overflow-hidden transition-colors duration-300">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="flex flex-col items-center text-center mb-10">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
-              Proven Career Outcomes
-            </div>
-            <h3 className="mt-3 font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              Tailored resumes that open doors at top teams
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-md">
-              From fast-growing scaleups to high-growth unicorns, our candidates get noticed.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 max-w-5xl mx-auto">
-            {[
-              { name: "Razorpay", domain: "razorpay.com", accent: "#3B82F6" },
-              { name: "Swiggy",   domain: "swiggy.com",   accent: "#FC8019" },
-              { name: "Flipkart", domain: "flipkart.com", accent: "#2874F0" },
-              { name: "Zomato",   domain: "zomato.com",   accent: "#E23744" },
-              { name: "CRED",     domain: "cred.club",    accent: "#10B981" },
-            ].map((c) => (
-              <div
-                key={c.name}
-                className="flex h-20 items-center justify-center rounded-2xl border border-zinc-200/80 dark:border-white/[0.08] bg-white dark:bg-[#11141b] hover:border-emerald-500/40 transition-all duration-300 hover:-translate-y-0.5 shadow-sm"
-              >
-                <span
-                  className="font-display font-bold text-lg tracking-tight select-none"
-                  style={{ color: c.accent }}
-                >
-                  {c.name}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" /> 12,400+ interview calls</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" /> 3,800+ offers landed</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" /> 92% ATS pass-rate</span>
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================
-          TESTIMONIALS SECTION
-          ================================================================ */}
-      <section className="container mx-auto px-4 sm:px-6 py-20 sm:py-24">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-3">
-            <Star className="h-3.5 w-3.5 fill-current" /> Verified User Stories
-          </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            From "No Responses" to Multiple Offers
-          </h2>
-          <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-            Real outcomes from candidates who tailored their resumes with ResumeShot AI.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6">
-          {[
-            { name: "Mounika Reddy", role: "Cloud SDE @ Microsoft", quote: "My ATS score jumped from 44 to 98. The keyword injection and quantifiable bullets made all the difference in getting shortlisted!", initials: "MR" },
-            { name: "Harsha Naidu", role: "AI & SDE-2 @ Razorpay", quote: "Tailored my resume for top fintech engineering roles. ATS match went from 48 to 97 and landed 3 direct recruiter callbacks within 48 hours!", initials: "HN" },
-            { name: "Sai", role: "Lead Platform Engineer @ Swiggy", quote: "The missing keyword intelligence surfaced critical gaps in my resume. Got shortlisted for high-growth tech roles in under a week!", initials: "S" },
-          ].map((t) => (
-            <SpotlightCard
-              key={t.name}
-              className="p-6 sm:p-7 shadow-md flex flex-col justify-between"
-            >
-              <div>
-                <Quote className="h-6 w-6 text-emerald-500/40 dark:text-emerald-400/40 mb-3" />
-                <div className="flex gap-0.5 mb-3">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-                <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">"{t.quote}"</p>
-              </div>
-
-              <div className="mt-6 flex items-center gap-3 pt-4 border-t border-zinc-200/80 dark:border-white/[0.06]">
-                <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-bold text-xs flex items-center justify-center shadow-md">
-                  {t.initials}
-                </div>
-                <div>
-                  <div className="font-semibold text-sm text-zinc-900 dark:text-white">{t.name}</div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">{t.role}</div>
-                </div>
-              </div>
             </SpotlightCard>
           ))}
         </div>
@@ -423,7 +319,7 @@ const Index = () => {
       <section data-tour="pricing" className="container mx-auto px-4 sm:px-6 py-20 sm:py-24">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">Simple, Fair Pricing</h2>
-          <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">Start free. Upgrade only when you want unlimited tailoring power.</p>
+          <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">Start free. Upgrade when you need more scans or AI writing.</p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
@@ -435,8 +331,8 @@ const Index = () => {
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Get started in seconds with zero commitment.</p>
               <ul className="mt-6 space-y-3 text-xs text-zinc-600 dark:text-zinc-300">
                 <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> 1 Free resume optimization</li>
-                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Complete ATS match score & gap report</li>
-                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Clean ATS-compliant PDF export</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> ATS match score and first missing keywords</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Resume builder with every template and downloads</li>
               </ul>
             </div>
             <Button asChild variant="outline" className="w-full mt-8 border-zinc-300 dark:border-white/[0.12] bg-zinc-50 dark:bg-[#161922] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1f2430] hover:text-zinc-950 dark:hover:text-white shadow-sm">
@@ -447,21 +343,20 @@ const Index = () => {
           {/* Pro Tier */}
           <div className="relative rounded-2xl border-2 border-emerald-500/40 bg-white dark:bg-[#11141b] p-7 shadow-xl dark:shadow-2xl shadow-emerald-500/10 flex flex-col justify-between">
             <div className="absolute -top-3 right-6 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 text-xs font-bold px-3 py-1 shadow-md">
-              MOST POPULAR
+              ALL FEATURES
             </div>
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Pro Unlimited</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Pro</div>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-display text-4xl font-bold text-zinc-900 dark:text-white">₹99</span>
-                <span className="text-sm text-zinc-400 line-through">₹999</span>
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">/ month</span>
               </div>
-              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">One interview callback pays for this <strong className="text-zinc-900 dark:text-white">1000x over</strong>.</p>
+              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">For an active job search. Cancel anytime.</p>
               <ul className="mt-6 space-y-3 text-xs text-zinc-600 dark:text-zinc-300">
-                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Unlimited AI optimizations & rewrites</li>
-                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Cover letter generator & Diff viewer</li>
-                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Unlimited resume versions & history</li>
-                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Priority AI processing speed</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> 50 scans a month with AI rewrites</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Cover letters and company briefs</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Skill gap analysis</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 mt-0.5 shrink-0" /> Word, text and PDF of tailored resumes</li>
               </ul>
             </div>
             <Button asChild className="w-full mt-8 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold shadow-md shadow-emerald-500/20">
@@ -482,9 +377,9 @@ const Index = () => {
         <div className="max-w-3xl mx-auto rounded-2xl border border-zinc-200/80 dark:border-white/[0.08] bg-white dark:bg-[#11141b] p-3 sm:p-6 shadow-md dark:shadow-xl">
           <Accordion type="single" collapsible className="w-full">
             {[
-              { q: "How does the free plan work?", a: "Sign up and you get 1 free resume optimization — no credit card required. You'll see your full ATS score, keyword gaps, and a tailored rewrite." },
+              { q: "How does the free plan work?", a: "Sign up and you get 1 free resume optimization — no credit card required. You'll see your ATS score and the first missing keywords. The resume builder and its downloads are free too." },
               { q: "Can I cancel my subscription anytime?", a: "Yes — 100%. Go to Pricing → Manage subscription → Cancel. You keep access till the end of your billing cycle. No cancellation fees." },
-              { q: "Is my resume data safe? Do you train AI on it?", a: "Your resume is encrypted in transit (TLS 1.3) and at rest (AES-256). We never sell your data, never share it with third parties, and never train AI models on it." },
+              { q: "Is my resume data safe? Do you train AI on it?", a: "Your resume is encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to Google's Gemini AI." },
               { q: "Will my resume parse cleanly in ATS software?", a: "Our templates use selectable text, standard section headings, and clean hierarchy to reduce parsing errors across common ATS platforms, though individual employer ATS configurations vary." },
             ].map((f, i) => (
               <AccordionItem key={i} value={`item-${i}`} className="border-zinc-200/80 dark:border-white/[0.08]">
@@ -506,7 +401,7 @@ const Index = () => {
               Your next interview is one tailor away.
             </h2>
             <p className="mt-4 text-slate-900 font-medium max-w-xl mx-auto text-base">
-              Join 12,000+ job seekers who stopped sending generic resumes to every opening.
+              Stop sending the same resume to every opening.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg" className="h-12 px-7 text-base font-bold bg-slate-950 hover:bg-slate-900 text-white shadow-xl rounded-xl cursor-pointer">

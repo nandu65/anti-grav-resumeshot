@@ -5,56 +5,45 @@ import { Button } from "@/components/ui/button";
 interface DemoRole {
   id: string;
   role: string;
-  company: string;
-  salary: string;
   color: string;
   initialScore: number;
   tailoredScore: number;
   beforeBullet: string;
   afterBullet: string;
   addedKeywords: string[];
-  metrics: string;
 }
 
+// Made-up examples. Each rewrite keeps to what the original line says, like the real tool.
 const DEMO_ROLES: DemoRole[] = [
   {
     id: "sde",
-    role: "Senior Frontend Engineer",
-    company: "Razorpay",
-    salary: "₹32 — 40 LPA",
+    role: "Frontend Engineer",
     color: "#3B82F6",
-    initialScore: 48,
-    tailoredScore: 97,
+    initialScore: 58,
+    tailoredScore: 71,
     beforeBullet: "Worked on website frontend using React and fixed some performance bugs on checkout pages.",
-    afterBullet: "Architected modern micro-frontend checkout workflow in Next.js & TypeScript, cutting p99 load latency by 42% and increasing transaction completion by +28.4%.",
-    addedKeywords: ["Next.js", "Micro-frontends", "p99 Latency", "TypeScript", "State Management"],
-    metrics: "+49 pts ATS Match",
+    afterBullet: "Built website frontend features in React and fixed performance bugs on the checkout pages.",
+    addedKeywords: ["React", "Frontend", "Performance", "Checkout"],
   },
   {
     id: "pm",
-    role: "Lead Product Manager",
-    company: "Swiggy",
-    salary: "₹35 — 45 LPA",
+    role: "Product Manager",
     color: "#FC8019",
-    initialScore: 41,
-    tailoredScore: 95,
-    beforeBullet: "Managed product roadmap for food delivery app and coordinated with engineering teams for sprints.",
-    afterBullet: "Spearheaded Instamart 10-minute delivery routing revamp; drove A/B experimentation across 4.2M MAUs, expanding cart conversion by +19.2% and retention by +14%.",
-    addedKeywords: ["GTM Strategy", "A/B Testing", "Cohort Retention", "SQL", "Unit Economics"],
-    metrics: "+54 pts ATS Match",
+    initialScore: 55,
+    tailoredScore: 68,
+    beforeBullet: "Was responsible for product roadmap for food delivery app and helped engineering teams with sprints.",
+    afterBullet: "Managed the product roadmap for a food delivery app and supported engineering teams through sprints.",
+    addedKeywords: ["Product roadmap", "Engineering teams", "Sprints"],
   },
   {
     id: "data",
-    role: "Staff AI & Data Architect",
-    company: "Flipkart",
-    salary: "₹45 — 60 LPA",
+    role: "Data Analyst",
     color: "#10B981",
-    initialScore: 52,
-    tailoredScore: 98,
-    beforeBullet: "Built machine learning models for customer recommendations and ran python scripts.",
-    afterBullet: "Engineered distributed vector search & LLM RAG recommendation pipeline in PyTorch & Kafka, serving 120k QPS and driving ₹18 Cr incremental annualized GMV.",
-    addedKeywords: ["RAG Pipeline", "Vector DB", "Distributed Systems", "Kafka", "PyTorch"],
-    metrics: "+46 pts ATS Match",
+    initialScore: 61,
+    tailoredScore: 73,
+    beforeBullet: "Did weekly sales reports in Excel, also used SQL for getting the data.",
+    afterBullet: "Prepared weekly sales reports in Excel, using SQL to extract the data.",
+    addedKeywords: ["SQL", "Excel", "Sales reports"],
   },
 ];
 
@@ -102,13 +91,13 @@ export function InteractiveTailorDemo() {
       <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-zinc-200/80 dark:border-white/[0.08]">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-2">
-            <Flame className="h-3.5 w-3.5" /> Interactive AI Simulator
+            <Flame className="h-3.5 w-3.5" /> Example
           </div>
           <h3 className="font-display text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-white">
-            See Real-Time Resume Morphing in Action
+            Same facts, clearer wording
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-            Select a target company to watch passive lines transform into high-impact ATS bullet points.
+            Pick a role to see how a line can be reworded without adding anything you didn't do.
           </p>
         </div>
 
@@ -131,7 +120,7 @@ export function InteractiveTailorDemo() {
                   className="h-2 w-2 rounded-full shrink-0"
                   style={{ backgroundColor: isSelected ? "#022c22" : r.color }}
                 />
-                <span>{r.company}</span>
+                <span>{r.role}</span>
               </button>
             );
           })}
@@ -144,9 +133,9 @@ export function InteractiveTailorDemo() {
         <div className="lg:col-span-4 rounded-2xl border border-zinc-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-[#11141b] p-5 flex flex-col justify-between shadow-md dark:shadow-lg">
           <div>
             <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400 mb-4">
-              <span className="font-semibold uppercase tracking-wider text-[11px]">ATS Match Gauge</span>
+              <span className="font-semibold uppercase tracking-wider text-[11px]">Example score</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 font-mono">
-                <Zap className="h-3 w-3" /> {selectedRole.metrics}
+                <Zap className="h-3 w-3" /> {selectedRole.initialScore} → {selectedRole.tailoredScore}
               </span>
             </div>
 
@@ -175,18 +164,17 @@ export function InteractiveTailorDemo() {
 
               <div>
                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 block">
-                  {displayScore >= 90 ? "🔥 Top 1% Tier" : "Moderate Match"}
+                  Example only
                 </span>
                 <span className="text-[11px] text-zinc-600 dark:text-zinc-400 block mt-0.5">Target: {selectedRole.role}</span>
-                <span className="text-[10px] text-zinc-500 block mt-1 font-mono">{selectedRole.salary}</span>
               </div>
             </div>
 
             {/* Matched Keywords Radar */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-2 flex items-center justify-between">
-                <span>AI Injected Keywords</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[10px]">+{selectedRole.addedKeywords.length} Detected</span>
+                <span>Job keywords in this line</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[10px]">{selectedRole.addedKeywords.length} found</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {selectedRole.addedKeywords.map((kw, i) => (
@@ -260,9 +248,9 @@ export function InteractiveTailorDemo() {
                     <div>
                       <p className="font-medium text-zinc-900 dark:text-zinc-100">{selectedRole.afterBullet}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">Metric-Driven</span>
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">Action Verbs Polished</span>
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">XYZ Resume Formula</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">Same facts</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">Clear action verbs</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">No invented numbers</span>
                       </div>
                     </div>
                   </div>
@@ -278,7 +266,7 @@ export function InteractiveTailorDemo() {
                     <div>
                       <p className="line-through opacity-75">{selectedRole.beforeBullet}</p>
                       <div className="mt-3 text-[11px] text-red-500 dark:text-red-400 font-semibold">
-                        Weak phrasing • Zero quantifiable metrics • Fails keyword filters
+                        Vague wording • The main work is hard to spot
                       </div>
                     </div>
                   </div>
@@ -303,11 +291,11 @@ export function InteractiveTailorDemo() {
           {/* Bottom Callout & Quick Launch */}
           <div className="pt-4 mt-4 border-t border-zinc-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="text-xs text-zinc-600 dark:text-zinc-400">
-              Transform your own resume bullets in <strong className="text-zinc-900 dark:text-white">under 30 seconds</strong>.
+              Try it with your own resume.
             </div>
             <Button asChild size="sm" className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold rounded-xl h-9 px-5 cursor-pointer">
               <a href="/tools/resume-builder">
-                Try AI Tailor on My Resume <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                Open the Resume Builder <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
               </a>
             </Button>
           </div>

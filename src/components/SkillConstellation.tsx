@@ -15,18 +15,7 @@ type Node = {
   label?: string;
 };
 
-const LABELS = [
-  "₹18 LPA",
-  "Selected ✓",
-  "Hired at Google",
-  "Offer received",
-  "₹24 LPA",
-  "Interview cleared",
-  "Promoted",
-  "Dream job ✨",
-  "₹12 LPA",
-  "Joined Razorpay",
-];
+const LABELS = ["Excel", "SQL", "Teamwork", "Python", "Design", "Sales", "Finance", "Marketing", "Research", "Teaching"];
 
 export function SkillConstellation() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
