@@ -1,4 +1,4 @@
-// Asks the database whether someone may download or AI-polish a resume.
+// Asks the database whether someone may download, AI-polish or recruiter-check a resume.
 export interface ResumeUse {
   allowed: boolean;
   source?: "plan" | "pass" | "again" | "new_pass" | "free";
@@ -27,7 +27,7 @@ export async function useResume(
   // deno-lint-ignore no-explicit-any
   admin: { rpc(fn: string, args: Record<string, unknown>): PromiseLike<any> },
   req: Request,
-  use: { userId: string; kind: "download" | "polish"; format?: string; name: unknown; device: unknown; commit: boolean },
+  use: { userId: string; kind: "download" | "polish" | "recruiter"; format?: string; name: unknown; device: unknown; commit: boolean },
 ): Promise<ResumeUse> {
   const device = (use.device ?? {}) as { id?: unknown; look?: unknown };
   const { data, error } = await admin.rpc("use_resume", {

@@ -16,6 +16,8 @@ type Result = {
   score: number;
   matched_keywords: string[];
   missing_keywords: string[];
+  /** How many are missing in all; only the first ones are sent to visitors. */
+  missing_count?: number;
   improvements: string[];
 };
 
@@ -130,7 +132,7 @@ export function TryNow() {
       const [v2Res, v1Res] = await Promise.all([
         runLocalAtsV2Preview({ userId: "try-now-anon", resumeText, jobDescription: jd }).catch(() => null),
         supabase.functions.invoke("ats-score", {
-          body: { resume: resumeText, jobDescription: jd },
+          body: { resume: resumeText, jobDescription: jd, preview: true },
         }),
       ]);
       if (v2Res) setV2Preview(v2Res);
@@ -151,6 +153,8 @@ export function TryNow() {
       localStorage.setItem("dashboard:draft", JSON.stringify({ resumeText, jobDescription: jd, filename: file?.name ?? null, title: "", rewriteLevel: "balanced" }));
     } catch { /* storage full or blocked: they can add it again */ }
   };
+
+  const missingCount = result ? result.missing_count ?? result.missing_keywords?.length ?? 0 : 0;
 
   return (
     <div>
@@ -233,8 +237,8 @@ export function TryNow() {
                 <h3 className="mb-2 font-semibold">Not found</h3>
                 {result.missing_keywords?.length ? (
                   <p className="leading-8">
-                    {result.missing_keywords.slice(0, 3).map((k) => <span key={k}><span className="bg-warning/10 px-1 font-medium text-warning">{k}</span>{" "}</span>)}
-                    {result.missing_keywords.length > 3 && <span className="text-muted-foreground">and {result.missing_keywords.length - 3} more in the full report</span>}
+                    {result.missing_keywords.map((k) => <span key={k}><span className="bg-warning/10 px-1 font-medium text-warning">{k}</span>{" "}</span>)}
+                    {missingCount > result.missing_keywords.length && <span className="text-muted-foreground">and {missingCount - result.missing_keywords.length} more in the full report</span>}
                   </p>
                 ) : (
                   <p className="text-muted-foreground">Nothing important is missing.</p>

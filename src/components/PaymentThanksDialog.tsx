@@ -5,12 +5,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 const CONFETTI_COLORS = ["#34d399", "#fbbf24", "#60a5fa", "#f472b6", "#a78bfa"];
 const DETAILS = {
   pro: { enjoy: "Enjoy ResumeShot Pro now.", ready: "Your Pro plan is on, with 50 job checks a month.", start: "Start tailoring my resume" },
-  resume: { enjoy: "There is no autopay. You're all set.", ready: "One more resume is ready to download, and 5 job checks are added.", start: "Open the builder" },
+  pack: { enjoy: "There is no autopay. You're all set.", ready: "You have Pro for 3 months, with 50 job checks a month.", start: "Start tailoring my resume" },
+  resume: { enjoy: "There is no autopay. You're all set.", ready: "One more resume is ready to download, and 3 job checks are added.", start: "Open the builder" },
 } as const;
 
 interface Props {
   /** What was just paid for, or null when closed. */
-  item: "pro" | "resume" | null;
+  item: "pro" | "pack" | "resume" | null;
   /** waiting: paid, not switched on yet. delayed: taking longer than usual. */
   status: "waiting" | "active" | "delayed";
   onClose: () => void;

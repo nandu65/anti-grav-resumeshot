@@ -10,6 +10,7 @@ import { SampleResume } from "@/components/SampleResume";
 import { TryNow } from "@/components/TryNow";
 import { Logo } from "@/components/Logo";
 import { freeResumes, resumes, useFreeResumeLimit } from "@/lib/resumeAccess";
+import { FREE_TRACKED_JOBS, PACK_PRICE, PRO_PRICE, RESUME_CHECKS } from "@/lib/prices";
 import { OnboardingTour, shouldAutoStartTour } from "@/components/OnboardingTour";
 
 const TOOLS = [
@@ -135,6 +136,7 @@ const Index = () => {
                 <Tick>Build and preview with every template</Tick>
                 {freeLimit > 0 && <Tick>{resumes(freeLimit)} as PDF</Tick>}
                 <Tick>1 job check a month</Tick>
+                <Tick>Track {FREE_TRACKED_JOBS} jobs</Tick>
               </ul>
               <Button asChild variant="outline" size="lg" className="mt-auto w-full"><Link to="/tools/resume-builder">Start building</Link></Button>
             </div>
@@ -143,18 +145,20 @@ const Index = () => {
               <div className="mt-2 font-display text-[3rem] font-bold leading-none">₹49<span className="ml-2 text-lg font-medium text-muted-foreground">once</span></div>
               <ul className="mb-8 mt-7 space-y-3">
                 <Tick>One more resume as PDF and Word</Tick>
-                <Tick>AI polish and 5 job checks</Tick>
+                <Tick>AI polish and {RESUME_CHECKS} job checks</Tick>
                 <Tick>No autopay</Tick>
               </ul>
               <Button asChild variant="outline" size="lg" className="mt-auto w-full"><Link to="/pricing">Get one resume</Link></Button>
             </div>
             <div className="flex flex-col rounded-lg bg-forest p-7 text-white lg:p-9">
               <h3 className="text-xl font-semibold">Pro</h3>
-              <div className="mt-2 font-display text-[3rem] font-bold leading-none">₹99<span className="ml-2 text-lg font-medium text-white/75">a month</span></div>
+              <div className="mt-2 font-display text-[3rem] font-bold leading-none">{PRO_PRICE}<span className="ml-2 text-lg font-medium text-white/75">a month</span></div>
               <ul className="mb-8 mt-7 space-y-3 [&_svg]:text-mark">
                 <Tick>Unlimited resumes as PDF and Word</Tick>
                 <Tick>50 job checks a month with AI rewrites</Tick>
                 <Tick>Cover letters, company briefs and skill gaps</Tick>
+                <Tick>Unlimited job tracker and recruiter views</Tick>
+                <Tick>Or {PACK_PRICE} for 3 months, no autopay</Tick>
               </ul>
               <Button asChild variant="mark" size="lg" className="mt-auto w-full"><Link to="/pricing">Get Pro</Link></Button>
             </div>
@@ -167,8 +171,8 @@ const Index = () => {
         <Accordion type="single" collapsible className="w-full border-t border-border">
           {[
             { q: "How does the free plan work?", a: `Building a resume is free, with every template. Sign in and you get ${freeLimit > 0 ? `${freeResumes(freeLimit)} as PDF and ` : ""}1 job check a month, with no card needed. The free ones are counted per person and per device.` },
-            { q: "Do I have to subscribe?", a: "No. ₹49 is a single payment for one more resume, as PDF and Word, with AI polish and 5 job checks. Pro at ₹99 a month is for when you're applying to many jobs." },
-            { q: "Can I cancel my subscription anytime?", a: "Yes. Pro is the only plan that renews. Open Plan and pricing from your account menu and choose Cancel subscription. You keep access until the end of your billing cycle, and there is no fee." },
+            { q: "Do I have to subscribe?", a: "No. ₹49 is a single payment for one more resume, as PDF and Word, with AI polish and 3 job checks. If you're applying to many jobs, Pro is ₹149 a month, or ₹349 once for 3 months without autopay." },
+            { q: "Can I cancel my subscription anytime?", a: "Yes. Monthly Pro is the only plan that renews. Open Plan and pricing from your account menu and choose Cancel subscription. You keep access until the end of your billing cycle, and there is no fee." },
             { q: "Is my resume data safe? Do you train AI on it?", a: "Your resume is encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to Google's Gemini AI." },
             { q: "Will my resume parse cleanly in ATS software?", a: "Our templates use selectable text, standard section headings, and clean hierarchy to reduce parsing errors across common ATS platforms, though individual employer ATS configurations vary." },
           ].map((f, i) => (

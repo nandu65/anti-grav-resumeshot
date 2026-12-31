@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Play, RotateCcw, Timer, AlertTriangle, CheckCircle2, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Navbar } from "@/components/Navbar";
+import { useAuth } from "@/hooks/useAuth";
+import { usePlan } from "@/hooks/usePlan";
+import { askForRecruiterView, type ResumeAccess } from "@/lib/resumeAccess";
+import { PRO_PRICE, RESUME_PRICE } from "@/lib/prices";
 import {
   buildV2RecruiterSummary,
   runLocalAtsV2Preview,
@@ -54,8 +60,27 @@ UC Berkeley — B.S. Computer Science
 SKILLS
 React, TypeScript, Node, PostgreSQL, AWS, Docker`;
 
+/** Keeps what a visitor pasted while they sign in. */
+const DRAFT_KEY = "recruiter-view:draft";
+function takeDraft(): string {
+  try {
+    const saved = sessionStorage.getItem(DRAFT_KEY) ?? "";
+    sessionStorage.removeItem(DRAFT_KEY);
+    return saved;
+  } catch {
+    return "";
+  }
+}
+
 export default function RecruiterViewTool() {
+  const { user, loading: authLoading } = useAuth();
+  const plan = usePlan();
+  const navigate = useNavigate();
+  const [text, setText] = useState(takeDraft);
+  /** The resume being shown. It follows the text only when the person presses the button. */
   const [resume, setResume] = useState("");
+  const [opening, setOpening] = useState(false);
+  const [refused, setRefused] = useState<ResumeAccess | null>(null);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -103,6 +128,32 @@ export default function RecruiterViewTool() {
     }, 50);
     return () => clearInterval(iv);
   }, [playing]);
+
+  const show = async () => {
+    if (text !== resume && text.trim() !== SAMPLE.trim()) {
+      if (!user) {
+        try { sessionStorage.setItem(DRAFT_KEY, text); } catch { /* storage blocked */ }
+        toast.info("Sign in to see your own resume. What you pasted comes with you.");
+        navigate("/auth", { state: { from: "/tools/recruiter-view" } });
+        return;
+      }
+      setOpening(true);
+      try {
+        const name = text.split("\n").map((line) => line.trim()).find(Boolean) ?? "";
+        const access = await askForRecruiterView(name);
+        if (access.reason === "no_name") { toast.error("Put your name on the first line."); return; }
+        if (!access.allowed) { setRefused(access); return; }
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Something went wrong. Please try again.");
+        return;
+      } finally {
+        setOpening(false);
+      }
+    }
+    setRefused(null);
+    setResume(text);
+    setPlaying(true);
+  };
 
   const visibleUpTo = playing
     ? Math.floor((elapsed / 6) * lines.length)
@@ -157,18 +208,19 @@ export default function RecruiterViewTool() {
           <div className="rounded-xl border border-border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-semibold">Your resume</h2>
-              <Button size="sm" variant="ghost" onClick={() => setResume(SAMPLE)}>Use sample</Button>
+              <Button size="sm" variant="ghost" onClick={() => setText(SAMPLE)}>Use sample</Button>
             </div>
             <Textarea
-              value={resume}
-              onChange={(e) => { setResume(e.target.value); setFinished(false); }}
+              value={text}
+              onChange={(e) => { setText(e.target.value); setRefused(null); }}
+              aria-label="Your resume"
               placeholder="Paste your resume text..."
               className="min-h-[420px] text-sm tabular-nums"
             />
             <div className="mt-4 flex gap-2">
               <Button
-                onClick={() => setPlaying(true)}
-                disabled={!resume.trim() || playing}
+                onClick={show}
+                disabled={!text.trim() || playing || opening || authLoading}
                 className="bg-gradient-primary text-primary-foreground shadow-md flex-1"
               >
                 {playing ? <><Timer className="h-4 w-4 mr-2" /> {(6 - elapsed).toFixed(1)}s left</> : <><Play className="h-4 w-4 mr-2" /> Start 6-second skim</>}
@@ -179,6 +231,15 @@ export default function RecruiterViewTool() {
                 </Button>
               )}
             </div>
+            {refused ? (
+              <div role="alert" className="mt-4 rounded-lg border border-primary p-4">
+                <p className="font-semibold">{refused.counted_by === "device" ? "This device's free recruiter view is used" : "You've used your free recruiter view"}</p>
+                <p className="mt-1 text-muted-foreground">{RESUME_PRICE} once opens it for one resume, with PDF, Word and AI polish. Pro has no limit, for {PRO_PRICE} a month.</p>
+                <Button onClick={() => navigate("/pricing")} className="mt-3 h-11">See plans</Button>
+              </div>
+            ) : plan === "free" && (
+              <p className="mt-3 text-sm text-muted-foreground">1 resume free. You can change it and look again for 24 hours.</p>
+            )}
           </div>
 
           <div className="rounded-xl border border-border bg-card p-5 shadow-card">
@@ -191,7 +252,7 @@ export default function RecruiterViewTool() {
               </div>
             </div>
             <div className="relative rounded-lg border border-border bg-background/60 p-4 min-h-[420px] tabular-nums text-xs leading-relaxed overflow-auto">
-              {scored.length === 0 && (
+              {!resume.trim() && (
                 <p className="text-muted-foreground text-sm">Paste a resume and press start.</p>
               )}
               {scored.map((s, i) => {

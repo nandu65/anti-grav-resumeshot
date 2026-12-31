@@ -24,6 +24,15 @@ export async function askForResume(name: string, format: ResumeFormat, commit: b
   return data as ResumeAccess;
 }
 
+/** Opens the recruiter view for a resume and counts it. The same resume can be opened again for 24 hours. */
+export async function askForRecruiterView(name: string): Promise<ResumeAccess> {
+  const { data, error } = await supabase.functions.invoke("resume-access", {
+    body: { kind: "recruiter", name, commit: true, device: await getDevice() },
+  });
+  if (error) throw new Error(await getFunctionErrorMessage(error, "We couldn't open the recruiter view. Please try again."));
+  return data as ResumeAccess;
+}
+
 export const DEFAULT_FREE_RESUMES = 2;
 let limitRequest: Promise<number> | null = null;
 

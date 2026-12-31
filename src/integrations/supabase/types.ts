@@ -804,6 +804,7 @@ export type Database = {
           payment_failed: boolean
           pending_plan: string | null
           plan_ends_at: string | null
+          plan_price_paise: number | null
           plan: string
           razorpay_customer_id: string | null
           razorpay_subscription_id: string | null
@@ -836,6 +837,7 @@ export type Database = {
           payment_failed?: boolean
           pending_plan?: string | null
           plan_ends_at?: string | null
+          plan_price_paise?: number | null
           plan?: string
           razorpay_customer_id?: string | null
           razorpay_subscription_id?: string | null
@@ -868,6 +870,7 @@ export type Database = {
           payment_failed?: boolean
           pending_plan?: string | null
           plan_ends_at?: string | null
+          plan_price_paise?: number | null
           plan?: string
           razorpay_customer_id?: string | null
           razorpay_subscription_id?: string | null

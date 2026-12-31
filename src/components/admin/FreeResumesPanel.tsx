@@ -8,6 +8,7 @@ interface Stats {
   wanted_more: number;
   then_paid: number;
   passes_sold: number;
+  packs_sold?: number;
 }
 
 type Call = (action: string, extra?: Record<string, unknown>) => Promise<unknown>;
@@ -42,6 +43,7 @@ export function FreeResumesPanel({ call }: { call: Call }) {
     { label: "People who wanted one more", value: stats.wanted_more },
     { label: "Of those, paid", value: stats.then_paid },
     { label: "₹49 resumes sold", value: stats.passes_sold },
+    { label: "₹349 packs sold", value: stats.packs_sold ?? 0 },
   ];
 
   return (

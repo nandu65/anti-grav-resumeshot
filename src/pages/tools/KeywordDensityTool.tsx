@@ -1,25 +1,43 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Target, Wand2, Sparkles, Loader2, TrendingUp, TrendingDown, Minus, Lock, Zap, Wand } from "lucide-react";
+import { Target, Wand2, Sparkles, Loader2, TrendingUp, TrendingDown, Minus, Wand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
-import { getFunctionErrorMessage } from "@/lib/functionError";
+import { ToastAction } from "@/components/ui/toast";
+import { getFunctionErrorBody, getFunctionErrorMessage } from "@/lib/functionError";
 import {
   buildV2KeywordMapping,
   runLocalAtsV2Preview,
   type V2KeywordMappingRow,
 } from "@/lib/atsService";
 import { toast } from "@/hooks/use-toast";
-import { usePlan } from "@/hooks/usePlan";
+import { RESUME_PRICE } from "@/lib/prices";
+import { useAuth } from "@/hooks/useAuth";
 
 interface AtsResult {
   score: number;
   matched_keywords: string[];
   missing_keywords: string[];
   improvements: string[];
+  /** False when only a part is shown. The counts cover everything that was found. */
+  full: boolean;
+  missing_count: number;
+  improvements_count: number;
+}
+
+/** Keeps what a visitor typed while they sign in. */
+const DRAFT_KEY = "keyword-check:draft";
+function takeDraft(): { resume: string; jd: string } {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    sessionStorage.removeItem(DRAFT_KEY);
+    return { resume: String(saved?.resume ?? ""), jd: String(saved?.jd ?? "") };
+  } catch {
+    return { resume: "", jd: "" };
+  }
 }
 
 // Stable key for "same JD" tracking so we can show improvement vs the original.
@@ -66,17 +84,20 @@ Must have: 5+ years JS/TS, React, Node.js, PostgreSQL, AWS, Docker. Nice to have
 
 export default function KeywordDensityTool() {
   const navigate = useNavigate();
-  const [resume, setResume] = useState("");
-  const [jd, setJd] = useState("");
+  const { user } = useAuth();
+  const [draft] = useState(takeDraft);
+  const [resume, setResume] = useState(draft.resume);
+  const [jd, setJd] = useState(draft.jd);
+  const [scored, setScored] = useState("");
   const [result, setResult] = useState<AtsResult | null>(null);
   const [v2Mapping, setV2Mapping] = useState<V2KeywordMappingRow[] | null>(null);
   const [previousScore, setPreviousScore] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Free shows a preview; Basic and Pro include every keyword and suggestion.
-  const plan = usePlan();
-  const shownKeywords = plan === "free" ? 3 : Infinity;
-  const shownImprovements = plan === "free" ? 1 : Infinity;
+  const isSample = resume === SAMPLE_RESUME && jd === SAMPLE_JD;
+  const hidden = result && !result.full
+    ? result.missing_count - result.missing_keywords.length + result.improvements_count - result.improvements.length
+    : 0;
 
   const score = result?.score ?? 0;
   const scoreColor = score >= 75 ? "text-primary" : score >= 50 ? "text-warning" : "text-destructive";
@@ -84,6 +105,17 @@ export default function KeywordDensityTool() {
 
   const runScore = async () => {
     if (!resume.trim() || !jd.trim()) return;
+    if (!user && !isSample) {
+      try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ resume, jd })); } catch { /* storage blocked */ }
+      toast({ title: "Sign in to check your resume", description: "You get 1 free job check a month. What you typed comes with you." });
+      navigate("/auth", { state: { from: "/tools/keyword-density" } });
+      return;
+    }
+    // The same resume and job give the same score, so don't use up another check.
+    if (result && scored === resume + jd) {
+      toast({ title: "Nothing has changed", description: "Edit your resume or the job first, then check again." });
+      return;
+    }
     setLoading(true);
 
     // Capture baseline BEFORE this run so we can show improvement.
@@ -99,13 +131,23 @@ export default function KeywordDensityTool() {
       setV2Mapping(buildV2KeywordMapping(v2Res));
 
       const { data, error } = await supabase.functions.invoke("ats-score", {
-        body: { resume, jobDescription: jd },
+        body: { resume, jobDescription: jd, preview: isSample },
       });
+      const { code } = await getFunctionErrorBody(error);
+      if (code === "limit_reached") {
+        toast({
+          title: "No job checks left",
+          description: await getFunctionErrorMessage(error),
+          action: <ToastAction altText="See plans" onClick={() => navigate("/pricing")}>See plans</ToastAction>,
+        });
+        return;
+      }
       if (error) throw new Error(await getFunctionErrorMessage(error));
       if ((data as any)?.error) throw new Error((data as any).error);
 
       const r = data as AtsResult;
       setResult(r);
+      setScored(resume + jd);
 
       // First scan for this JD becomes the baseline; subsequent scans are compared to it.
       if (baseline == null) saveBaseline(jd, r.score);
@@ -117,7 +159,7 @@ export default function KeywordDensityTool() {
           : `${r.score}/100 (${r.score - baseline >= 0 ? "+" : ""}${r.score - baseline} vs original)`,
       });
     } catch (e: any) {
-      toast({ title: "Scoring failed", description: e?.message ?? "Unknown error", variant: "destructive" });
+      toast({ title: "We couldn't check your resume", description: e?.message ?? "Unknown error", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -178,7 +220,8 @@ export default function KeywordDensityTool() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-3 flex-wrap">
+        <div className="mt-6 flex items-center justify-end gap-3 flex-wrap">
+          <p className="text-sm text-muted-foreground">{isSample ? "The sample is free" : "Uses 1 job check"}</p>
           {jd.trim() && loadBaseline(jd) != null && (
             <Button variant="ghost" onClick={resetBaseline} className="h-12">
               Reset baseline
@@ -287,10 +330,10 @@ export default function KeywordDensityTool() {
               </div>
               <div className="rounded-xl border border-border bg-card p-6 shadow-card">
                 <div className="text-xs font-semibold text-destructive mb-3">
-                  Missing keywords ({result.missing_keywords.length})
+                  Missing keywords ({result.missing_count})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {result.missing_keywords.slice(0, shownKeywords).map((k) => (
+                  {result.missing_keywords.map((k) => (
                     <span
                       key={k}
                       className="inline-flex rounded-full border border-destructive/30 bg-destructive/5 text-foreground/80 px-2.5 py-0.5 text-xs font-medium"
@@ -298,15 +341,9 @@ export default function KeywordDensityTool() {
                       {k}
                     </span>
                   ))}
-                  {result.missing_keywords.slice(shownKeywords).map((k, i) => (
-                    <span
-                      key={`locked-${i}`}
-                      className="relative inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium select-none"
-                    >
-                      <Lock className="h-3 w-3 text-muted-foreground" />
-                      <span className="blur-sm">{k}</span>
-                    </span>
-                  ))}
+                  {result.missing_count > result.missing_keywords.length && (
+                    <span className="px-1 py-0.5 text-xs text-muted-foreground">and {result.missing_count - result.missing_keywords.length} more</span>
+                  )}
                   {result.missing_keywords.length === 0 && (
                     <span className="text-xs text-muted-foreground">None — great coverage!</span>
                   )}
@@ -314,7 +351,7 @@ export default function KeywordDensityTool() {
               </div>
             </div>
 
-            {(result.improvements.length > 0 || result.missing_keywords.length > shownKeywords) && (
+            {(result.improvements.length > 0 || hidden > 0) && (
               <div className="mt-6 rounded-xl border border-primary/40 bg-gradient-card p-6 shadow-card relative overflow-hidden">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="h-8 w-8 rounded-lg bg-gradient-primary text-primary-foreground flex items-center justify-center shadow-glow">
@@ -323,7 +360,7 @@ export default function KeywordDensityTool() {
                   <h3 className="font-display font-semibold">Top ways to improve</h3>
                 </div>
                 <ol className="space-y-2.5">
-                  {result.improvements.slice(0, shownImprovements).map((r, i) => (
+                  {result.improvements.map((r, i) => (
                     <li key={i} className="flex gap-3 text-sm">
                       <span className="h-6 w-6 shrink-0 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">
                         {i + 1}
@@ -331,52 +368,20 @@ export default function KeywordDensityTool() {
                       <span className="leading-relaxed">{r}</span>
                     </li>
                   ))}
-                  {result.improvements.slice(shownImprovements).map((r, i) => (
-                    <li key={`locked-imp-${i}`} className="flex gap-3 text-sm">
-                      <span className="h-6 w-6 shrink-0 rounded-full bg-muted text-muted-foreground text-xs font-bold flex items-center justify-center">
-                        <Lock className="h-3 w-3" />
-                      </span>
-                      <span className="leading-relaxed blur-sm select-none">{r}</span>
-                    </li>
-                  ))}
                 </ol>
 
-                {(() => {
-                  const hiddenIssues =
-                    Math.max(0, result.missing_keywords.length - shownKeywords) +
-                    Math.max(0, result.improvements.length - shownImprovements);
-                  if (hiddenIssues === 0) return null;
-                  return (
-                    <div className="mt-6 rounded-xl border border-primary/40 bg-background/70 backdrop-blur p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-                          <Lock className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <div className="font-display font-semibold text-base">
-                            {hiddenIssues} more {hiddenIssues === 1 ? "suggestion" : "suggestions"}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            Paid plans show every missing keyword and suggestion.
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-stretch sm:items-end gap-1 w-full sm:w-auto">
-                        <Button
-                          onClick={() => navigate("/pricing")}
-                          size="lg"
-                          className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow h-11 px-5"
-                        >
-                          <Zap className="h-4 w-4 mr-2" />
-                          See plans
-                        </Button>
-                      </div>
+                {hidden > 0 && (
+                  <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-background p-5 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="font-display text-base font-semibold">{hidden} more {hidden === 1 ? "suggestion" : "suggestions"}</div>
+                      <p className="text-sm text-muted-foreground">The full report comes with the one-time {RESUME_PRICE} resume and with Pro.</p>
                     </div>
-                  );
-                })()}
+                    <Button onClick={() => navigate("/pricing")} size="lg" className="h-11 w-full px-5 sm:w-auto">See plans</Button>
+                  </div>
+                )}
               </div>
             )}
-            {v2Mapping && v2Mapping.length > 0 && (
+            {result.full && v2Mapping && v2Mapping.length > 0 && (
               <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-card space-y-3" data-testid="v2-keyword-mapping">
                 <div>
                   <h3 className="font-display font-semibold text-base">

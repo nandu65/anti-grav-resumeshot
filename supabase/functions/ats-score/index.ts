@@ -2,12 +2,42 @@
 // with Gemini for high-leverage textual suggestions.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getCallerId, isUnderHourlyLimit } from "../_shared/aiGuard.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiUsage, estimateTokens } from "../_shared/aiUsage.ts";
 import { computeAtsScore } from "../_shared/atsScore.ts";
 import { appearsIn, realMissingKeywords } from "../_shared/factCheck.ts";
+import { refundScan, toUsedScan } from "../_shared/scanRefund.ts";
 
 const MAX_AI_SCORES_PER_HOUR = 30;
 const MAX_INPUT_LENGTH = 50_000;
+/** What people without a paid plan or resume see. The rest is only counted. */
+const FREE_MISSING = 2;
+const FREE_IMPROVEMENTS = 1;
+
+interface Score {
+  score: number;
+  recruiter_score: number;
+  breakdown: unknown;
+  matched_keywords: string[];
+  missing_keywords: string[];
+  improvements: string[];
+}
+
+function toAnswer(result: Score, full: boolean) {
+  const counts = { full, missing_count: result.missing_keywords.length, improvements_count: result.improvements.length };
+  if (full) return { ...result, ...counts };
+  // A suggestion can name the keywords that are only counted, so pick one that doesn't.
+  const hidden = result.missing_keywords.slice(FREE_MISSING).map((k) => k.toLowerCase());
+  const open = result.improvements.filter((tip) => !hidden.some((k) => tip.toLowerCase().includes(k)));
+  return {
+    score: result.score,
+    recruiter_score: result.recruiter_score,
+    matched_keywords: result.matched_keywords,
+    missing_keywords: result.missing_keywords.slice(0, FREE_MISSING),
+    improvements: open.slice(0, FREE_IMPROVEMENTS),
+    ...counts,
+  };
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,8 +75,9 @@ Return ONLY valid JSON (no markdown fences, no commentary) in this exact shape:
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let giveBackScan: (() => Promise<boolean>) | null = null;
   try {
-    const { resume, jobDescription } = await req.json();
+    const { resume, jobDescription, preview } = await req.json();
     if (!resume || !jobDescription) {
       return new Response(
         JSON.stringify({ error: "Both 'resume' and 'jobDescription' are required" }),
@@ -65,19 +96,42 @@ serve(async (req) => {
     const computed = computeAtsScore(resume, jobDescription);
 
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    // Guests can use the free scorer, but only signed-in users within the limit spend AI credits.
-    const callerId = GEMINI_API_KEY ? await getCallerId(req) : null;
-    const useAi = Boolean(callerId) && (await isUnderHourlyLimit(callerId!, "ats-score", MAX_AI_SCORES_PER_HOUR));
+    // Visitors and samples get a short answer that costs nothing. Everyone else uses a job check.
+    const callerId = preview === true ? null : await getCallerId(req);
+    let full = false;
+    if (callerId) {
+      const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const usedAt = new Date().toISOString();
+      const { data: gate, error: gateError } = await admin.rpc("consume_scan", { _user_id: callerId });
+      if (gateError) throw new Error(`consume_scan: ${gateError.message}`);
+      if (!gate?.allowed) {
+        return new Response(
+          JSON.stringify({
+            error: gate?.plan === "pro" ? "You've used all your job checks for now." : "You've used all your job checks for now. ₹49 adds 3 more and one resume, paid once.",
+            code: gate?.reason,
+          }),
+          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      giveBackScan = () => refundScan(admin, callerId, toUsedScan(gate, usedAt));
+      full = gate.plan !== "free";
+      if (!full) {
+        const { data: passes, error: passError } = await admin.rpc("valid_resume_passes", { _user_id: callerId });
+        if (passError) throw new Error(`valid_resume_passes: ${passError.message}`);
+        full = (passes ?? []).length > 0;
+      }
+    }
+    const useAi = Boolean(GEMINI_API_KEY && callerId) && (await isUnderHourlyLimit(callerId!, "ats-score", MAX_AI_SCORES_PER_HOUR));
     if (!GEMINI_API_KEY || !useAi) {
       return new Response(
-        JSON.stringify({
+        JSON.stringify(toAnswer({
           score: computed.ats_score,
           recruiter_score: computed.recruiter_score,
           breakdown: computed.breakdown,
           matched_keywords: computed.matched_keywords.slice(0, 15),
           missing_keywords: computed.missing_top_keywords.slice(0, 15),
           improvements: computed.recommendations,
-        }),
+        }, full)),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -184,12 +238,13 @@ Apply the rubric strictly and return the JSON.`;
       improvements: improvements,
     };
 
-    return new Response(JSON.stringify(result), {
+    return new Response(JSON.stringify(toAnswer(result, full)), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
     console.error("ats-score error", e);
+    if (giveBackScan) await giveBackScan();
     return new Response(
       JSON.stringify({ error: "Something went wrong. Please try again." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },

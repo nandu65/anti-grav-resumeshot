@@ -11,8 +11,13 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-/** One resume: PDF and Word, AI polish and 5 job checks. Delivered by complete_order_payment. */
-const RESUME_PASS_PAISE = 4900;
+/**
+ * One-time products, delivered by complete_order_payment:
+ * one resume (PDF and Word, AI polish, 3 job checks), and 3 months of Pro without autopay.
+ */
+const PRODUCT_PAISE: Record<string, number> = { resume_pass: 4900, pro_pack: 34900 };
+/** Subscriptions that can still take money. */
+const LIVE_AUTOPAY = ["active", "pending", "paused", "halted"];
 
 function j(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -39,14 +44,15 @@ Deno.serve(async (req) => {
     const receipt = (body?.receipt as string) || `rcpt_${Date.now()}`;
     const notes = { ...(body?.notes as Record<string, string> || {}) };
     // Only this function decides what an order is for.
-    const forResume = body?.product === "resume_pass";
+    const product = Object.hasOwn(PRODUCT_PAISE, String(body?.product)) ? String(body.product) : null;
+    if (body?.product && !product) return j({ error: "This isn't sold any more. Refresh the page to see the current plans." }, 400);
     delete notes.product;
-    if (forResume) {
-      amount = RESUME_PASS_PAISE;
-      notes.product = "resume_pass";
+    if (product) {
+      amount = PRODUCT_PAISE[product];
+      notes.product = product;
       delete notes.offer_id;
     }
-    const couponCode = forResume ? "" : String(body?.coupon || "").trim().toUpperCase();
+    const couponCode = product ? "" : String(body?.coupon || "").trim().toUpperCase();
     const tier = notes?.tier || null;
     const variant = notes?.variant || null;
 
@@ -65,8 +71,17 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
 
-    if (forResume) {
-      if (!userId) return j({ error: "Unauthorized" }, 401);
+    if (product && !userId) return j({ error: "Unauthorized" }, 401);
+    if (product === "pro_pack") {
+      const { data: profile, error: profileErr } = await admin.from("profiles")
+        .select("subscription_status, razorpay_subscription_id").eq("user_id", userId).maybeSingle();
+      if (profileErr || !profile) throw new Error("We couldn't start the payment. Please try again.");
+      // Otherwise they would pay for the same months twice.
+      if (profile.razorpay_subscription_id && LIVE_AUTOPAY.includes(profile.subscription_status)) {
+        return j({ error: "You still have monthly autopay. Cancel it on the Pricing page first. You keep the days you've paid for, and the 3 months start after them." }, 409);
+      }
+    }
+    if (product === "resume_pass") {
       const { data: passes, error: passErr } = await admin.rpc("valid_resume_passes", { _user_id: userId });
       if (passErr) throw new Error("We couldn't start the payment. Please try again.");
       // deno-lint-ignore no-explicit-any
@@ -97,7 +112,7 @@ Deno.serve(async (req) => {
 
     // ---- CUSTOM OFFER (admin-issued personal price) ----
     let offerRow: any = null;
-    const offerId = forResume ? "" : String(body?.offer_id || notes?.offer_id || "").trim();
+    const offerId = product ? "" : String(body?.offer_id || notes?.offer_id || "").trim();
     if (offerId) {
       if (!userId) return j({ error: "Sign in to pay this offer" }, 401);
       const { data: offer } = await admin.from("custom_offers").select("*").eq("id", offerId).maybeSingle();
@@ -147,8 +162,8 @@ Deno.serve(async (req) => {
       if (logErr) throw logErr;
     } catch (e) {
       console.error("payments insert failed", e);
-      // Without this row a paid resume could not be delivered, so don't take the money.
-      if (forResume) return j({ error: "We couldn't start the payment. You haven't been charged. Please try again." }, 500);
+      // Without this row the purchase could not be delivered, so don't take the money.
+      if (product) return j({ error: "We couldn't start the payment. You haven't been charged. Please try again." }, 500);
     }
 
     if (offerRow) {

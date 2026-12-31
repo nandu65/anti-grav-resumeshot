@@ -82,7 +82,7 @@ serve(async (req) => {
       const g = gate as any;
       const msg =
         g.reason === "limit_reached"
-          ? "You've used all your job checks for now. ₹49 adds 5 more and one resume, paid once."
+          ? "You've used all your job checks for now. ₹49 adds 3 more and one resume, paid once."
           : "Scan not allowed.";
       return new Response(
         JSON.stringify({ error: msg, code: g.reason, plan: g.plan, used: g.used, limit: g.limit }),

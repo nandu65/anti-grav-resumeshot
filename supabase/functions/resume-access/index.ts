@@ -1,5 +1,5 @@
-// Says whether the signed-in person may download this resume, and counts the
-// download when `commit` is true.
+// Says whether the signed-in person may download this resume (or open its
+// recruiter view), and counts it when `commit` is true.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCallerId } from "../_shared/aiGuard.ts";
 import { useResume } from "../_shared/resumeUse.ts";
@@ -18,12 +18,13 @@ Deno.serve(async (req) => {
   try {
     const userId = await getCallerId(req);
     if (!userId) return json({ error: "Unauthorized" }, 401);
-    const { name, format, device, commit } = await req.json().catch(() => ({}));
-    if (!FORMATS.includes(format)) return json({ error: "Unknown file type" }, 400);
+    const { name, format, device, commit, kind } = await req.json().catch(() => ({}));
+    const recruiter = kind === "recruiter";
+    if (!recruiter && !FORMATS.includes(format)) return json({ error: "Unknown file type" }, 400);
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { use_id: _useId, ...access } = await useResume(admin, req, {
-      userId, kind: "download", format, name, device, commit: commit === true,
+      userId, kind: recruiter ? "recruiter" : "download", format: recruiter ? undefined : format, name, device, commit: commit === true,
     });
     return json(access);
   } catch (error) {

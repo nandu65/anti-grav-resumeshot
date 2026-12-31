@@ -243,7 +243,9 @@ export default function Dashboard() {
   // Free checks start again on the 1st. The stored count is only cleared by the next check.
   const monthStart = new Date(new Date().toISOString().slice(0, 8) + "01T00:00:00Z").getTime();
   const newMonth = plan === "free" && !!profile?.scan_period_start && Date.parse(profile.scan_period_start) < monthStart;
-  const used = newMonth ? 0 : profile?.scans_used_month ?? 0;
+  // Prepaid Pro gets a new set every 30 days.
+  const newPeriod = newMonth || (profile?.subscription_status === "prepaid" && !!profile.scan_period_start && Date.now() - Date.parse(profile.scan_period_start) > 30 * 86_400_000);
+  const used = newPeriod ? 0 : profile?.scans_used_month ?? 0;
   const left = Math.max(0, limit - used);
   const bonus = profile?.bonus_scans ?? 0;
   const isPaid = plan === "basic" || plan === "pro";
@@ -366,7 +368,7 @@ export default function Dashboard() {
           <p className="mt-3 text-sm text-muted-foreground">
             {bonus > 0
               ? `You also have ${bonus} extra job check${bonus === 1 ? "" : "s"}${left === 0 ? " left to use." : ", used after your monthly ones."}`
-              : left === 0 && plan === "free" ? <>You've used this month's free job check. <Link to="/pricing" className="font-semibold text-leaf underline">Get 5 more and a resume for ₹49, once</Link></>
+              : left === 0 && plan === "free" ? <>You've used this month's free job check. <Link to="/pricing" className="font-semibold text-leaf underline">Get 3 more and a resume for ₹49, once</Link></>
               : left === 0 ? "You've used all your job checks for now."
               : isPaid ? `Only ${left} job check${left === 1 ? "" : "s"} left.` : null}
           </p>
@@ -442,7 +444,7 @@ export default function Dashboard() {
           <footer className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border pt-5 text-sm text-muted-foreground">
             <span>You're on the <span className="font-semibold capitalize text-foreground">{plan}</span> plan.</span>
             <Link to="/pricing" className="flex min-h-9 items-center underline underline-offset-4 hover:text-foreground">Plans</Link>
-            {isPaid && profile.subscription_status !== "cancelled" && (
+            {isPaid && !["cancelled", "prepaid"].includes(profile.subscription_status) && (
               <button type="button" onClick={handleCancel} disabled={cancelling} className="min-h-9 underline underline-offset-4 hover:text-foreground disabled:opacity-60">
                 {cancelling ? "Cancelling" : "Cancel subscription"}
               </button>

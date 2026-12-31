@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { scoreTemplate, TEMPLATE_META } from "@/components/PreferenceFilterBar";
 import { DEFAULT_PREFS } from "@/components/TemplatePreferencesWizard";
 import { TEMPLATES } from "@/lib/resumeTemplates";
 import { buildTailoredResume, hasResumeContent } from "@/lib/tailoredResume";
 import { getFunctionErrorBody, getFunctionErrorMessage } from "@/lib/functionError";
-import { getPricingVariant, PRO_PRICES } from "@/lib/abTest";
+import { getPricingVariant } from "@/lib/abTest";
+import { PACK_PRICE, PRO_PRICE, RESUME_PRICE } from "@/lib/prices";
+import { PRO_MONTHLY_PAISE } from "../../supabase/functions/_shared/proPlan";
 import { openTailoredResumeInBuilder } from "@/lib/builder/openTailoredResume";
 import { getScopedItem, setScopedItem } from "@/lib/builder/userScopedStorage";
 import { isPrivateOrReservedIp } from "../../supabase/functions/_shared/safeUrl";
@@ -128,7 +131,11 @@ describe("function errors", () => {
 
 it("always shows the price the server charges", () => {
   localStorage.setItem("rs_pricing_variant_v1", "a49");
-  expect(PRO_PRICES[getPricingVariant()].amount).toBe(99);
+  expect(PRO_PRICE).toBe(`₹${PRO_MONTHLY_PAISE / 100}`);
+  expect(getPricingVariant()).toBe("c149");
+  const order = readFileSync("supabase/functions/razorpay-create-order/index.ts", "utf8");
+  expect(order).toContain(`resume_pass: ${Number(RESUME_PRICE.slice(1)) * 100}`);
+  expect(order).toContain(`pro_pack: ${Number(PACK_PRICE.slice(1)) * 100}`);
 });
 
 describe("outbound address checks", () => {

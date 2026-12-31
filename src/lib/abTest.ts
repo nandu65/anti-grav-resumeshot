@@ -5,11 +5,11 @@ export type PricingVariant = "a49" | "b99" | "c149";
 const SESSION_KEY = "rs_session_id_v1";
 
 /**
- * Pro is always charged at ₹99 by razorpay-create-subscription, so every visitor must see
- * that price. Restart a price test only together with a server-side price per variant.
+ * Everyone sees the same price: the one in prices.ts, which razorpay-create-subscription charges.
+ * Restart a price test only together with a server-side price per variant.
  */
 export function getPricingVariant(): PricingVariant {
-  return "b99";
+  return "c149";
 }
 
 function safeRandomUUID(): string {
@@ -32,12 +32,6 @@ export function getSessionId(): string {
   }
   return s;
 }
-
-export const PRO_PRICES: Record<PricingVariant, { display: string; amount: number }> = {
-  a49: { display: "₹49", amount: 49 },
-  b99: { display: "₹99", amount: 99 },
-  c149: { display: "₹149", amount: 149 },
-};
 
 export async function trackPricingEvent(event: "view" | "click" | "success", tier?: string) {
   try {

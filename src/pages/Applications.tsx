@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { usePlan } from "@/hooks/usePlan";
+import { FREE_TRACKED_JOBS, PRO_PRICE } from "@/lib/prices";
 import { Plus, Search, Loader2, Briefcase, Trash2, Edit3, ExternalLink, Calendar, MapPin, LayoutGrid, List, ArrowRight, CheckCircle2, Award, Zap, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { triggerConfetti } from "@/lib/confetti";
@@ -86,6 +88,8 @@ export default function Applications() {
   const [sortDesc, setSortDesc] = useState(true);
   const [view, setView] = useState<"list" | "kanban">("list");
 
+  const plan = usePlan();
+  const [limitOpen, setLimitOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<Partial<App>>(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -168,7 +172,16 @@ export default function Applications() {
     return { total, applied, interviews, offers, rejected, interviewRate, offerRate };
   }, [apps]);
 
-  const openNew = () => { setForm({ ...EMPTY }); setDialogOpen(true); };
+  const atLimit = plan === "free" && !loading && apps.length >= FREE_TRACKED_JOBS;
+  const openNew = () => {
+    if (atLimit) { setLimitOpen(true); return; }
+    setForm({ ...EMPTY });
+    setDialogOpen(true);
+  };
+  // A link can open the form before we know how many jobs there are.
+  useEffect(() => {
+    if (atLimit && dialogOpen && !form.id && !saving) { setDialogOpen(false); setLimitOpen(true); }
+  }, [atLimit, dialogOpen, form.id, saving]);
   const openEdit = (a: App) => { setForm(a); setDialogOpen(true); };
 
   const save = async () => {
@@ -209,7 +222,8 @@ export default function Applications() {
       load();
       if (detailId) openDetail(detailId);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      if ((e as { hint?: string } | null)?.hint === "tracker_limit") { setDialogOpen(false); setLimitOpen(true); load(); return; }
+      toast.error((e as { message?: string } | null)?.message || "Save failed");
     } finally { setSaving(false); }
   };
 
@@ -255,6 +269,11 @@ export default function Applications() {
           <div>
             <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Applications</h1>
             <p className="text-muted-foreground mt-1">Track every job you apply to and link the resume you used.</p>
+            {plan === "free" && !loading && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {Math.min(apps.length, FREE_TRACKED_JOBS)} of {FREE_TRACKED_JOBS} free jobs used. <Link to="/pricing" className="font-semibold text-leaf underline">Pro has no limit</Link>
+              </p>
+            )}
           </div>
           <Button size="lg" onClick={openNew} className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
             <Plus className="h-4 w-4 mr-1.5" /> Add Application
@@ -303,6 +322,18 @@ export default function Applications() {
           <KanbanView apps={filtered} onOpen={openDetail} onStatus={changeStatus} />
         )}
       </div>
+
+      <Dialog open={limitOpen} onOpenChange={setLimitOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-2xl">You're tracking {apps.length} jobs</DialogTitle>
+            <DialogDescription className="text-base">
+              {FREE_TRACKED_JOBS} are free. Pro tracks as many as you like, for {PRO_PRICE} a month. You can still update the jobs you have, or delete one to make room.
+            </DialogDescription>
+          </DialogHeader>
+          <Button onClick={() => navigate("/pricing")} className="h-12 w-full text-base">See plans</Button>
+        </DialogContent>
+      </Dialog>
 
       {/* Add/Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

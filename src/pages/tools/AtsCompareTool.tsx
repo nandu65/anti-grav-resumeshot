@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
+import { ProTool } from "@/components/ProTool";
 import { supabase } from "@/integrations/supabase/client";
 import { getFunctionErrorMessage } from "@/lib/functionError";
 import { compareResumeVersionsV2, type V2VersionComparison } from "@/lib/atsService";
@@ -39,7 +40,34 @@ const newRow = (n: number): Row => ({
   result: null,
 });
 
+const Sample = () => (
+  <ul className="space-y-5">
+    {[
+      { label: "Data analyst version", score: 78, note: "Names SQL, dashboards and forecasting" },
+      { label: "Last year's resume", score: 61, note: "Forecasting isn't mentioned" },
+      { label: "One-page version", score: 54, note: "Leaves out the dashboards" },
+    ].map((r, i) => (
+      <li key={r.label}>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-semibold">{r.label}{i === 0 && <span className="ml-2 bg-mark px-1.5 py-0.5 text-sm text-mark-foreground">Send this one</span>}</span>
+          <span className="font-display text-xl font-bold tabular-nums">{r.score}</span>
+        </div>
+        <div className="mt-1.5 h-2 bg-muted"><div className="h-full bg-primary" style={{ width: `${r.score}%` }} /></div>
+        <p className="mt-1.5 text-sm text-muted-foreground">{r.note}</p>
+      </li>
+    ))}
+  </ul>
+);
+
 export default function AtsCompareTool() {
+  return (
+    <ProTool title="Compare resumes" desc="Score several versions of your resume against one job, and see which to send." sample={<Sample />}>
+      <CompareResumes />
+    </ProTool>
+  );
+}
+
+function CompareResumes() {
   const [jd, setJd] = useState("");
   const [rows, setRows] = useState<Row[]>([newRow(1), newRow(2)]);
   const [v2Compare, setV2Compare] = useState<V2VersionComparison | null>(null);
@@ -149,13 +177,14 @@ export default function AtsCompareTool() {
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-3 mb-8">
+        <div className="flex flex-wrap items-center gap-3 mb-8">
           <Button variant="outline" onClick={() => setRows((r) => [...r, newRow(r.length + 1)])}>
             <Plus className="h-4 w-4 mr-1" /> Add resume
           </Button>
           <Button onClick={runAll} className="bg-gradient-primary text-primary-foreground shadow-md">
             Score and compare
           </Button>
+          <p className="text-sm text-muted-foreground">Uses 1 job check for each resume</p>
         </div>
 
         {v2Compare && (

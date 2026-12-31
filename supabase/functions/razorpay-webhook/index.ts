@@ -31,7 +31,7 @@ function tierFromNotes(notes: any, planAmount?: number): "basic" | "pro" | null 
   if (notes?.tier === "basic" || notes?.tier === "pro") return notes.tier;
   // Fallback by amount
   if (planAmount === 4900) return "basic";
-  if (planAmount === 9900) return "pro";
+  if (planAmount === 9900 || planAmount === 14900) return "pro";
   return null;
 }
 
@@ -138,6 +138,16 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (currentErr) throw new Error(currentErr.message);
     const currentId: string | null = current?.razorpay_subscription_id ?? null;
+    // Someone who paid for months ahead can still get late events about an old
+    // subscription. Only a new subscription payment may replace those months.
+    const prepaid = current?.subscription_status === "prepaid" && current.plan !== "free" && Date.parse(current.plan_ends_at ?? "") > Date.now();
+    if (prepaid && !["subscription.activated", "subscription.charged"].includes(eventType)) {
+      return new Response(JSON.stringify({ ok: true, prepaid: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (prepaid) console.error("A subscription replaced prepaid Pro; check whether the user needs a refund", { userId, subscriptionId, prepaidUntil: current!.plan_ends_at });
     const isOther = Boolean(currentId) && currentId !== subscriptionId;
     const canStillCharge = ["active", "pending", "halted", "paused"].includes(current?.subscription_status);
     const hasLivePlan = canStillCharge && current!.plan !== "free";
@@ -194,6 +204,7 @@ Deno.serve(async (req) => {
         if (eventType === "subscription.charged") {
           updates.scans_used_month = 0;
           updates.scan_period_start = new Date().toISOString();
+          if (Number.isInteger(payment?.amount) && payment.amount > 0) updates.plan_price_paise = payment.amount;
         }
         break;
       }

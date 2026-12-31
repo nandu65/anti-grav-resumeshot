@@ -1,18 +1,13 @@
-// Schedules a plan change (e.g. Pro -> Basic downgrade) on the user's active
+// Schedules a change to Pro (from the old Basic plan) on the user's active
 // Razorpay subscription, applied at the end of the current billing cycle.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { getProPlanId } from "../_shared/proPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-type Tier = "basic" | "pro";
-const TIER_CONFIG: Record<Tier, { amountPaise: number; name: string }> = {
-  basic: { amountPaise: 4900, name: "ResumeShot Basic (Monthly)" },
-  pro: { amountPaise: 9900, name: "ResumeShot Pro (Monthly)" },
 };
 
 async function rzp(path: string, auth: string, init?: RequestInit) {
@@ -44,8 +39,8 @@ Deno.serve(async (req) => {
     if (!userId) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const body = await req.json().catch(() => ({}));
-    const tier = body?.tier as Tier;
-    if (tier !== "basic" && tier !== "pro") {
+    const tier = body?.tier;
+    if (tier !== "pro") {
       return new Response(JSON.stringify({ error: "Invalid tier" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -59,19 +54,11 @@ Deno.serve(async (req) => {
     const subId = profile?.razorpay_subscription_id;
     if (!subId) return new Response(JSON.stringify({ error: "No active subscription" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-    // Ensure target plan exists
-    let { data: planRow } = await admin.from("razorpay_plans").select("razorpay_plan_id").eq("tier", tier).maybeSingle();
-    let planId = planRow?.razorpay_plan_id as string | undefined;
+    // Someone already on Pro keeps the price they joined at.
+    if (profile?.plan === "pro") return new Response(JSON.stringify({ error: "You're already on the Pro plan." }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
     const auth = btoa(`${KEY_ID}:${KEY_SECRET}`);
-    if (!planId) {
-      const cfg = TIER_CONFIG[tier];
-      const created = await rzp("/plans", auth, {
-        method: "POST",
-        body: JSON.stringify({ period: "monthly", interval: 1, item: { name: cfg.name, amount: cfg.amountPaise, currency: "INR" } }),
-      });
-      planId = created.id;
-      await admin.from("razorpay_plans").insert({ tier, razorpay_plan_id: planId, amount_paise: cfg.amountPaise, currency: "INR", interval: "monthly" });
-    }
+    const planId = await getProPlanId(admin, (path, body) => rzp(path, auth, { method: "POST", body: JSON.stringify(body) }));
 
     // Schedule plan change at the end of current cycle
     const updated = await rzp(`/subscriptions/${subId}`, auth, {

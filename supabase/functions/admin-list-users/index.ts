@@ -35,13 +35,9 @@ Deno.serve(async (req) => {
 
     const { data: profiles, error } = await admin
       .from("profiles")
-      .select("user_id,email,display_name,plan,subscription_status,scans_used_month,current_period_end,created_at,payment_failed,status,tags,bonus_scans")
+      .select("user_id,email,display_name,plan,subscription_status,scans_used_month,current_period_end,created_at,payment_failed,status,tags,bonus_scans,plan_price_paise")
       .order("created_at", { ascending: false });
     if (error) throw error;
-
-    const { data: plans } = await admin.from("razorpay_plans").select("tier,amount_paise");
-    const priceMap: Record<string, number> = {};
-    (plans || []).forEach((p: any) => { priceMap[p.tier] = p.amount_paise; });
 
     let revenuePaise = 0;
     let cancelled = 0;
@@ -49,7 +45,8 @@ Deno.serve(async (req) => {
     const counts = { free: 0, basic: 0, pro: 0 };
     (profiles || []).forEach((p: any) => {
       if (counts[p.plan as keyof typeof counts] !== undefined) counts[p.plan as keyof typeof counts]++;
-      if (p.subscription_status === "active" && priceMap[p.plan]) revenuePaise += priceMap[p.plan];
+      // Earlier subscribers pay their own price; plans given by an admin have none.
+      if (p.subscription_status === "active" && p.plan !== "free") revenuePaise += p.plan_price_paise ?? 0;
       if (p.subscription_status === "cancelled") cancelled++;
       if (p.payment_failed) failed++;
     });

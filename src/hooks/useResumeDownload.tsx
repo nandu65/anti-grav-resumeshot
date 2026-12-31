@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuth } from "@/hooks/useAuth";
 import { RESUME_PRICE, useResumePass } from "@/hooks/useResumePass";
 import { askForResume, freeResumes, useFreeResumeLimit, type ResumeAccess, type ResumeFormat } from "@/lib/resumeAccess";
+import { PRO_PRICE, RESUME_CHECKS } from "@/lib/prices";
 import { carryGuestWork } from "@/lib/builder/guestWork";
 
 interface Request {
@@ -161,14 +162,14 @@ export function useResumeDownload(page: string) {
                 <span><strong className="font-display text-2xl">{RESUME_PRICE}</strong> <span className="text-sm text-muted-foreground">once</span></span>
               </div>
               <ul className="mt-3 space-y-1.5">
-                {["PDF and Word, as often as you like", "AI polish for this resume", "5 job checks", "No autopay"].map((line) => (
+                {["PDF and Word, as often as you like", "AI polish for this resume", `${RESUME_CHECKS} job checks`, "No autopay"].map((line) => (
                   <li key={line} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" /> {line}</li>
                 ))}
               </ul>
               <Button onClick={() => pay(view)} disabled={busy} className="mt-4 h-12 w-full text-base">Pay {RESUME_PRICE} once</Button>
             </div>
             <p className="text-center text-muted-foreground">
-              Applying to many jobs? <Link to="/pricing" className="font-semibold text-leaf underline">Pro is ₹99 a month</Link>
+              Applying to many jobs? <Link to="/pricing" className="font-semibold text-leaf underline">Pro is {PRO_PRICE} a month</Link>
             </p>
           </>
         )}

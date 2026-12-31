@@ -3,6 +3,7 @@
 // to the frontend so it can open Razorpay Checkout in subscription mode.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { getProPlanId } from "../_shared/proPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,11 +13,6 @@ const corsHeaders = {
 };
 
 type Tier = "basic" | "pro";
-
-const TIER_CONFIG: Record<Tier, { amountPaise: number; name: string }> = {
-  basic: { amountPaise: 4900, name: "ResumeShot Basic (Monthly)" },
-  pro: { amountPaise: 9900, name: "ResumeShot Pro (Monthly)" },
-};
 
 async function rzpFetch(path: string, auth: string, init?: RequestInit) {
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
@@ -95,7 +91,7 @@ Deno.serve(async (req) => {
     // Don't sell someone the plan they already pay for.
     const { data: profile, error: profileErr } = await admin
       .from("profiles")
-      .select("plan, subscription_status, razorpay_subscription_id")
+      .select("plan, subscription_status, razorpay_subscription_id, plan_ends_at")
       .eq("user_id", userId)
       .maybeSingle();
     if (profileErr) throw new Error("Could not check your current plan. Please try again.");
@@ -106,39 +102,16 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Ensure plan exists (cached in razorpay_plans)
-    let { data: planRow } = await admin
-      .from("razorpay_plans")
-      .select("razorpay_plan_id")
-      .eq("tier", tier)
-      .maybeSingle();
-
-    let planId = planRow?.razorpay_plan_id as string | undefined;
-
-    if (!planId) {
-      const cfg = TIER_CONFIG[tier];
-      const created = await rzpFetch("/plans", auth, {
-        method: "POST",
-        body: JSON.stringify({
-          period: "monthly",
-          interval: 1,
-          item: {
-            name: cfg.name,
-            amount: cfg.amountPaise,
-            currency: "INR",
-            description: `${cfg.name} subscription`,
-          },
-        }),
-      });
-      planId = created.id;
-      await admin.from("razorpay_plans").insert({
-        tier,
-        razorpay_plan_id: planId,
-        amount_paise: TIER_CONFIG[tier].amountPaise,
-        currency: "INR",
-        interval: "monthly",
+    // Autopay would start now and swallow the months they already paid for.
+    if (profile?.plan === "pro" && profile.subscription_status === "prepaid" && Date.parse(profile.plan_ends_at ?? "") > Date.now()) {
+      const until = new Date(profile.plan_ends_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+      return new Response(JSON.stringify({ error: `You've already paid for Pro until ${until}. You can start monthly autopay after that.` }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const planId = await getProPlanId(admin, (path, body) => rzpFetch(path, auth, { method: "POST", body: JSON.stringify(body) }));
 
     // Create subscription
     const subscription = await rzpFetch("/subscriptions", auth, {

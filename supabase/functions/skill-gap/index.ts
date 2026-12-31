@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiUsage } from "../_shared/aiUsage.ts";
 import { callAi } from "../_shared/aiClient.ts";
-import { isUnderHourlyLimit, requirePro } from "../_shared/aiGuard.ts";
+import { isUnderHourlyLimit, requireMonthlyRoom, requirePro } from "../_shared/aiGuard.ts";
 import { describeError, HOURLY_LIMIT_MESSAGE, UserError } from "../_shared/aiErrors.ts";
 
 const corsHeaders = {
@@ -56,6 +56,7 @@ serve(async (req) => {
     if (!resumeText.trim() || !jobText.trim()) throw new UserError("Add your resume and the job description first.");
     await requirePro(userData.user.id, "Skill gap analysis comes");
     if (!(await isUnderHourlyLimit(userData.user.id, "skill-gap", 20))) throw new UserError(HOURLY_LIMIT_MESSAGE, 429);
+    await requireMonthlyRoom(userData.user.id, "skill-gap", 30, "skill gap checks");
 
     const startedAt = Date.now();
     const sysMsg = `You are a career coach. Identify skill gaps between a resume and a target role, and recommend SPECIFIC, real, well-known courses, certifications, or learning resources. Return STRICT JSON only.

@@ -246,7 +246,7 @@ export async function handleAtsScoreV2Request(
         }
         return jsonResponse(
           {
-            error: "You've used all your job checks for now. ₹49 adds 5 more and one resume, paid once.",
+            error: "You've used all your job checks for now. ₹49 adds 3 more and one resume, paid once.",
             code: gate.reason,
             plan: gate.plan,
             used: gate.used,

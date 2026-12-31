@@ -349,7 +349,7 @@ export default function Admin() {
             )}
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-xs text-muted-foreground">Everyone now sees Pro at ₹99. The ₹49 and ₹149 rows are from an earlier test and no longer change.</p>
+            <p className="text-xs text-muted-foreground">Everyone now sees Pro at ₹149. The ₹49 and ₹99 rows are from earlier prices and no longer change.</p>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={abRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />

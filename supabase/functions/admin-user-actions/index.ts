@@ -354,8 +354,14 @@ Deno.serve(async (req) => {
           await audit({ payment_id, error: rzJson });
           return json({ error: rzJson?.error?.description || "refund failed" }, 400);
         }
-        // Auto-downgrade
-        if (body.downgrade !== false) {
+        // A fully refunded one-time purchase stops working.
+        const { data: paid } = await admin.from("payments").select("id,amount_paise,notes").eq("payment_id", payment_id).maybeSingle();
+        if (paid && (!amount_paise || amount_paise >= paid.amount_paise)) {
+          const { error: markError } = await admin.from("payments").update({ status: "refunded" }).eq("id", paid.id);
+          if (markError) console.error("Refunded in Razorpay but not marked here", payment_id, markError);
+        }
+        // Auto-downgrade, except for a single resume, which isn't a plan
+        if (body.downgrade !== false && paid?.notes?.product !== "resume_pass") {
           await admin.from("profiles").update({
             plan: "free",
             subscription_status: "refunded",
