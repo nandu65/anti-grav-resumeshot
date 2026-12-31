@@ -1,5 +1,5 @@
-import { isEducationResult, splitEducationLine, splitProjectLine } from "@/lib/resumeLines";
-import { isPlace } from "@/lib/places";
+import { isEducationResult, splitEducationLine, splitProjectLine } from "../../resumeLines.ts";
+import { isPlace } from "../../places.ts";
 import type { ParsedDocument } from "../parsing/textParser.ts";
 import {
   CANONICAL_SCHEMA_VERSION,

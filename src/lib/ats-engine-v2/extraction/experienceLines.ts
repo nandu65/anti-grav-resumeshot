@@ -1,7 +1,7 @@
 // Groups the lines of an experience section into jobs. A job's title, company, place and
 // dates may share one line or be spread over several, with the dates before or after them.
 
-import { looksLikeRole, splitRoleLine } from "@/lib/resumeLines";
+import { looksLikeRole, splitRoleLine } from "../../resumeLines.ts";
 import type { DateInterval } from "../types/canonical.ts";
 import { extractDateRangeFromLine, parseDateInterval } from "./dateParser.ts";
 
