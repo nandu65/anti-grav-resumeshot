@@ -32,7 +32,7 @@ export default function Terms() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">4. Subscriptions & Billing</h2>
-            <p><strong>One resume (₹49)</strong> is a single payment. It covers one resume, identified by the name on it, 3 job checks and the recruiter view for it. It does not renew.</p>
+            <p><strong>One more resume (₹49)</strong> is a single payment. It covers one resume, identified by the name on it, 3 job checks and the recruiter view for it. It does not renew.</p>
             <p className="mt-2"><strong>Pro (₹149/month)</strong> is billed monthly via Razorpay autopay (UPI/Card). By subscribing, you authorise recurring debits until you cancel. Pro includes 50 job checks, 30 cover letters, 30 skill gap checks and 15 company briefs a month. Customers who joined Pro at ₹99/month, or the earlier Basic plan at ₹49/month, keep their price until they cancel.</p>
             <p className="mt-2"><strong>3 months of Pro (₹349)</strong> is a single payment with the same monthly limits. It does not renew: your account moves to Free when the 3 months end, and your saved work stays.</p>
             <p className="mt-2">Prices are inclusive of applicable GST. Free resumes are limited per person and per device. Creating more accounts to get more of them is not allowed.</p>

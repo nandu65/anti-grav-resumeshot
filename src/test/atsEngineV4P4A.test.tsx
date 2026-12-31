@@ -112,11 +112,13 @@ Business Analyst | ConsultCo | Jan 2022 - Present
     const merged = applyImportToBuilderDocument(current, staged, "merge_selected", {
       restoredUnassignedIds: [staged.unassignedLines[0].id],
     });
-    expect(merged.content.experience.length).toBe(SAMPLE_RESUME_DATA.experience.length + 1);
+    // The sample's internship is kept apart from its jobs.
+    expect(merged.content.experience.length).toBe(current.content.experience.length + 1);
+    expect(merged.content.internships).toEqual(current.content.internships);
     expect(merged.content.customSections.some((c) => c.title === "Restored Source Content")).toBe(true);
 
     const cancelled = applyImportToBuilderDocument(current, staged, "review_only");
-    expect(cancelled.content.experience.length).toBe(SAMPLE_RESUME_DATA.experience.length);
+    expect(cancelled.content.experience.length).toBe(current.content.experience.length);
 
     let appliedMode = "";
     render(

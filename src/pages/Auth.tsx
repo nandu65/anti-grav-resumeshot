@@ -204,7 +204,7 @@ export default function Auth() {
       <div className="sticky top-0 hidden h-screen overflow-hidden bg-forest px-12 pt-12 text-white lg:block lg:w-[46%] xl:w-[44%]">
         <Link to="/" aria-label="ResumeShot home" className="inline-block"><Logo onForest /></Link>
         <div className="mt-12">
-          <p className="max-w-[11em] font-display text-[clamp(2.2rem,3.6vw,3.4rem)] font-bold leading-[1.06]">See what your resume is missing.</p>
+          <p className="max-w-[11em] font-display text-[clamp(2.2rem,3.6vw,3.4rem)] font-bold leading-[1.06]">Be the one they pull from the pile.</p>
           <div className="mt-10 max-w-[420px]"><SampleResume /></div>
         </div>
       </div>
@@ -398,7 +398,7 @@ export default function Auth() {
                           minLength={2}
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Asha Rao"
+                          placeholder="e.g. Ananya Varma"
                           className="h-12 rounded-[8px] text-base"
                         />
                       </div>

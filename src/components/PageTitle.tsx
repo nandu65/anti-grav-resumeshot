@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 
 const HOME = "ResumeShot — Resume Builder & Job Match Checker";
 const BUILDER = "Resume Builder";
@@ -29,9 +29,15 @@ const TITLES: [RegExp, string][] = [
   [/^\/admin/, "Admin"],
 ];
 
-/** Gives every page its own browser-tab title and address for search engines. */
+/** Gives every page its own browser-tab title and address for search engines, and starts it from the top. */
 export function PageTitle() {
   const { pathname } = useLocation();
+  const how = useNavigationType();
+  useEffect(() => {
+    // Going back or forward keeps the place the browser remembers.
+    if (how !== "POP") window.scrollTo({ top: 0, behavior: "instant" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
   useEffect(() => {
     // Shared score pages set their own title.
     if (!pathname.startsWith("/share/")) {

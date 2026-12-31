@@ -3,8 +3,9 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-/** New key with the 2026 redesign: the old one held "dark" for everyone, chosen or not. */
-const THEME_STORAGE_KEY = "rs-theme";
+/** Holds only what the visitor picked. The older "rs-theme" held "light" for everyone, picked or not, so it is not read. */
+const THEME_STORAGE_KEY = "rs-theme-choice";
+const DEFAULT_THEME: ThemeMode = "dark";
 
 export function resolveThemeMode(mode: ThemeMode): ResolvedTheme {
   if (mode === "light" || mode === "dark") return mode;
@@ -15,17 +16,18 @@ export function resolveThemeMode(mode: ThemeMode): ResolvedTheme {
 }
 
 export function getSavedThemeMode(): ThemeMode {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return DEFAULT_THEME;
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === "light" || saved === "dark" || saved === "system") return saved;
   } catch {
     // Ignore storage errors
   }
-  return "light";
+  return DEFAULT_THEME;
 }
 
-export function applyThemeMode(mode: ThemeMode): ResolvedTheme {
+/** Shows a theme without remembering it. */
+export function showThemeMode(mode: ThemeMode): ResolvedTheme {
   const resolved = resolveThemeMode(mode);
   if (typeof document !== "undefined") {
     const root = document.documentElement;
@@ -38,13 +40,18 @@ export function applyThemeMode(mode: ThemeMode): ResolvedTheme {
     }
     root.setAttribute("data-theme-mode", mode);
   }
+  return resolved;
+}
+
+/** Shows the theme the visitor picked and remembers it. */
+export function applyThemeMode(mode: ThemeMode): ResolvedTheme {
+  const resolved = showThemeMode(mode);
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, mode);
     } catch {
       // Ignore storage errors
     }
-    window.dispatchEvent(new CustomEvent("theme-change", { detail: mode }));
   }
   return resolved;
 }
@@ -56,8 +63,8 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
-  resolvedTheme: "light",
+  theme: DEFAULT_THEME,
+  resolvedTheme: "dark",
   setTheme: () => {},
 });
 
@@ -73,7 +80,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    setResolvedTheme(applyThemeMode(theme));
+    setResolvedTheme(showThemeMode(theme));
   }, [theme]);
 
   useEffect(() => {
@@ -81,7 +88,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onSystemChange = () => {
       if (theme === "system") {
-        setResolvedTheme(applyThemeMode("system"));
+        setResolvedTheme(showThemeMode("system"));
       }
     };
     mql.addEventListener("change", onSystemChange);

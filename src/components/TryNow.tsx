@@ -9,6 +9,7 @@ import { validateResumeFile } from "@/lib/fileValidation";
 import { runLocalAtsV2Preview } from "@/lib/atsService";
 import type { AtsEngineV2Result } from "@/lib/ats-engine-v2";
 import { AnalyzeProgress } from "@/components/AnalyzeProgress";
+import { SAMPLE_JD, SAMPLE_RESUME_TEXT } from "@/lib/sampleText";
 import { supabase } from "@/integrations/supabase/client";
 import { getFunctionErrorMessage } from "@/lib/functionError";
 
@@ -20,36 +21,6 @@ type Result = {
   missing_count?: number;
   improvements: string[];
 };
-
-const SAMPLE_JD = `Senior Full Stack Engineer (React, TypeScript, Node.js)
-Responsibilities:
-- Build and maintain scalable web applications using React, TypeScript, and Node.js
-- Architect robust RESTful microservices, PostgreSQL databases, and Redis caching layers
-- Deploy and monitor cloud infrastructure on AWS using Docker and CI/CD pipelines
-- Optimize web app performance, core web vitals, and backend query latencies
-- Collaborate closely with product managers and designers to deliver high-impact features`;
-
-const SAMPLE_RESUME_TEXT = `Alex Morgan
-alex.morgan@example.com | (555) 234-5678 | San Francisco, CA | linkedin.com/in/alexmorgan
-
-SUMMARY
-Senior Full Stack Engineer with 5+ years of experience engineering high-throughput web applications with React, TypeScript, Node.js, and AWS. Proven track record leading microservice architectures and reducing latency by 45%.
-
-TECHNICAL SKILLS
-- Frontend: React, Next.js, TypeScript, Tailwind CSS, Redux, Webpack
-- Backend: Node.js, Express, PostgreSQL, Redis, REST APIs, GraphQL
-- Cloud & DevOps: AWS (S3, ECS, Lambda), Docker, GitHub Actions, CI/CD
-
-PROFESSIONAL EXPERIENCE
-Senior Full Stack Engineer | CloudTech Labs | 2022 - Present
-- Architected and launched 12+ cloud microservices using Node.js and TypeScript on AWS, handling 2M+ daily requests.
-- Engineered high-performance React dashboards, reducing initial page load times by 42%.
-- Optimized complex PostgreSQL queries and implemented Redis caching, lowering average API response times from 350ms to 60ms.
-- Mentored 5 junior engineers and established automated testing pipelines with Jest, increasing test coverage to 88%.
-
-Software Engineer | DevMatrix Solutions | 2019 - 2022
-- Developed user-facing features for enterprise SaaS clients using React, TypeScript, and Node.js.
-- Integrated third-party payment gateways and webhook processing services with 99.98% reliability.`;
 
 export function TryNow() {
   const [jd, setJd] = useState("");
@@ -93,7 +64,7 @@ export function TryNow() {
   const loadSampleData = () => {
     setJd(SAMPLE_JD);
     setResumeText(SAMPLE_RESUME_TEXT);
-    const mockFile = new File([SAMPLE_RESUME_TEXT], "Alex_Morgan_Resume_Sample.pdf", { type: "application/pdf" });
+    const mockFile = new File([SAMPLE_RESUME_TEXT], "Ananya_Varma_Sample.pdf", { type: "application/pdf" });
     setFile(mockFile);
     setIsSample(true);
     toast.success("Sample resume and job added. Press Check my match.");

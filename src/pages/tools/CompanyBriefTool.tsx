@@ -20,18 +20,18 @@ import { CompanyIntelligenceDashboardV2 } from "@/components/ats-v2/CompanyIntel
 const Sample = () => (
   <div className="space-y-5 leading-relaxed">
     <div>
-      <h2 className="font-display text-xl font-bold">Lumen Shop</h2>
-      <p className="mt-1">Sells lamps and home lighting online and in 40 shops across south India.</p>
+      <h2 className="font-display text-xl font-bold">Lumen Foods</h2>
+      <p className="mt-1">Sells snacks and ready-to-cook mixes in 40 cities, mostly through small shops.</p>
     </div>
     <div>
       <h3 className="font-semibold">What the role needs</h3>
-      <p className="mt-1">Weekly sales reports, and answers for the buying team about what to stock.</p>
+      <p className="mt-1">Launch plans for two snack brands, and market research to back them up.</p>
     </div>
     <div>
       <h3 className="font-semibold">Questions to ask them</h3>
       <ul className="mt-1 list-disc space-y-1 pl-5">
-        <li>Which decisions wait for data today?</li>
-        <li>Who will I share my reports with?</li>
+        <li>Which brand needs the most help this year?</li>
+        <li>How much time do trainees spend with dealers?</li>
       </ul>
     </div>
   </div>

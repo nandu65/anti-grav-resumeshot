@@ -177,6 +177,23 @@ export default function ResumeBuilder() {
       return "modern";
     }
   });
+  // "Use this one" on the home page opens the builder with ?template=. It is used once, after the saved resume has loaded.
+  const askedTemplate = useRef<TemplateId | null>(null);
+  const applyAskedTemplate = useCallback(() => {
+    if (!askedTemplate.current) return;
+    setTemplate(askedTemplate.current);
+    setStarter((s) => (s === "choose" ? "scratch" : s));
+  }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const asked = url.searchParams.get("template");
+    if (!asked) return;
+    url.searchParams.delete("template");
+    window.history.replaceState(window.history.state, "", url);
+    if (!TEMPLATES.some((t) => t.id === asked)) return;
+    askedTemplate.current = asked as TemplateId;
+    applyAskedTemplate();
+  }, [applyAskedTemplate]);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [showTargetJdDrawer, setShowTargetJdDrawer] = useState(false);
   const [showV2Modal, setShowV2Modal] = useState(false);
@@ -717,6 +734,7 @@ export default function ResumeBuilder() {
     } finally {
       setTimeout(() => {
         restoring.current = false;
+        applyAskedTemplate();
       }, 0);
     }
   }, [user?.id, authLoading]);
@@ -837,7 +855,7 @@ export default function ResumeBuilder() {
             setResumeData(normalizeResumeSkills(data.resume_data as unknown as ResumeData));
             setTemplate((data.template_id as TemplateId) || "modern");
             setStarter("uploaded"); // Assuming if there's a draft, they've started
-            setTimeout(() => { restoring.current = false; }, 0);
+            setTimeout(() => { restoring.current = false; applyAskedTemplate(); askedTemplate.current = null; }, 0);
             toast.success("Draft loaded from cloud");
           } else {
 
@@ -1709,11 +1727,11 @@ export default function ResumeBuilder() {
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Full Name</Label>
-                      <Input aria-label="Full Name" value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="Priya Sharma" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-name" />
+                      <Input aria-label="Full Name" value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="Ananya Varma" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-name" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Job Title</Label>
-                      <Input aria-label="Job Title" value={resumeData.title} onChange={e => setResumeData({ ...resumeData, title: e.target.value })} placeholder="Software Engineer" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-title" />
+                      <Input aria-label="Job Title" value={resumeData.title} onChange={e => setResumeData({ ...resumeData, title: e.target.value })} placeholder="MBA Candidate, Marketing" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-title" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Email</Label>
@@ -2752,7 +2770,7 @@ export default function ResumeBuilder() {
                                     </div>
                                     <div className="space-y-1.5">
                                       <Label className="text-sm font-medium">Technologies</Label>
-                                      <Input aria-label="Technologies" value={proj.tech} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], tech: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="React, Node.js, AWS" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
+                                      <Input aria-label="Technologies" value={proj.tech} onChange={e => { const n = [...resumeData.projects]; n[i] = { ...n[i], tech: e.target.value }; setResumeData({ ...resumeData, projects: n }); }} placeholder="Market sizing, Excel" className="h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" />
                                     </div>
                                   </div>
                                   <div className="space-y-2">
@@ -2876,7 +2894,7 @@ export default function ResumeBuilder() {
                             });
                             setResumeData(normalizeResumeSkills({ ...resumeData, skills: newSkills }));
                           }} 
-                          placeholder="Languages: TypeScript, JavaScript&#10;Frameworks: React, Node.js" 
+                          placeholder="Marketing: Market research, Pricing&#10;Analysis: Excel, Financial modelling" 
                           className="min-h-[120px] min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" 
                         />
                         <p className="text-xs text-muted-foreground ml-1">Tip: Use "Category: skill1, skill2" for grouping. Choose Row, 2 Col, or Vertical above.</p>

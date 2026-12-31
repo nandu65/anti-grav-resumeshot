@@ -24,30 +24,30 @@ export function SampleResume({ className = "" }: { className?: string }) {
       className={`bg-white px-[7%] pb-[10%] pt-[7%] text-[#13211c] ${className}`}
       style={{ fontFamily: "'Source Serif 4', Georgia, serif", lineHeight: 1.5 }}
     >
-      <div className="text-[2.1em] font-bold leading-tight">Asha Rao</div>
-      <div className="text-[#66736d]">Product Analyst · Pune, India · asha.rao@example.com</div>
+      <div className="text-[2.1em] font-bold leading-tight">Ananya Varma</div>
+      <div className="text-[#66736d]">MBA, Marketing and Strategy · Hyderabad, India</div>
       <Head>Summary</Head>
-      <p>Product analyst who builds <Hit>dashboards</Hit> and reports for retail teams.</p>
+      <p>MBA student with two years in retail sales and a summer internship in brand marketing.</p>
       <Head>Experience</Head>
-      <Role what="Product Analyst, Bluefin Retail" when="Jan 2023 – Present" />
+      <Role what="Summer Intern, Saffron Foods" when="2026" />
       <ul className="list-disc pl-[1.2em]">
-        <li>Built <Hit>Power BI dashboards</Hit> used by 40 store managers</li>
-        <li>Wrote <Hit>SQL</Hit> reports that cut weekly reporting from 6 hours to 2 hours</li>
+        <li>Built the <Hit>go-to-market</Hit> plan for a new snack in 3 cities</li>
+        <li>Ran <Hit>market research</Hit> with 240 shoppers and 18 store owners</li>
       </ul>
-      <Role what="Data Associate, Northwind Foods" when="Jul 2020 – Dec 2022" />
+      <Role what="Sales Executive, Bluefin Retail" when="2023 – 2025" />
       <ul className="list-disc pl-[1.2em]">
-        <li>Cleaned sales data for 12 regions in Excel and <Hit>SQL</Hit></li>
-        <li>Trained 5 new associates on Excel reporting</li>
+        <li>Grew monthly sales across 45 dealers from ₹18 lakh to ₹24 lakh</li>
+        <li>Made the weekly <Hit>Excel</Hit> report used by 6 area managers</li>
       </ul>
       <Head>Projects</Head>
-      <Role what="Churn Predictor" when={<><Hit>Python</Hit>, scikit-learn</>} />
+      <Role what="Cold Coffee Market Entry" when="2026" />
       <ul className="list-disc pl-[1.2em]">
-        <li>Trained a model on 20,000 customer records to find customers likely to leave</li>
+        <li>Did <Hit>market sizing</Hit> for a ₹40 crore category in 4 cities</li>
       </ul>
       <Head>Skills</Head>
-      <p><Hit>SQL</Hit>, <Hit>Python</Hit>, Excel, <Hit>Power BI</Hit></p>
+      <p><Hit>Go-to-market</Hit>, <Hit>market research</Hit>, <Hit>Excel</Hit>, <Hit>presentations</Hit></p>
       <Head>Education</Head>
-      <Role what="B.Com, Fergusson College" when="2017 – 2020" />
+      <Role what="MBA, Deccan Ridge School of Management" when="2025 – 2027" />
     </div>
   );
 }

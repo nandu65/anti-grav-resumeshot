@@ -18,9 +18,9 @@ import { toast } from "sonner";
 const Sample = () => (
   <ul className="divide-y divide-border">
     {[
-      { skill: "A/B testing", why: "The advert names it twice. Your resume doesn't mention it.", how: "2 to 3 weeks. Start with a free course on statistics for experiments." },
-      { skill: "Python", why: "Asked for as a plus. You already use SQL for the same kind of work.", how: "4 to 6 weeks. Redo one of your reports in pandas." },
-      { skill: "Stakeholder reporting", why: "You have this. Say it more clearly in your first job.", how: "Nothing to learn." },
+      { skill: "Media planning", why: "The advert names it twice. Your resume doesn't mention it.", how: "2 to 3 weeks. Start with a free course, then plan a small college event." },
+      { skill: "Budgeting", why: "Asked for as a plus. You already build financial models in Excel.", how: "1 to 2 weeks. Add a launch budget to one of your projects." },
+      { skill: "Presentations", why: "You have this. Say it more clearly in your internship.", how: "Nothing to learn." },
     ].map((g) => (
       <li key={g.skill} className="py-4 first:pt-0 last:pb-0">
         <h2 className="font-display text-lg font-bold">{g.skill}</h2>

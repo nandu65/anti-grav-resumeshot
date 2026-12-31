@@ -150,81 +150,86 @@ export interface TemplateDefinition {
 }
 
 export const SAMPLE_RESUME_DATA: ResumeData = {
-  name: "Asha Rao",
-  title: "Senior Software Engineer",
-  email: "asha.rao@example.com",
+  name: "Ananya Varma",
+  title: "MBA Candidate, Marketing and Strategy",
+  email: "ananya.varma@example.com",
   phone: "+91 98765 43210",
-  location: "Bangalore, India",
-  links: [
-    { label: "LinkedIn", url: "linkedin.com/in/asharao-sample" },
-    { label: "GitHub", url: "github.com/asharao-sample" }
-  ],
-  summary: "Results-driven Senior Software Engineer with 6+ years of experience architecting high-scale distributed systems and modern web applications. Proven track record in leading engineering teams, improving frontend latency, and shipping AI-powered platforms.",
+  location: "Hyderabad, India",
+  links: [{ label: "LinkedIn", url: "linkedin.com/in/ananyavarma-sample" }],
+  summary: "MBA student in marketing and strategy with two years in retail sales. Planned a snack launch in three cities as a summer intern, and grew sales across 45 dealers before the MBA.",
   experience: [
     {
-      company: "Tech Solutions Inc.",
-      role: "Senior Full Stack Developer",
-      location: "Bangalore",
-      start: "2021",
-      end: "Present",
+      company: "Saffron Foods",
+      role: "Summer Intern, Brand Marketing",
+      location: "Mumbai",
+      start: "Apr 2026",
+      end: "Jun 2026",
       bullets: [
-        "Led the migration of legacy architecture to modern microservices, improving system reliability by 40%.",
-        "Mentored a team of 5 junior developers, fostering a culture of clean code and rigorous testing.",
-        "Optimized frontend performance, reducing page load times by 50% across the main product suite."
+        "Built the go-to-market plan for a new snack in 3 cities.",
+        "Ran market research with 240 shoppers and 18 store owners.",
+        "Compared prices of 12 competitors and suggested 2 pack sizes."
       ]
     },
     {
-      company: "Innovate Web Systems",
-      role: "Software Developer",
-      location: "Chennai",
-      start: "2018",
-      end: "2021",
+      company: "Bluefin Retail",
+      role: "Sales Executive",
+      location: "Hyderabad",
+      start: "Jul 2023",
+      end: "May 2025",
       bullets: [
-        "Developed and maintained critical customer-facing features using React, TypeScript, and Node.js.",
-        "Implemented automated CI/CD pipelines, reducing deployment errors by 30%.",
-        "Collaborated with design teams to ensure pixel-perfect implementation of UI/UX requirements."
+        "Grew monthly sales across 45 dealers from ₹18 lakh to ₹24 lakh.",
+        "Made the weekly Excel sales report used by 6 area managers.",
+        "Trained 5 new sales executives in the first year."
       ]
     }
   ],
   leadership: [
     {
-      role: "President & Lead Organizer",
-      organization: "Cloud & Open Source Community",
-      location: "Bangalore",
-      start: "2019",
-      end: "2021",
+      role: "Vice President, Marketing Club",
+      organization: "Deccan Ridge School of Management",
+      location: "Hyderabad",
+      start: "2025",
+      end: "Present",
       bullets: [
-        "Organized national annual hackathon with 400+ participants and 20 industry tech speakers.",
-        "Conducted 12+ hands-on technical workshops on cloud architectures and DevOps."
+        "Ran a case competition with 60 teams from 14 colleges.",
+        "Raised ₹2 lakh in sponsorship from 4 local brands."
       ]
     }
   ],
   education: [
     {
-      school: "National Institute of Technology",
-      degree: "Bachelor of Technology in Computer Science",
-      location: "India",
-      start: "2014",
-      end: "2018",
-      details: "Graduated with Honors. Specialized in Distributed Systems."
+      school: "Deccan Ridge School of Management",
+      degree: "MBA, Marketing and Strategy",
+      location: "Hyderabad",
+      start: "2025",
+      end: "2027",
+      details: "CGPA 8.4 out of 10"
+    },
+    {
+      school: "Nilgiri Hill College",
+      degree: "B.Com",
+      location: "Coimbatore",
+      start: "2020",
+      end: "2023",
+      details: "81%"
     }
   ],
   projects: [
     {
-      name: "ResumeShot AI",
-      tech: "React, Supabase, Tailwind CSS",
+      name: "Cold Coffee Market Entry",
+      tech: "Market sizing, Excel",
       bullets: [
-        "Built a high-performance resume builder with real-time AI optimization and instant formatting.",
-        "Integrated multi-format export engine supporting pixel-perfect PDF and DOCX."
+        "Sized a ₹40 crore market across 4 cities.",
+        "Built a 3-year financial model with 2 price options."
       ]
     }
   ],
   skills: [
-    { category: "Languages", items: ["TypeScript", "JavaScript", "Python", "SQL", "Go"] },
-    { category: "Frameworks & Libraries", items: ["React", "Next.js", "Node.js", "Express", "Tailwind CSS"] },
-    { category: "Cloud & Tools", items: ["Docker", "AWS", "Git", "Kubernetes", "PostgreSQL"] }
+    { category: "Marketing", items: ["Go-to-market", "Market research", "Pricing", "Brand planning"] },
+    { category: "Analysis", items: ["Excel", "Financial modelling", "Market sizing", "PowerPoint"] },
+    { category: "People", items: ["Negotiation", "Presentations", "Team leadership"] }
   ],
-  certifications: ["AWS Certified Solutions Architect", "Google Professional Cloud Developer"],
+  certifications: ["Business Analytics with Excel, online course", "Digital Marketing, online course"],
   settings: {
     fontSize: 11,
     headingSize: 14,

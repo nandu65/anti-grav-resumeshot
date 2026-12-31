@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Navbar } from "@/components/Navbar";
 import { useAuth } from "@/hooks/useAuth";
+import { SAMPLE_RESUME_TEXT as SAMPLE } from "@/lib/sampleText";
 import { usePlan } from "@/hooks/usePlan";
 import { askForRecruiterView, type ResumeAccess } from "@/lib/resumeAccess";
 import { PRO_PRICE, RESUME_PRICE } from "@/lib/prices";
@@ -39,26 +40,6 @@ function fPatternWeight(idx: number, total: number): number {
   if (rel < 0.85) return 0.2;
   return 0.1;
 }
-
-const SAMPLE = `Alex Morgan
-Senior Software Engineer · San Francisco · alex@example.com · linkedin.com/in/alex
-
-SUMMARY
-6+ years shipping React + Node platforms used by 2M+ users.
-
-EXPERIENCE
-Acme Corp — Senior Software Engineer (2022 – Present)
-- Led migration to microservices; cut deploys 70%.
-- Built analytics pipeline processing 5M events/day on AWS.
-
-Northwind Labs — Software Engineer (2019 – 2021)
-- Grew retention 18% with a redesigned dashboard.
-
-EDUCATION
-UC Berkeley — B.S. Computer Science
-
-SKILLS
-React, TypeScript, Node, PostgreSQL, AWS, Docker`;
 
 /** Keeps what a visitor pasted while they sign in. */
 const DRAFT_KEY = "recruiter-view:draft";

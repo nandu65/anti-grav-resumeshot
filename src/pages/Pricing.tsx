@@ -197,10 +197,10 @@ export default function Pricing() {
     },
     {
       id: "resume",
-      name: "One resume",
+      name: "One more resume",
       price: RESUME_PRICE,
       cadence: "once",
-      note: "One more resume, finished properly. No autopay.",
+      note: "Same quality as Free, plus a Word copy and 3 job checks. No autopay.",
       action: currentPlan !== "free" ? (
         <Button variant="outline" disabled className="h-12 w-full text-base">Included in your plan</Button>
       ) : (

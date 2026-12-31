@@ -9,6 +9,7 @@ import {
 import {
   applyThemeMode,
   getSavedThemeMode,
+  showThemeMode,
   type ThemeMode,
   useTheme,
 } from "@/components/ThemeProvider";
@@ -21,7 +22,7 @@ export function applyTheme(theme: ThemeMode) {
 
 export function initTheme() {
   if (typeof window === "undefined") return;
-  applyThemeMode(getSavedThemeMode());
+  showThemeMode(getSavedThemeMode());
 }
 
 export function ThemeToggle({ className = "" }: { className?: string }) {

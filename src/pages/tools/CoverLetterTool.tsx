@@ -25,10 +25,10 @@ import { CoverLetterStudioV2 } from "@/components/ats-v2/CoverLetterStudioV2";
 const Sample = () => (
   <div className="space-y-4 leading-relaxed">
     <p>Dear Hiring Manager,</p>
-    <p>I am applying for the Data Analyst role at Lumen Shop. At Kaveri Retail I built the weekly sales report in Power BI that 14 store managers use, and I cut the time to prepare it from two days to three hours.</p>
-    <p>Your advert asks for SQL and clear reporting. I write SQL every day to join sales and stock data, and I present the results to managers who don't work with data.</p>
-    <p>I would be glad to show you the report and talk about what your team needs.</p>
-    <p>Sincerely,<br />Meera Iyer</p>
+    <p>I am applying for the Brand Management Trainee role at Lumen Foods. As a summer intern at Saffron Foods I built the go-to-market plan for a new snack in 3 cities, and ran market research with 240 shoppers.</p>
+    <p>Your advert asks for someone who can work with dealers and track results in Excel. Before my MBA I looked after 45 dealers at Bluefin Retail and grew their monthly sales from ₹18 lakh to ₹24 lakh.</p>
+    <p>I would be glad to talk about the launch plan and what your team needs.</p>
+    <p>Sincerely,<br />Ananya Varma</p>
   </div>
 );
 

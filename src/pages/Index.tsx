@@ -1,206 +1,336 @@
-import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { ArrowRight, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Navbar } from "@/components/Navbar";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import type { CSSProperties, MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ExitIntentPopup } from "@/components/ExitIntentPopup";
-import { InteractiveTailorDemo } from "@/components/InteractiveTailorDemo";
-import { SampleResume } from "@/components/SampleResume";
-import { TryNow } from "@/components/TryNow";
 import { Logo } from "@/components/Logo";
-import { freeResumes, resumes, useFreeResumeLimit } from "@/lib/resumeAccess";
-import { FREE_TRACKED_JOBS, PACK_PRICE, PRO_PRICE, RESUME_CHECKS } from "@/lib/prices";
 import { OnboardingTour, shouldAutoStartTour } from "@/components/OnboardingTour";
+import { CheckDialog } from "@/components/home/CheckDialog";
+import { HomeBar } from "@/components/home/HomeBar";
+import { startHome } from "@/components/home/homePage";
+import "@/components/home/home.css";
+import { useAuth } from "@/hooks/useAuth";
+import { FREE_TRACKED_JOBS, PACK_PRICE, PRO_CHECKS, PRO_PRICE, RESUME_CHECKS, RESUME_PRICE } from "@/lib/prices";
+import { resumes, useFreeResumeLimit } from "@/lib/resumeAccess";
 
-const TOOLS = [
-  { title: "Cover letter", desc: "A letter for the job, written from your own resume.", to: "/tools/cover-letter" },
-  { title: "Skill gaps", desc: "What the job asks for that you don't have yet, and how to learn it.", to: "/tools/skill-gap" },
-  { title: "Company brief", desc: "A short read on the company before an interview.", to: "/tools/company-brief" },
-  { title: "Keyword check", desc: "How often each job keyword shows up in your resume.", to: "/tools/keyword-density" },
-  { title: "Compare resumes", desc: "Score several versions against one job.", to: "/tools/ats-compare" },
-  { title: "Before and after", desc: "Every word that changed between two versions.", to: "/tools/diff" },
-  { title: "Recruiter view", desc: "What stands out in a six-second look.", to: "/tools/recruiter-view" },
-  { title: "Application tracker", desc: "Every job you applied to, and what happens next.", to: "/applications" },
-];
-
-const TEMPLATES = [
-  { name: "Modern Professional", src: "/templates/a.webp" },
-  { name: "Classic ATS-Optimized", src: "/templates/b.webp" },
-  { name: "Compact Density", src: "/templates/c.webp" },
-];
-
-const Tick = ({ children }: { children: React.ReactNode }) => (
-  <li className="flex gap-3"><Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" /> <span>{children}</span></li>
+/** Every picture the page uses, by name: "me", "modern", "modern_hd" and so on. */
+const IMAGES: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("../assets/home/*.webp", { eager: true, query: "?url", import: "default" }))
+    .map(([path, url]) => [path.split("/").pop()!.replace(".webp", ""), url]),
 );
 
+/**
+ * The home page. The words are here; homePage.js moves things and fills the job match, home3d.js draws the 3D scenes.
+ * Links are plain, and one click handler opens them without reloading the site.
+ */
 const Index = () => {
+  const root = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const free = useFreeResumeLimit();
+  const [checking, setChecking] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const freeLimit = useFreeResumeLimit();
+
+  const go = useRef(navigate);
+  go.current = navigate;
+  useEffect(() => startHome(root.current!, { images: IMAGES, go: (path) => go.current(path) }), []);
+
   useEffect(() => {
     const start = () => setTourOpen(true);
     window.addEventListener("tour:start", start);
-    // Auto-start once for new users, after layout settles
-    if (shouldAutoStartTour()) {
-      const t = setTimeout(() => setTourOpen(true), 900);
-      return () => { clearTimeout(t); window.removeEventListener("tour:start", start); };
-    }
-    return () => window.removeEventListener("tour:start", start);
+    // For someone who just signed up or asked for the tour, after the page settles
+    const wait = shouldAutoStartTour() ? setTimeout(start, 900) : undefined;
+    return () => { clearTimeout(wait); window.removeEventListener("tour:start", start); };
   }, []);
 
+  const check = () => (user ? navigate("/dashboard") : setChecking(true));
+  const onClick = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = (e.target as Element).closest?.("a");
+    const to = link?.getAttribute("href");
+    if (!link || !to?.startsWith("/")) return;
+    e.preventDefault();
+    if (link.hasAttribute("data-check")) check();
+    else navigate(to);
+  };
+
   return (
-    <div className="min-h-screen bg-card text-foreground">
-      <Navbar onForest />
-      <OnboardingTour open={tourOpen} onClose={() => setTourOpen(false)} />
-
-      <section data-tour="hero" className="overflow-hidden bg-forest text-white">
-        <div className="container grid gap-x-14 gap-y-12 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:pt-16">
-          <div className="lg:pb-24 lg:pt-6">
-            <h1 className="max-w-[11em] font-display text-[clamp(2.6rem,5.2vw,4.4rem)] font-bold leading-[1.03]">See what your resume is missing.</h1>
-            <p className="mt-6 max-w-[34em] text-[1.15rem] leading-relaxed text-white/80">
-              Add your resume and the job you want. We highlight what matches, show what doesn't, and help you word your real experience better.
-            </p>
-            <div data-tour="try-now" className="mt-9"><TryNow /></div>
-          </div>
-          <div className="relative mx-auto h-[400px] w-full max-w-[600px] sm:h-[520px] lg:mx-0 lg:h-auto lg:min-h-[760px]">
-            <div className="absolute inset-x-0 top-0">
-              <SampleResume className="min-h-[760px] text-[11px] shadow-elegant sm:text-[14px]" />
+    <div ref={root} className="hp" onClick={onClick}>
+      <HomeBar user={user} />
+      <main>
+        <section className="film" id="a">
+          <div className="pin">
+            <canvas id="p" role="img" aria-label="One resume rising out of a tall pile of paper"></canvas>
+            <div className="beat">
+              <div className="w">
+                <div data-tour="hero">
+                  <h1>Be the one they pull from the pile.</h1>
+                  <p className="lead">Made for MBA students facing placements. We scan your resume against the job, show you what's missing, and help you say it better.</p>
+                  <div className="cta">
+                    <a className="btn y" href="/auth" data-check>Check my resume</a>
+                    <a className="btn g" href="/tools/resume-builder">Build a new one</a>
+                  </div>
+                  <p className="note">Free to start. No card needed.</p>
+                </div>
+              </div>
             </div>
-            <div className="absolute right-0 top-[318px] hidden w-[190px] rounded-[8px] bg-white p-3.5 text-sm leading-snug text-[#13211c] shadow-elegant sm:top-[400px] sm:block sm:w-[220px] lg:-right-3 lg:top-[478px]">
-              <div className="font-semibold">Matches the job</div>
-              Power BI is asked for, and you have it.
+            <img className="still" src={IMAGES.me} alt="Resume with matching words marked in yellow" />
+            <div className="beat m">
+              <div className="w">
+                <div>
+                  <h2>Yours says what the job asked for.</h2>
+                  <p className="lead">Every highlight is a word from the job that's already true about you.</p>
+                </div>
+              </div>
             </div>
-            <div className="absolute bottom-6 left-0 w-[200px] rounded-[8px] bg-[#ffe9dc] p-3.5 text-sm leading-snug text-[#13211c] shadow-elegant sm:w-[215px] lg:-left-8 lg:bottom-6">
-              <div className="font-semibold text-[#b23a0b]">Not found: A/B testing</div>
-              Add it only if you've done it.
+            <p className="scan" id="scan"></p>
+            <span className="cue" id="cue">Scroll to clear the pile</span>
+          </div>
+        </section>
+        <section className="match" id="match">
+          <div className="w">
+            <div className="hd" data-tour="try-now">
+              <h2>See the match before they do</h2>
+              <p className="lead">One MBA resume, three placement roles. Pick a role, then tap what's true and see the score move.</p>
+              <div className="roles" role="group" aria-label="Example job">
+                <button type="button" data-i="0" aria-pressed="true">Brand trainee</button><button type="button" data-i="1" aria-pressed="false">Consulting analyst</button><button type="button" data-i="2" aria-pressed="false">Finance trainee</button>
+              </div>
+            </div>
+            <div className="desk" id="desk">
+              <svg aria-hidden="true" id="ln"></svg>
+              <div className="box jb">
+                <small id="co"></small>
+                <h3 id="jn"></h3>
+                <p id="jt"></p>
+                <div className="key">
+                  <span>On the resume</span><span>Missing</span>
+                </div>
+              </div>
+              <div className="box rs" id="rs"></div>
+              <div className="box sc" aria-live="polite">
+                <div className="n" id="n">0</div>
+                <div className="m">
+                  <i id="m"></i>
+                </div>
+                <p>Not on the resume yet. Tap what's true:</p>
+                <div id="ms"></div>
+                <small>Example score, out of 100</small>
+              </div>
+            </div>
+            <div className="cta" style={{ justifyContent: "center" }}>
+              <a className="btn" href="/auth" data-check>Try it with my resume</a>
+              <a className="btn o" href="/tools/resume-builder">I don't have one yet</a>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="container py-20 lg:py-28">
-        <h2 className="max-w-[18em] font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-tight">Same facts, clearer wording</h2>
-        <p className="mb-8 mt-3 max-w-[38em] text-[1.05rem] leading-relaxed text-muted-foreground">
-          We reword the lines you already wrote. We never add a skill, a job or a number you didn't give us.
-        </p>
-        <InteractiveTailorDemo />
-      </section>
-
-      <section data-tour="resume-builder" className="bg-background">
-        <div className="container grid items-center gap-x-16 gap-y-10 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:py-28">
-          <div>
-            <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-tight">No resume yet? Build one.</h2>
-            <p className="mt-4 text-[1.05rem] leading-relaxed text-muted-foreground">
-              Fill in one section at a time and watch the page take shape. Pick from 35 templates and change fonts, spacing and colour as you go.
-            </p>
-            <ul className="mt-6 space-y-3">
-              <Tick>Download as PDF or Word</Tick>
-              <Tick>Real text that hiring software can read</Tick>
-              <Tick>{freeLimit > 0 ? `Free to build, and your first ${freeLimit === 1 ? "PDF is" : `${freeLimit} PDFs are`} free too` : "Free to build, with every template"}</Tick>
-            </ul>
-            <Button asChild size="lg" className="mt-8"><Link to="/tools/resume-builder">Open the builder</Link></Button>
+        </section>
+        <section className="stk">
+          <div className="w">
+            <div className="card c1" style={{ "--i": 0 } as CSSProperties}>
+              <div>
+                <h2>Same facts, better said</h2>
+                <p className="lead">We never add a job, a skill or a number you didn't give us. Take our wording or keep yours.</p>
+                <a className="btn y" href="/auth" data-check>Fix my sentences</a>
+              </div>
+              <div className="fixes" id="fx">
+                <div className="fx">
+                  <div>
+                    <span className="old">Was part of making the go-to-market plan for a snack launch in 3 cities</span><span className="nw"><b>Helped build the go-to-market plan for a snack launch in 3 cities</b></span>
+                  </div>
+                  <button type="button">Use ours</button>
+                </div>
+                <div className="fx">
+                  <div>
+                    <span className="old">Handled 45 dealers, monthly sales went from ₹18 lakh to ₹24 lakh</span><span className="nw"><b>Grew monthly sales across 45 dealers from ₹18 lakh to ₹24 lakh</b></span>
+                  </div>
+                  <button type="button">Use ours</button>
+                </div>
+                <div className="fx">
+                  <div>
+                    <span className="old">Was in charge of the case competition, 60 teams came</span><span className="nw"><b>Led a case competition with 60 teams</b></span>
+                  </div>
+                  <button type="button">Use ours</button>
+                </div>
+              </div>
+            </div>
+            <div className="card c2" style={{ "--i": 1 } as CSSProperties}>
+              <div>
+                <h2>Drag to see the difference</h2>
+                <p className="lead">On the left, what most of us write. On the right, the same person and the same facts, in the job's own words where they're true.</p>
+                <a className="btn" href="/auth" data-check>See mine</a>
+              </div>
+              <div className="sl" id="sl">
+                <img src={IMAGES.before} alt="Resume before" /><img className="a" src={IMAGES.me} alt="Resume after" /><i><svg width="28" height="20" viewBox="0 0 28 20" fill="none" stroke="#fff" strokeWidth="2.4" aria-hidden="true"><path d="M9 3l-6 7 6 7M19 3l6 7-6 7" /></svg></i><b>Before</b><b className="r">After</b><input type="range" min="4" max="96" defaultValue="50" aria-label="Compare before and after" />
+              </div>
+            </div>
+            <div className="card c3" style={{ "--i": 2 } as CSSProperties}>
+              <div>
+                <h2>Track every placement</h2>
+                <p className="lead">Keep every company and role in one place, from saved to interview.</p>
+                <a className="btn" href="/applications">Open the tracker</a>
+              </div>
+              <div className="trk">
+                <div>
+                  <h3 className="h4">Saved</h3>
+                  <a href="/applications">J.P. Morgan<small>Finance trainee</small></a>
+                  <a href="/applications">Amazon<small>Operations trainee</small></a>
+                </div>
+                <div>
+                  <h3 className="h4">Applied</h3>
+                  <a href="/applications">Infosys<small>Business analyst</small></a>
+                  <a href="/applications">HUL<small>Brand trainee</small></a>
+                  <a href="/applications">ICICI Bank<small>Relationship trainee</small></a>
+                </div>
+                <div>
+                  <h3 className="h4">Interview</h3>
+                  <a className="hot" href="/applications">Deloitte<small>Consulting analyst</small></a>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-3 sm:gap-6">
-            {TEMPLATES.map((t) => (
-              <Link key={t.src} to="/tools/resume-builder" className="group block">
-                <img src={t.src} alt={`${t.name} resume template`} width={480} height={679} loading="lazy" className="w-full bg-white shadow-md transition-transform duration-200 group-hover:-translate-y-1" />
-                <span className="mt-3 block text-sm font-semibold group-hover:underline">{t.name}</span>
-              </Link>
-            ))}
+        </section>
+        <div className="zone" id="zone">
+          <div className="cw">
+            <canvas id="c" aria-hidden="true"></canvas>
           </div>
-        </div>
-      </section>
-
-      <section className="container py-20 lg:py-28">
-        <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-tight">For the rest of the job hunt</h2>
-        <div className="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
-          {TOOLS.map((t) => (
-            <Link key={t.to} to={t.to} className="group border-t border-border py-6">
-              <h3 className="flex items-center gap-1.5 text-lg font-semibold group-hover:text-leaf">
-                {t.title} <ArrowRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
-              </h3>
-              <p className="mt-1.5 leading-relaxed text-muted-foreground">{t.desc}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section data-tour="pricing" className="bg-background">
-        <div className="container py-20 lg:py-28">
-          <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-tight">Start free. Pay when you're applying.</h2>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            <div className="flex flex-col rounded-lg bg-card p-7 lg:p-9">
-              <h3 className="text-xl font-semibold">Free</h3>
-              <div className="mt-2 font-display text-[3rem] font-bold leading-none">₹0</div>
-              <ul className="mb-8 mt-7 space-y-3">
-                <Tick>Build and preview with every template</Tick>
-                {freeLimit > 0 && <Tick>{resumes(freeLimit)} as PDF</Tick>}
-                <Tick>1 job check a month</Tick>
-                <Tick>Track {FREE_TRACKED_JOBS} jobs</Tick>
+          <section data-s="" id="templates">
+            <div className="st">
+              <div className="w">
+                <div className="tx" data-tour="resume-builder">
+                  <h2 style={{ fontSize: "clamp(2.7rem,3.9vw,4rem)" }}>Find the one that looks like you</h2>
+                  <p className="lead">MBA placement, consulting and banking formats, and more. Pull one out and change its look. Your words stay the same.</p>
+                  <div className="cta">
+                    <a className="btn y" href="/tools/resume-builder">Open the builder</a>
+                  </div>
+                  <p className="note"><span className="mouse">Drag to turn. Click any page to pull it out.</span><span className="tap">Swipe to turn. Tap any page to pull it out.</span></p>
+                  <div className="strip" id="strip"></div>
+                  <p></p>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section data-s="">
+            <div className="st t">
+              <div className="w">
+                <div className="tx">
+                  <h2>Step inside and look around</h2>
+                  <p className="lead"><span className="mouse">Click any page to try it on.</span><span className="tap">Swipe to look around. Tap any page to try it on.</span></p>
+                </div>
+              </div>
+              <ul className="facts">
+                <li><b>35</b>templates, with <br />MBA placement formats</li>
+                <li><b>0</b>words to retype <br />when you switch</li>
+                {free > 0 ? <li><b>{free}</b>{free === 1 ? "resume" : "resumes"} as PDF, <br />free</li> : <li><b>₹0</b>to build and <br />preview</li>}
               </ul>
-              <Button asChild variant="outline" size="lg" className="mt-auto w-full"><Link to="/tools/resume-builder">Start building</Link></Button>
             </div>
-            <div className="flex flex-col rounded-lg bg-card p-7 lg:p-9">
-              <h3 className="text-xl font-semibold">One resume</h3>
-              <div className="mt-2 font-display text-[3rem] font-bold leading-none">₹49<span className="ml-2 text-lg font-medium text-muted-foreground">once</span></div>
-              <ul className="mb-8 mt-7 space-y-3">
-                <Tick>One more resume as PDF and Word</Tick>
-                <Tick>AI polish and {RESUME_CHECKS} job checks</Tick>
-                <Tick>No autopay</Tick>
-              </ul>
-              <Button asChild variant="outline" size="lg" className="mt-auto w-full"><Link to="/pricing">Get one resume</Link></Button>
+          </section>
+          <section data-s="" id="tools">
+            <div className="st t">
+              <div className="w">
+                <div className="tx">
+                  <h2>Eight more ways to get ready</h2>
+                  <p className="lead"><span className="mouse">Point at a card to bring it forward. Click to open it.</span><span className="tap">Swipe to turn. Tap a card to open it.</span></p>
+                  <nav className="sr" aria-label="Tools">
+                    <a href="/tools/cover-letter">Cover letter</a>
+                    <a href="/tools/skill-gap">Skill gaps</a>
+                    <a href="/tools/company-brief">Company brief</a>
+                    <a href="/tools/keyword-density">Keyword check</a>
+                    <a href="/tools/ats-compare">Compare resumes</a>
+                    <a href="/tools/diff">Before and after</a>
+                    <a href="/tools/recruiter-view">Recruiter view</a>
+                    <a href="/applications">Application tracker</a>
+                  </nav>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-col rounded-lg bg-forest p-7 text-white lg:p-9">
-              <h3 className="text-xl font-semibold">Pro</h3>
-              <div className="mt-2 font-display text-[3rem] font-bold leading-none">{PRO_PRICE}<span className="ml-2 text-lg font-medium text-white/75">a month</span></div>
-              <ul className="mb-8 mt-7 space-y-3 [&_svg]:text-mark">
-                <Tick>Unlimited resumes as PDF and Word</Tick>
-                <Tick>50 job checks a month with AI rewrites</Tick>
-                <Tick>Cover letters, company briefs and skill gaps</Tick>
-                <Tick>Unlimited job tracker and recruiter views</Tick>
-                <Tick>Or {PACK_PRICE} for 3 months, no autopay</Tick>
-              </ul>
-              <Button asChild variant="mark" size="lg" className="mt-auto w-full"><Link to="/pricing">Get Pro</Link></Button>
+          </section>
+          <section className="price" data-s="" id="price">
+            <div className="w">
+              <h2>Start free. Pay only when you need more.</h2>
+              <div className="pg" data-tour="pricing">
+                <div className="pc solid tilt">
+                  <h3>Free</h3>
+                  <b>₹0</b>
+                  <p className="for">{free > 0 ? `Your first ${free === 1 ? "resume" : resumes(free)}, with every template.` : "Build and preview with every template."}</p>
+                  <ul>
+                    {free > 0 && <li>{resumes(free)} as PDF</li>}
+                    <li>1 job check a month</li>
+                    <li>1 AI polish and 1 recruiter view</li>
+                    <li>Track {FREE_TRACKED_JOBS} jobs</li>
+                  </ul>
+                  <a className="btn o" href="/tools/resume-builder">Start building</a>
+                </div>
+                <div className="pc solid tilt">
+                  <h3>One more resume</h3>
+                  <b>{RESUME_PRICE} <i>once</i></b>
+                  <p className="for">{free > 0 ? `Used your ${free === 1 ? "free one" : `${free} free ones`}? Add ${free === 2 ? "a third" : "another"}. ` : ""}Same templates and same quality as Free.</p>
+                  <ul>
+                    <li>1 extra resume as PDF</li>
+                    <li>A Word copy you can edit</li>
+                    <li>AI polish for that resume</li>
+                    <li>{RESUME_CHECKS} job checks with the full report</li>
+                  </ul>
+                  <a className="btn o" href="/pricing">Add one resume</a>
+                </div>
+                <div className="pc p solid tilt">
+                  <h3>Pro</h3>
+                  <b>{PRO_PRICE} <i>a month</i></b>
+                  <p className="for">For placement season, when every company needs its own version.</p>
+                  <ul>
+                    <li>Unlimited resumes, PDF and Word</li>
+                    <li>{PRO_CHECKS} job checks a month, with rewrites</li>
+                    <li>Cover letters, skill gaps and company briefs</li>
+                    <li>Or {PACK_PRICE} for 3 months, no autopay</li>
+                  </ul>
+                  <a className="btn" href="/pricing">Get Pro</a>
+                </div>
+              </div>
+              <p className="more"><a className="btn g solid" href="/pricing">Compare everything</a></p>
+            </div>
+          </section>
+        </div>
+        <aside className="pick solid" id="pk" aria-live="polite">
+          <h2 id="pn"></h2>
+          <p>{free > 0 ? `Free to build and preview, and your first ${free === 1 ? "resume downloads" : `${free} resumes download`} as PDF for free.` : "Free to build and preview."}</p>
+          <h3>Try another look</h3>
+          <div className="sw" id="sw"></div>
+          <div className="cta">
+            <a className="btn" id="use" href="/tools/resume-builder">Use this one</a>
+            <button type="button" className="btn o" id="bk">Put it back</button>
+          </div>
+        </aside>
+      </main>
+      <footer className="end">
+        <div className="w">
+          <div className="ec">
+            <div>
+              <h2>Your placement resume starts here</h2>
+              <p className="lead">Start from a template, or bring the resume you already have.</p>
+              <div className="cta">
+                <a className="btn" href="/tools/resume-builder">Open the builder</a>
+                <a className="btn o" href="/auth" data-check>Check my resume</a>
+              </div>
+            </div>
+            <div>
+              <details><summary>What do I get for free?</summary><p>{free > 0 ? `${resumes(free)} as PDF, ` : "The builder with every template, "}1 job check a month, 1 AI polish, 1 recruiter view and {FREE_TRACKED_JOBS} tracked jobs. No card needed. Free resumes are counted per person and per device.</p></details>
+              <details><summary>Is the {RESUME_PRICE} resume better than the free ones?</summary><p>No. The templates and PDF quality are the same. {RESUME_PRICE} adds one more resume{free > 0 ? ` after your ${free === 1 ? "free one" : `${free} free ones`}` : ""}, plus a Word copy, AI polish for that resume and {RESUME_CHECKS} job checks.</p></details>
+              <details><summary>Can I cancel Pro anytime?</summary><p>Yes. You keep Pro until the end of the month you paid for. The {RESUME_PRICE} resume and the 3-month pack never renew.</p></details>
+              <details><summary>Is my resume safe?</summary><p>It's encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to Google's Gemini AI.</p></details>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="container grid gap-x-16 gap-y-8 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-28">
-        <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-tight">Questions people ask</h2>
-        <Accordion type="single" collapsible className="w-full border-t border-border">
-          {[
-            { q: "How does the free plan work?", a: `Building a resume is free, with every template. Sign in and you get ${freeLimit > 0 ? `${freeResumes(freeLimit)} as PDF and ` : ""}1 job check a month, with no card needed. The free ones are counted per person and per device.` },
-            { q: "Do I have to subscribe?", a: "No. ₹49 is a single payment for one more resume, as PDF and Word, with AI polish and 3 job checks. If you're applying to many jobs, Pro is ₹149 a month, or ₹349 once for 3 months without autopay." },
-            { q: "Can I cancel my subscription anytime?", a: "Yes. Monthly Pro is the only plan that renews. Open Plan and pricing from your account menu and choose Cancel subscription. You keep access until the end of your billing cycle, and there is no fee." },
-            { q: "Is my resume data safe? Do you train AI on it?", a: "Your resume is encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to Google's Gemini AI." },
-            { q: "Will my resume parse cleanly in ATS software?", a: "Our templates use selectable text, standard section headings, and clean hierarchy to reduce parsing errors across common ATS platforms, though individual employer ATS configurations vary." },
-          ].map((f, i) => (
-            <AccordionItem key={i} value={`item-${i}`}>
-              <AccordionTrigger className="py-5 text-left text-lg font-semibold hover:no-underline">{f.q}</AccordionTrigger>
-              <AccordionContent className="max-w-[42em] text-base leading-relaxed text-muted-foreground">{f.a}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </section>
-
-      <footer className="bg-forest text-white">
-        <div className="container flex flex-wrap items-center justify-between gap-6 border-b border-white/15 py-14">
-          <p className="font-display text-[clamp(1.6rem,3vw,2.3rem)] font-bold leading-tight tracking-tight">Check your resume before you send it.</p>
-          <Button asChild variant="mark" size="lg"><Link to="/auth">Get started</Link></Button>
-        </div>
-        <div className="container flex flex-col gap-5 py-8 text-sm text-white/75 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2"><span className="text-white"><Logo onForest /></span> © {new Date().getFullYear()}</div>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3">
-            <Link to="/pricing" className="hover:text-white">Pricing</Link>
-            <Link to="/terms-of-service" className="hover:text-white">Terms of Service</Link>
-            <Link to="/privacy-policy" className="hover:text-white">Privacy Policy</Link>
-            <Link to="/refund-policy" className="hover:text-white">Refund Policy</Link>
-            <a href="mailto:support.resumeshot@gmail.com" className="hover:text-white">Support</a>
-          </nav>
+          <div className="ft">
+            <span className="lg"><Logo className="h-9" /></span>
+            <nav aria-label="Footer">
+              <a href="/pricing">Pricing</a>
+              <a href="/terms-of-service">Terms</a>
+              <a href="/privacy-policy">Privacy</a>
+              <a href="/refund-policy">Refunds</a>
+              <a href="mailto:support.resumeshot@gmail.com">Support</a>
+            </nav>
+          </div>
+          <p className="fine">Company names and jobs on this page are examples. ResumeShot is not linked to these companies.</p>
         </div>
       </footer>
-
+      <OnboardingTour open={tourOpen} onClose={() => setTourOpen(false)} onCheck={check} />
+      <CheckDialog open={checking} onOpenChange={setChecking} />
       <ExitIntentPopup />
     </div>
   );

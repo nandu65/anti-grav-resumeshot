@@ -1,14 +1,14 @@
-/** ResumeShot mark: a page with one highlighted line. */
-export function Logo({ onForest = false }: { onForest?: boolean }) {
+import darkLogo from "@/assets/brand/logo-dark.webp";
+import lightLogo from "@/assets/brand/logo-light.webp";
+
+/** The ResumeShot logo. `onForest` is for places that are dark in light mode too. */
+export function Logo({ onForest = false, className = "h-8" }: { onForest?: boolean; className?: string }) {
+  const size = `w-auto max-w-none shrink-0 ${className}`;
+  if (onForest) return <img src={darkLogo} alt="ResumeShot" className={`block ${size}`} />;
   return (
-    <span className="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className={`flex h-[26px] w-[21px] shrink-0 items-center justify-center rounded-[3px] bg-white ${onForest ? "" : "border-[1.5px] border-[#13211c]"}`}
-      >
-        <span className="h-[7px] w-[14px] bg-mark" />
-      </span>
-      <span className="font-display text-xl font-bold leading-none tracking-tight">ResumeShot</span>
-    </span>
+    <>
+      <img src={lightLogo} alt="ResumeShot" className={`block dark:hidden ${size}`} />
+      <img src={darkLogo} alt="ResumeShot" className={`hidden dark:block ${size}`} />
+    </>
   );
 }

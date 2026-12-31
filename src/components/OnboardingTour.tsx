@@ -27,7 +27,7 @@ const DEFAULT_STEPS: TourStep[] = [
   {
     target: '[data-tour="try-now"]',
     title: "Check a resume against a job",
-    body: "Add your resume and the job to see your score and the words you are missing.",
+    body: "Try the example here. Then press Check my resume to see your own score and the words you are missing.",
     placement: "top",
   },
   {
@@ -59,19 +59,19 @@ function useTargetRect(selector?: string) {
       const el = document.querySelector(selector) as HTMLElement | null;
       if (!el) { setRect(null); return; }
       const r = el.getBoundingClientRect();
-      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+      setRect((was) => was && was.top === r.top && was.left === r.left && was.width === r.width && was.height === r.height
+        ? was : { top: r.top, left: r.left, width: r.width, height: r.height });
     };
-    // scroll into view then measure a couple of times as layout settles
+    // scroll into view, then keep up with it: sections slide into place as they appear
     const el = document.querySelector(selector) as HTMLElement | null;
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     measure();
-    const t1 = window.setTimeout(measure, 250);
-    const t2 = window.setTimeout(measure, 600);
+    const follow = window.setInterval(measure, 200);
     const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
-      clearTimeout(t1); clearTimeout(t2);
+      clearInterval(follow);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(raf);
@@ -84,10 +84,13 @@ export function OnboardingTour({
   steps = DEFAULT_STEPS,
   open,
   onClose,
+  onCheck,
 }: {
   steps?: TourStep[];
   open: boolean;
   onClose: () => void;
+  /** Opens the resume check, picked at the end of the tour. */
+  onCheck: () => void;
 }) {
   const [i, setI] = useState(0);
   const [showChoice, setShowChoice] = useState(false);
@@ -110,7 +113,7 @@ export function OnboardingTour({
     setShowChoice(true);
   }, []);
 
-  const scrollToTourSection = useCallback((key: "try-now" | "resume-builder") => {
+  const scrollToTourSection = useCallback((key: "resume-builder") => {
     const doScroll = () => {
       const el = document.querySelector(`[data-tour="${key}"]`) as HTMLElement | null;
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -138,7 +141,7 @@ export function OnboardingTour({
   const cardPos = useMemo(() => {
     if (!rect) return { style: { top: "50%", left: "50%", transform: "translate(-50%, -50%)" as const }, centered: true };
     const cardW = 360;
-    const cardH = 200;
+    const cardH = 240;
     const margin = 20;
     const vh = window.innerHeight;
     const vw = window.innerWidth;
@@ -177,7 +180,7 @@ export function OnboardingTour({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 px-6 pb-6">
             <button
-              onClick={() => { closeAll(); scrollToTourSection("try-now"); }}
+              onClick={() => { closeAll(); onCheck(); }}
               className="group text-left rounded-lg border border-input bg-card p-5 transition-colors hover:border-primary"
             >
               <div className="font-display text-lg font-bold">Check my resume</div>
@@ -324,10 +327,11 @@ export function OnboardingTour({
   );
 }
 
+/** The tour opens by itself only after resetTour: a first visit should start with the page, not with a box over it. */
 export function shouldAutoStartTour() {
-  try { return !localStorage.getItem(STORAGE_KEY); } catch { return false; }
+  try { return localStorage.getItem(STORAGE_KEY) === "ask"; } catch { return false; }
 }
 
 export function resetTour() {
-  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  try { localStorage.setItem(STORAGE_KEY, "ask"); } catch {}
 }
