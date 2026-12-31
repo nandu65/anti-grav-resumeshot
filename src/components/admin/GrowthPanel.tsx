@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/hooks/use-toast";
 import { bustFlagCache } from "@/lib/featureFlags";
-import { Megaphone, Repeat, Gift, ToggleLeft, Users, Trash2, Loader2, Plus, Send } from "lucide-react";
+import { FreeResumesPanel } from "./FreeResumesPanel";
+import { Megaphone, Repeat, Gift, ToggleLeft, Users, FileText, Trash2, Loader2, Plus, Send } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 
 const call = async (action: string, extra: any = {}) => {
@@ -48,13 +49,16 @@ export function GrowthPanel({ selectUser }: { selectUser: (id: string) => void }
       <CardHeader><CardTitle className="text-base flex items-center gap-2"><Megaphone className="h-4 w-4 text-primary" /> Growth & Ops</CardTitle></CardHeader>
       <CardContent>
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="grid grid-cols-5 w-full max-w-3xl">
+          <TabsList className="grid h-auto grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 w-full max-w-4xl">
             <TabsTrigger value="broadcasts"><Megaphone className="h-3.5 w-3.5 mr-1" />Broadcasts</TabsTrigger>
             <TabsTrigger value="cohorts"><Repeat className="h-3.5 w-3.5 mr-1" />Retention</TabsTrigger>
             <TabsTrigger value="refs"><Gift className="h-3.5 w-3.5 mr-1" />Referrals</TabsTrigger>
             <TabsTrigger value="flags"><ToggleLeft className="h-3.5 w-3.5 mr-1" />Flags</TabsTrigger>
             <TabsTrigger value="leads"><Users className="h-3.5 w-3.5 mr-1" />Leads ({leads.length})</TabsTrigger>
+            <TabsTrigger value="free"><FileText className="h-3.5 w-3.5 mr-1" />Free resumes</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="free" className="mt-4"><FreeResumesPanel call={call} /></TabsContent>
 
           {/* BROADCASTS */}
           <TabsContent value="broadcasts" className="mt-4 space-y-3">

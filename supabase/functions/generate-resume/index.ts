@@ -4,6 +4,7 @@ import { logAiUsage } from "../_shared/aiUsage.ts";
 import { callAi } from "../_shared/aiClient.ts";
 import { isUnderHourlyLimit } from "../_shared/aiGuard.ts";
 import { describeError, HOURLY_LIMIT_MESSAGE, UserError } from "../_shared/aiErrors.ts";
+import { useResume } from "../_shared/resumeUse.ts";
 import { checkRewrite, supportedSentences, TRUTH_RULES } from "../_shared/factCheck.ts";
 
 const MAX_PROFILE_CHARS = 60_000;
@@ -16,6 +17,8 @@ const corsHeaders = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  // Set once a free try was counted, so a failure can give it back.
+  let giveBackTry = async () => {};
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
@@ -38,7 +41,7 @@ serve(async (req) => {
       });
     }
 
-    const { profile, targetJd = "" } = await req.json();
+    const { profile, targetJd = "", device } = await req.json();
     if (!profile || typeof profile !== "object") {
       return new Response(JSON.stringify({ error: "profile required" }), {
         status: 400,
@@ -77,6 +80,22 @@ serve(async (req) => {
     const jobAd = String(targetJd || "").slice(0, 20_000);
     if (lines.length === 0 && !resume.summary?.trim()) throw new UserError("Add a summary or some bullet points first, then I can improve the wording.");
 
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const access = await useResume(admin, req, { userId: userData.user.id, kind: "polish", name: resume.name, device, commit: true });
+    if (!access.allowed) {
+      if (access.reason === "no_name") throw new UserError("Add your name first.");
+      return new Response(
+        JSON.stringify({ error: "You've used your free AI polish. It comes with the one-time ₹49 resume and with Pro.", code: "polish_limit" }),
+        { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+    if (access.use_id) {
+      giveBackTry = async () => {
+        const { error } = await admin.rpc("undo_free_use", { _use_id: access.use_id });
+        if (error) console.error("undo_free_use failed", error);
+      };
+    }
+
     const startedAt = Date.now();
     const sysMsg = `You edit resumes for clarity. You never add facts.
 
@@ -99,17 +118,23 @@ Return ONLY JSON: {"summary": string, "lines": [{"id": string, "text": string}]}
 
     const answer = JSON.parse(aiResult.content);
     let kept = 0;
+    let changed = 0;
     for (const item of list(answer?.lines)) {
       const line = lines.find((l) => l.id === String(item?.id));
       const text = typeof item?.text === "string" ? item.text.trim() : "";
       if (!line || !text || text === line.text) continue;
       const check = checkRewrite(line.text, text, jobAd);
-      if (check.ok) line.set(text);
-      else kept++;
+      if (check.ok) {
+        line.set(text);
+        changed++;
+      } else kept++;
     }
     if (typeof answer?.summary === "string" && !/<[a-z]/i.test(resume.summary || "")) {
       const summary = supportedSentences(answer.summary, factText, jobAd);
-      if (summary.length >= 40) resume.summary = summary;
+      if (summary.length >= 40 && summary !== resume.summary?.trim()) {
+        resume.summary = summary;
+        changed++;
+      }
     }
     console.log(`generate-resume: ${lines.length} lines, ${kept} rewrites rejected by the fact check`);
 
@@ -123,11 +148,15 @@ Return ONLY JSON: {"summary": string, "lines": [{"id": string, "text": string}]}
       durationMs: Date.now() - startedAt,
     });
 
+    // An answer with no improvements shouldn't cost the free try.
+    if (changed === 0) await giveBackTry();
+
     return new Response(JSON.stringify({ resume }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
     console.error("generate-resume error:", e);
+    await giveBackTry();
     const { message, status } = describeError(e);
     return new Response(
       JSON.stringify({ error: message }),

@@ -456,7 +456,7 @@ export default function Auth() {
                       </Button>
                       <p className="text-xs text-muted-foreground text-center flex items-center justify-center gap-1.5 pt-1">
                         <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
-                        Free plan includes 1 resume optimization.
+                        Free includes PDF downloads and 1 job check a month.
                       </p>
                     </form>
                   </TabsContent>

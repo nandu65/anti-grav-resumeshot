@@ -21,7 +21,7 @@ export interface NotificationsValue {
   /** Checks for new notifications. True when one has just arrived. */
   refresh: () => Promise<boolean>;
   /** Saves a checkout that didn't end in a payment. False when it couldn't be saved. */
-  recordCheckout: (item: "basic" | "pro" | "offer", outcome: "failed" | "closed") => Promise<boolean>;
+  recordCheckout: (item: "resume" | "pro" | "offer", outcome: "failed" | "closed") => Promise<boolean>;
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
 }

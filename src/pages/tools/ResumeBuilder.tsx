@@ -61,7 +61,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
-import { getFunctionErrorMessage } from "@/lib/functionError";
+import { getFunctionErrorBody, getFunctionErrorMessage } from "@/lib/functionError";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -81,6 +81,11 @@ import { RESUME_FONTS, ensureResumeFontLoaded } from "@/lib/fonts";
 import { LazyTemplateMiniPreview } from "@/components/builder/LazyTemplateMiniPreview";
 import { TemplateSwitcherModal } from "@/components/TemplateSwitcherModal";
 import { BulletLines } from "@/components/builder/BulletLines";
+import { DownloadMenu, type DownloadChoice } from "@/components/builder/DownloadMenu";
+import { useResumeDownload } from "@/hooks/useResumeDownload";
+import { freeResumes, useFreeResumeLimit } from "@/lib/resumeAccess";
+import { getDevice } from "@/lib/device";
+import { carryGuestWork, cloudDraftBackedUp, cloudDraftNeedsBackup } from "@/lib/builder/guestWork";
 import { Logo } from "@/components/Logo";
 import { NotificationBell } from "@/components/NotificationBell";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -123,8 +128,12 @@ export default function ResumeBuilder() {
   const navigate = useNavigate();
   const requireAuth = (intent: string) => {
     toast.info(`Sign in to ${intent}`);
+    carryGuestWork();
     navigate("/auth", { state: { from: "/tools/resume-builder" } });
   };
+
+  const gate = useResumeDownload("/tools/resume-builder");
+  const freeLimit = useFreeResumeLimit();
 
   const initialCanonicalRef = useRef<CanonicalResumeDocumentV2 | null>(null);
   const [resumeData, setResumeData] = useState<ResumeData>(() => {
@@ -321,7 +330,7 @@ export default function ResumeBuilder() {
 
     const t3 = setTimeout(() => {
       setUploadProgress(90);
-      setUploadStage("AI formatting into template...");
+      setUploadStage("Placing it into the template...");
     }, 1900);
 
     const interval = setInterval(() => {
@@ -759,6 +768,7 @@ export default function ResumeBuilder() {
     
     setSaveStatus("saving");
     saveTimerRef.current = setTimeout(async () => {
+      if (cloudDraftNeedsBackup(user.id)) return;
       try {
         const { error } = await supabase
           .from("resume_drafts")
@@ -800,6 +810,22 @@ export default function ResumeBuilder() {
         if (loadedScopeUidRef.current !== reqUserId) return;
 
         if (error && error.code !== 'PGRST116') throw error; // PGRST116 is not found
+
+        // A resume made before signing in replaces the account's draft, so that one is kept as a version.
+        if (cloudDraftNeedsBackup(reqUserId)) {
+          const old = data?.resume_data as { name?: string } | null | undefined;
+          if (old?.name) {
+            const { error: backupError } = await supabase.from("resume_versions").insert({
+              user_id: reqUserId,
+              name: `Before signing in, ${new Date().toLocaleDateString()}`,
+              resume_data: data!.resume_data,
+              template_id: data!.template_id,
+            });
+            if (backupError) throw backupError;
+            void loadVersions();
+          }
+          cloudDraftBackedUp(reqUserId);
+        }
 
         if (data && data.resume_data && typeof data.resume_data === "object") {
           const localLastEdited = getScopedItem("rs-last-edited", reqUserId);
@@ -1002,7 +1028,11 @@ export default function ResumeBuilder() {
         ...content,
         links: resumeData.links.filter(l => l.url.trim()).map(l => ({ label: l.label.trim() || "Link", url: l.url.trim() })),
       };
-      const { data, error } = await supabase.functions.invoke("generate-resume", { body: { profile, targetJd } });
+      const { data, error } = await supabase.functions.invoke("generate-resume", { body: { profile, targetJd, device: await getDevice() } });
+      if (error && (await getFunctionErrorBody(error)).code === "polish_limit") {
+        gate.askToPayForPolish();
+        return;
+      }
       if (error || (data as any)?.error) {
         toast.error((data as any)?.error || await getFunctionErrorMessage(error));
         return;
@@ -1189,40 +1219,24 @@ export default function ResumeBuilder() {
 
 
 
+  const pickDownload = (choice: DownloadChoice) => {
+    const make = {
+      pdf: downloadPdf,
+      print: printPdf,
+      docx: downloadDocx,
+      txt: () => { downloadResumeTxtFromData(resumeData); triggerConfetti(); },
+      md: () => downloadResumeMarkdownFromData(resumeData),
+    }[choice];
+    void gate.download(resumeData.name, choice === "print" ? "pdf" : choice, make);
+  };
+
   const exportMenu = (
-    <PopoverContent className="w-60 p-2 bg-surface border-border text-foreground " align="end">
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11 font-semibold"
-                      onClick={downloadPdf}
-                      disabled={!resumeData || !resumeData.name}
-                      title="Download as PDF"
-                    >
-                      <Download className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      <div className="flex flex-col items-start text-left leading-tight">
-                        <span>PDF</span>
-                        <span className="text-xs font-normal text-muted-foreground">Looks the same as on screen</span>
-                      </div>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11"
-                      onClick={printPdf}
-                      disabled={!resumeData || !resumeData.name}
-                      title="Print directly or save via browser print dialog"
-                    >
-                      <Printer className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      <span>Print</span>
-                    </Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11" onClick={downloadDocx} disabled={!resumeData || !resumeData.name}><FileEdit className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Word (.docx)</Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11" onClick={() => { downloadResumeTxtFromData(resumeData); triggerConfetti(); }} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Plain Text (.txt)</Button>
-                    <Button variant="ghost" className="w-full justify-start gap-2.5 hover:bg-surface-hover text-foreground hover:text-foreground text-sm h-11" onClick={() => downloadResumeMarkdownFromData(resumeData)} disabled={!resumeData || !resumeData.name}><FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Markdown (.md)</Button>
-                    <div className="mt-1.5 pt-1.5 border-t border-border space-y-1.5">
-                      <div className="px-2 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{activePaperDims.label} · {Math.max(1, Math.ceil(sheetHeight / activePaperDims.heightPx))}p</span>
-                      </div>
-                    </div>
-                  </PopoverContent>
+    <DownloadMenu
+      name={resumeData.name}
+      paper={`${activePaperDims.label} · ${Math.max(1, Math.ceil(sheetHeight / activePaperDims.heightPx))}p`}
+      busy={gate.busy}
+      onPick={pickDownload}
+    />
   );
 
   return (
@@ -1253,7 +1267,7 @@ export default function ResumeBuilder() {
           onDrop={handleStarterDrop}
         >
           <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Start your resume</h1>
-          <p className="mb-8 mt-2 max-w-[40em] text-[1.05rem] text-muted-foreground">Start blank, bring in a resume you already have, or pick a template first. It's free to download.</p>
+          <p className="mb-8 mt-2 max-w-[40em] text-[1.05rem] text-muted-foreground">Start blank, bring in a resume you already have, or pick a template first. {freeLimit > 0 ? `Your first ${freeLimit === 1 ? "PDF is" : `${freeLimit} PDFs are`} free.` : "Building it is free."}</p>
 
           <div className="mb-6">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1308,7 +1322,7 @@ export default function ResumeBuilder() {
 
                     <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
                       <span className="truncate italic text-muted-foreground/90">{uploadStage}</span>
-                      <span className="text-xs text-primary/80 font-medium shrink-0 ml-2">Extracting with AI</span>
+                      <span className="text-xs text-primary/80 font-medium shrink-0 ml-2">Reading your resume</span>
                     </div>
                   </div>
                 </div>
@@ -1438,7 +1452,7 @@ export default function ResumeBuilder() {
                   <Upload className="h-8 w-8 animate-bounce" />
                 </div>
                 <h3 className="text-xl font-bold font-display text-foreground mb-2">Drop resume file to import</h3>
-                <p className="text-xs text-muted-foreground">PDF, DOCX, or TXT — AI will extract and populate your resume details automatically.</p>
+                <p className="text-xs text-muted-foreground">PDF, DOCX, or TXT — we fill in the sections for you.</p>
               </div>
             </div>
           )}
@@ -1526,7 +1540,7 @@ export default function ResumeBuilder() {
                 <DropdownMenuTrigger asChild><Button variant="ghost" className="px-3">More <ChevronDown className="ml-1 h-4 w-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60 [&>*]:cursor-pointer [&>*]:py-2.5">
                   <DropdownMenuItem onClick={() => setShowTargetJdDrawer(true)}><Target className="mr-3 h-4 w-4" /> Match to a job</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => runBuilderV2Check(true)} disabled={!resumeData}><ShieldCheck className="mr-3 h-4 w-4" /> Check this resume (free)</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => runBuilderV2Check(true)} disabled={!resumeData}><ShieldCheck className="mr-3 h-4 w-4" /> Check this resume</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setShowWritingModal(true)} disabled={!resumeData}><Wand2 className="mr-3 h-4 w-4" /> Writing help</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => fileRef.current?.click()}><Upload className="mr-3 h-4 w-4" /> Bring in a resume</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -1695,7 +1709,7 @@ export default function ResumeBuilder() {
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Full Name</Label>
-                      <Input aria-label="Full Name" value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="John Doe" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-name" />
+                      <Input aria-label="Full Name" value={resumeData.name} onChange={e => setResumeData({ ...resumeData, name: e.target.value })} placeholder="Priya Sharma" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-name" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Job Title</Label>
@@ -1703,11 +1717,11 @@ export default function ResumeBuilder() {
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Email</Label>
-                      <Input aria-label="Email" value={resumeData.email} onChange={e => setResumeData({ ...resumeData, email: e.target.value })} placeholder="john@example.com" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-email" />
+                      <Input aria-label="Email" value={resumeData.email} onChange={e => setResumeData({ ...resumeData, email: e.target.value })} placeholder="priya@example.com" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-email" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Phone</Label>
-                      <Input aria-label="Phone" value={resumeData.phone} onChange={e => setResumeData({ ...resumeData, phone: e.target.value })} placeholder="+1 (555) 000-0000" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-phone" />
+                      <Input aria-label="Phone" value={resumeData.phone} onChange={e => setResumeData({ ...resumeData, phone: e.target.value })} placeholder="+91 98765 43210" className="min-h-11 rounded-[8px] border-input bg-card text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-leaf focus:border-leaf" name="resume-phone" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Location</Label>
@@ -3076,6 +3090,7 @@ export default function ResumeBuilder() {
                               <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Working on your wording</>
                             ) : "Polish my resume"}
                           </Button>
+                          <p className="text-sm text-muted-foreground">Your first polish is free. After that it comes with the one-time ₹49 resume and with Pro.</p>
 
                           {loading && (
                             <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-500">
@@ -3363,6 +3378,8 @@ export default function ResumeBuilder() {
           )}
 
 
+
+      {gate.dialog}
 
       <Dialog open={showEditHint} onOpenChange={setShowEditHint}>
         <DialogContent className="max-w-md">

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
+import { ProTool } from "@/components/ProTool";
 import { supabase } from "@/integrations/supabase/client";
 import {
   groupV2SkillGaps,
@@ -14,7 +15,31 @@ import { getFunctionErrorBody } from "@/lib/functionError";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const Sample = () => (
+  <ul className="divide-y divide-border">
+    {[
+      { skill: "A/B testing", why: "The advert names it twice. Your resume doesn't mention it.", how: "2 to 3 weeks. Start with a free course on statistics for experiments." },
+      { skill: "Python", why: "Asked for as a plus. You already use SQL for the same kind of work.", how: "4 to 6 weeks. Redo one of your reports in pandas." },
+      { skill: "Stakeholder reporting", why: "You have this. Say it more clearly in your first job.", how: "Nothing to learn." },
+    ].map((g) => (
+      <li key={g.skill} className="py-4 first:pt-0 last:pb-0">
+        <h2 className="font-display text-lg font-bold">{g.skill}</h2>
+        <p className="mt-1">{g.why}</p>
+        <p className="mt-1 text-muted-foreground">{g.how}</p>
+      </li>
+    ))}
+  </ul>
+);
+
 export default function SkillGapTool() {
+  return (
+    <ProTool title="Skill gaps" desc="What the job asks for that your resume doesn't show, and how to learn it." sample={<Sample />}>
+      <SkillGapAnalysis />
+    </ProTool>
+  );
+}
+
+function SkillGapAnalysis() {
   const { user } = useAuth();
   const [resume, setResume] = useState("");
   const [jd, setJd] = useState("");

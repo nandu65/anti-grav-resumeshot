@@ -23,6 +23,8 @@ import { buildTailoredResume, hasResumeContent } from "@/lib/tailoredResume";
 import { getFunctionErrorMessage } from "@/lib/functionError";
 import { readCompanyBrief } from "@/lib/companyBrief";
 import { usePlan } from "@/hooks/usePlan";
+import { useResumeDownload } from "@/hooks/useResumeDownload";
+import type { ResumeFormat } from "@/lib/resumeAccess";
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
@@ -66,6 +68,9 @@ export default function Results() {
   const navigate = useNavigate();
   const [opt, setOpt] = useState<Optimization | null>(null);
   const plan = usePlan();
+  /** Someone who bought a single resume also sees the full check. */
+  const [hasPass, setHasPass] = useState(false);
+  const gate = useResumeDownload(`/results/${id}`);
   const [loading, setLoading] = useState(true);
   const [diffMode, setDiffMode] = useState(true);
   const [coverLoading, setCoverLoading] = useState(false);
@@ -120,17 +125,25 @@ export default function Results() {
 
   useEffect(load, [id]);
 
-  const paid = plan === "basic" || plan === "pro";
-  /** The resume on screen: rewrites only for paid plans, plus the skills they confirmed. */
+  useEffect(() => {
+    if (plan !== "free") return;
+    let current = true;
+    void supabase.rpc("has_resume_pass").then(({ data }) => { if (current) setHasPass(data === true); });
+    return () => { current = false; };
+  }, [plan, gate.busy]);
+
+  /** AI rewrites come with Pro only, on screen and in every download. */
+  const withRewrites = plan === "pro";
+  /** The resume on screen, plus the skills they confirmed. */
   const shown = useMemo<ResumeData | null>(() => {
     if (!opt) return null;
     try {
-      const data = buildTailoredResume(paid ? opt : { ...opt, professional_summary: null, improved_bullets: null });
+      const data = buildTailoredResume(withRewrites ? opt : withoutRewrites(opt));
       return hasResumeContent(data) ? withSkills(data, confirmed) : null;
     } catch {
       return null;
     }
-  }, [opt, paid, confirmed]);
+  }, [opt, withRewrites, confirmed]);
   const matchedWords = useMemo(
     () => [...(opt?.keyword_density ?? []).filter((k) => k.resume_count > 0).map((k) => k.keyword), ...confirmed],
     [opt, confirmed],
@@ -195,9 +208,8 @@ export default function Results() {
   const recs = opt.recommendations ?? [];
 
   // Plan-based feature gates
-  const isFree = plan === "free";
-  const isBasic = plan === "basic";
-  const canDownload = plan === "basic" || plan === "pro"; // PDF for basic; all formats for pro
+  const isFree = plan === "free" && !hasPass;
+  const isBasic = plan !== "pro" && !isFree;
   const proOnly = plan === "pro";
   const visibleMissingKeywords = isFree ? (opt.missing_keywords ?? []).slice(0, 2) : (opt.missing_keywords ?? []);
   const hiddenMissingCount = isFree ? Math.max(0, (opt.missing_keywords?.length ?? 0) - 2) : 0;
@@ -229,6 +241,16 @@ export default function Results() {
     </div>
   );
 
+  const download = (format: ResumeFormat, make: (data: ResumeData) => unknown) => {
+    const data = buildExport(opt);
+    if (!data) return;
+    if (!data.name?.trim()) {
+      toast.error("We couldn't find your name in this resume. Press Edit resume and add it first.");
+      return;
+    }
+    void gate.download(data.name, format, () => make(data));
+  };
+
   const downloadPdf = async (data: ResumeData) => {
     setIsExporting(true);
     try {
@@ -247,7 +269,7 @@ export default function Results() {
 
   // Returns null, after telling the user why, when an export would be nearly empty.
   const buildExport = (o: Optimization): ResumeData | null => {
-    const data = buildTailoredResume(o);
+    const data = buildTailoredResume(withRewrites ? o : withoutRewrites(o));
     if (hasResumeContent(data)) return withSkills(data, confirmed);
     toast.error("We couldn't find sections like Experience or Education in this resume. Upload it in the Resume Builder to export it.");
     return null;
@@ -286,6 +308,7 @@ export default function Results() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+      {gate.dialog}
 
       <div className="grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section aria-label="Your resume" className="order-2 px-4 py-6 lg:order-1 lg:px-8">
@@ -316,7 +339,7 @@ export default function Results() {
                 {!isFree && breakdown.map((c) => <ScoreRow key={c.key} label={ROW_LABELS[c.key] ?? c.label} detail={c.detail} score={c.score} max={c.max} />)}
                 {recruiter > 0 && <ScoreRow label="Recruiter view" detail="Clear wording, action verbs and results with numbers." score={recruiter} max={100} />}
                 {isFree && breakdown.length > 0 && (
-                  <p className="mt-3 text-sm text-muted-foreground">See what makes up your score with a paid plan. <Link to="/pricing" className="font-semibold text-leaf underline">See plans</Link></p>
+                  <p className="mt-3 text-sm text-muted-foreground">See what makes up your score from ₹49. <Link to="/pricing" className="font-semibold text-leaf underline">See plans</Link></p>
                 )}
               </div>
             )}
@@ -340,7 +363,7 @@ export default function Results() {
                       })}
                     </div>
                     {confirmed.length > 0 && <p className="mt-3 text-sm text-muted-foreground">Added to the page here, your download and the builder. Your score updates on the next check.</p>}
-                    {hiddenMissingCount > 0 && <p className="mt-3 text-sm text-muted-foreground">{hiddenMissingCount} more with a paid plan. <Link to="/pricing" className="font-semibold text-leaf underline">See plans</Link></p>}
+                    {hiddenMissingCount > 0 && <p className="mt-3 text-sm text-muted-foreground">{hiddenMissingCount} more from ₹49. <Link to="/pricing" className="font-semibold text-leaf underline">See plans</Link></p>}
                   </>
                 ) : (
                   <p className="mt-0.5 text-muted-foreground">Nothing important is missing from your resume.</p>
@@ -359,47 +382,33 @@ export default function Results() {
             </div>
 
             <div className="mt-4 grid gap-2.5">
-              {!canDownload ? (
-                <Button size="lg" onClick={() => navigate("/pricing")} className="h-14 w-full text-[17px]"><Lock className="mr-2 h-5 w-5" /> Upgrade to download</Button>
-              ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button size="lg" className="h-14 w-full text-[17px]">
+                    <Button size="lg" disabled={gate.busy} className="h-14 w-full text-[17px]">
                       {isExporting ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Making your PDF</> : <><Download className="mr-2 h-5 w-5" /> Download resume</>}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-64">
                   <DropdownMenuItem
                     disabled={isExporting}
-                    onClick={() => { const data = buildExport(opt); if (data) void downloadPdf(data); }}
+                    onClick={() => download("pdf", downloadPdf)}
                     className="font-semibold text-primary focus:text-primary cursor-pointer"
                   >
                     <Download className="h-4 w-4 mr-2 text-primary" /> PDF
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    onClick={async () => {
-                      const data = buildExport(opt);
-                      if (!data) return;
-                      await printResumeVectorPdf(data, EXPORT_TEMPLATE);
-                    }}
+                    onClick={() => download("pdf", (data) => printResumeVectorPdf(data, EXPORT_TEMPLATE))}
                     className="cursor-pointer"
                   >
                     <Printer className="h-4 w-4 mr-2 text-muted-foreground" /> Print
                   </DropdownMenuItem>
-                  {proOnly && <DropdownMenuItem onClick={async () => {
-                    const data = buildExport(opt);
-                    if (!data) return;
-                    await downloadResumeDocxFromData(data, EXPORT_TEMPLATE);
-                  }}><FileText className="h-4 w-4 mr-2" /> Word</DropdownMenuItem>}
-                  {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeTxtFromData(data); }}><FileText className="h-4 w-4 mr-2" /> Plain text</DropdownMenuItem>}
-                  {proOnly && <DropdownMenuItem onClick={() => { const data = buildExport(opt); if (data) downloadResumeMarkdownFromData(data); }}><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>}
-                  {!proOnly && (
-                    <DropdownMenuItem onClick={() => navigate("/pricing")} className="text-muted-foreground">
-                      <Lock className="h-4 w-4 mr-2" /> Word, text and Markdown come with Pro
-                    </DropdownMenuItem>
-                  )}
+                  <DropdownMenuItem onClick={() => download("docx", (data) => downloadResumeDocxFromData(data, EXPORT_TEMPLATE))} className="cursor-pointer"><FileText className="h-4 w-4 mr-2" /> Word</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => download("txt", downloadResumeTxtFromData)} className="cursor-pointer"><FileText className="h-4 w-4 mr-2" /> Plain text</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => download("md", downloadResumeMarkdownFromData)} className="cursor-pointer"><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>
                 </DropdownMenuContent>
                 </DropdownMenu>
+              {!proOnly && (opt.improved_bullets?.length ?? 0) > 0 && (
+                <p className="text-sm text-muted-foreground">This downloads your own wording. The {opt.improved_bullets!.length} reworded line{opt.improved_bullets!.length === 1 ? "" : "s"} come with <Link to="/pricing" className="font-semibold text-leaf underline">Pro</Link>.</p>
               )}
               <ShareScoreDialog
                 score={score}
@@ -439,7 +448,7 @@ export default function Results() {
       <div ref={tabsRef} className="scroll-mt-16 border-t border-border bg-card">
       <div className="container max-w-[1080px] py-10 lg:py-14">
         <Tabs value={tab} onValueChange={setTab} className="w-full">
-          <TabsList className="h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
+          <TabsList className="h-auto w-full justify-start gap-6 overflow-x-auto overflow-y-hidden rounded-none border-b border-border bg-transparent p-0">
             {[["resume", "New wording"], ["map", "The job, marked up"], ["keywords", "Keyword count"], ["cover", "Cover letter"], ["company", "Company"], ["gaps", "Skill gaps"]].map(([value, label]) => (
               <TabsTrigger key={value} value={value} className="-mb-px min-h-12 rounded-none border-b-[3px] border-transparent bg-transparent px-0 text-base font-semibold text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">{label}</TabsTrigger>
             ))}
@@ -472,9 +481,6 @@ export default function Results() {
                             {visible.map((s) => (
                               <span key={s} className="inline-flex items-center rounded-[4px] bg-surface-selected px-2.5 py-1 text-sm font-medium">{s}</span>
                             ))}
-                            {hidden.map((s, i) => (
-                              <span key={`b-${i}`} className="inline-flex items-center rounded-[4px] bg-surface-selected px-2.5 py-1 text-sm font-medium blur-sm select-none">{s}</span>
-                            ))}
                           </div>
                           {hidden.length > 0 && <TeaserCTA hiddenLabel={`+${hidden.length} more skills`} />}
                         </>
@@ -499,8 +505,9 @@ export default function Results() {
                   return (
                     <>
                       <p className="text-sm leading-relaxed text-foreground/90">
-                        {words.slice(0, cut).join(" ")} <span className="blur-sm select-none">{words.slice(cut).join(" ")}</span>
+                        {words.slice(0, cut).join(" ")}…
                       </p>
+                      <LockedLines />
                       <TeaserCTA hiddenLabel="The rest of your new summary" />
                     </>
                   );
@@ -556,14 +563,6 @@ export default function Results() {
                             <p className="text-sm font-medium">{b.improved}</p>
                           </div>
                         ))}
-                        {hidden.map((b, i) => (
-                          <div key={`h-${i}`} className="rounded-xl border border-border bg-background p-4 blur-sm select-none pointer-events-none">
-                            <div className="text-xs text-muted-foreground font-semibold mb-1">Before</div>
-                            <p className="text-sm text-muted-foreground line-through decoration-1">{b.original}</p>
-                            <div className="text-xs text-primary font-semibold mt-3 mb-1">After</div>
-                            <p className="text-sm font-medium">{b.improved}</p>
-                          </div>
-                        ))}
                         {hidden.length > 0 && <TeaserCTA hiddenLabel={`+${hidden.length} more reworded lines`} />}
                       </div>
                     );
@@ -578,7 +577,7 @@ export default function Results() {
           {/* KEYWORD MAP — inline highlighting */}
           <TabsContent value="map" className="mt-6 space-y-6">
             {(() => {
-              const missing = opt.missing_keywords ?? [];
+              const missing = visibleMissingKeywords;
               const present = (opt.keyword_density ?? [])
                 .filter((k) => k.resume_count > 0)
                 .map((k) => k.keyword);
@@ -588,6 +587,7 @@ export default function Results() {
                 <>
                   <p className="text-muted-foreground">
                     <mark className="bg-mark px-1 text-mark-foreground">Yellow</mark> words are on your resume. <mark className="bg-warning/15 px-1 font-medium text-warning">Orange</mark> words aren't.
+                    {hiddenMissingCount > 0 && <> {hiddenMissingCount} more missing {hiddenMissingCount === 1 ? "word is" : "words are"} hidden on the free plan. <Link to="/pricing" className="font-semibold text-leaf underline">See plans</Link></>}
                   </p>
                   <div>
                     <Card title="Job description">
@@ -614,7 +614,8 @@ export default function Results() {
             <Card title="Keyword count">
               <p className="text-sm text-muted-foreground mb-4">How often each important word appears in the job and in your resume.</p>
               <div className="space-y-3">
-                {(opt.keyword_density ?? []).map((k) => {
+                {/* Words that aren't in the resume are the missing ones, so the free limit applies here too. */}
+                {(opt.keyword_density ?? []).filter((k) => !isFree || k.resume_count > 0 || visibleMissingKeywords.includes(k.keyword)).map((k) => {
                   const ratio = k.jd_count > 0 ? Math.min(1, k.resume_count / k.jd_count) : (k.resume_count > 0 ? 1 : 0);
                   const pct = Math.round(ratio * 100);
                   const color = pct >= 75 ? "bg-primary" : pct >= 40 ? "bg-warning" : "bg-destructive";
@@ -803,6 +804,8 @@ export default function Results() {
 
 const ROW_LABELS: Record<string, string> = { keywords: "Keywords", skills: "Skills", experience: "Experience", structure: "Layout", impact: "Results with numbers", readability: "Easy to read" };
 const REWRITE_LABELS: Record<string, string> = { light: "light", balanced: "balanced", aggressive: "strong" };
+
+const withoutRewrites = (o: Optimization): Optimization => ({ ...o, professional_summary: null, improved_bullets: null });
 
 /** Adds skills the user confirmed having, unless the resume already lists them. */
 function withSkills(data: ResumeData, extra: string[]): ResumeData {

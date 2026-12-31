@@ -6,9 +6,11 @@ import {
   migrateLegacyUnscopedStorage,
   setActiveUserId,
 } from "@/lib/builder/userScopedStorage";
+import { adoptGuestWork } from "@/lib/builder/guestWork";
 
 function syncAuthStorageState(userId: string | null, isSignedOut = false) {
   if (userId) {
+    adoptGuestWork(userId);
     setActiveUserId(userId);
     migrateLegacyUnscopedStorage(userId);
   } else if (isSignedOut) {

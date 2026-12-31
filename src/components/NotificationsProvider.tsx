@@ -82,7 +82,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     };
   }, [userId, refresh, add]);
 
-  const recordCheckout = useCallback(async (item: "basic" | "pro" | "offer", outcome: "failed" | "closed") => {
+  const recordCheckout = useCallback(async (item: "resume" | "pro" | "offer", outcome: "failed" | "closed") => {
     const { data, error } = await supabase.rpc("record_checkout_outcome", { _item: item, _outcome: outcome });
     if (error || !data) return false;
     add([data as unknown as AppNotification]);

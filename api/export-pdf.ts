@@ -25,6 +25,18 @@ async function getUserId(authorization: unknown): Promise<string | null> {
   return typeof user?.id === "string" ? user.id : null;
 }
 
+/** The website asks for the download first. This stops the PDF maker being used without that. */
+async function mayMakePdf(authorization: string): Promise<boolean> {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/can_make_pdf`, {
+    method: "POST",
+    headers: { Authorization: authorization, apikey: SUPABASE_KEY!, "Content-Type": "application/json" },
+    body: "{}",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`can_make_pdf: ${response.status}`);
+  return (await response.json()) === true;
+}
+
 // Per server instance, so this slows abuse down rather than enforcing an exact global limit.
 const recentExports = new Map<string, number[]>();
 function isRateLimited(userId: string): boolean {
@@ -70,6 +82,9 @@ export default async function handler(req: any, res: any) {
     const userId = await getUserId(req.headers?.authorization);
     if (!userId) {
       return res.status(401).json({ error: "Please sign in to export a PDF." });
+    }
+    if (!(await mayMakePdf(req.headers.authorization))) {
+      return res.status(402).json({ error: "This download isn't covered by your plan." });
     }
     if (isRateLimited(userId)) {
       return res.status(429).json({ error: "Too many exports. Please wait a minute and try again." });

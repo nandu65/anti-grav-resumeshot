@@ -12,7 +12,7 @@ export default function Terms() {
           <Link to="/"><ArrowLeft className="h-4 w-4 mr-1" /> Home</Link>
         </Button>
         <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight mb-2">Terms of Service</h1>
-        <p className="text-sm text-muted-foreground mb-8">Last updated: 3 May 2026</p>
+        <p className="text-sm text-muted-foreground mb-8">Last updated: 31 December 2026</p>
 
         <section className="prose prose-sm dark:prose-invert max-w-none space-y-6 text-foreground/90 leading-relaxed">
           <div>
@@ -32,7 +32,9 @@ export default function Terms() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">4. Subscriptions & Billing</h2>
-            <p>Paid plans (Basic ₹49/month, Pro ₹99/month) are billed monthly via Razorpay autopay (UPI/Card). Prices are inclusive of applicable GST. By subscribing, you authorise recurring debits until you cancel.</p>
+            <p><strong>One resume (₹49)</strong> is a single payment. It covers one resume, identified by the name on it, and 5 job checks. It does not renew.</p>
+            <p className="mt-2"><strong>Pro (₹99/month)</strong> is billed monthly via Razorpay autopay (UPI/Card). By subscribing, you authorise recurring debits until you cancel. Customers on the earlier Basic plan (₹49/month) keep it on the same terms until they cancel.</p>
+            <p className="mt-2">Prices are inclusive of applicable GST. Free resumes are limited per person and per device. Creating more accounts to get more of them is not allowed.</p>
           </div>
 
           <div>

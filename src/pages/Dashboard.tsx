@@ -45,6 +45,7 @@ export default function Dashboard() {
     plan: string;
     optimizations_used: number;
     scans_used_month: number;
+  scan_period_start: string | null;
     bonus_scans: number;
     subscription_status: string;
     current_period_end: string | null;
@@ -130,7 +131,7 @@ export default function Dashboard() {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("plan, optimizations_used, scans_used_month, bonus_scans, subscription_status, current_period_end, payment_failed, pending_plan, plan_ends_at")
+      .select("plan, optimizations_used, scans_used_month, scan_period_start, bonus_scans, subscription_status, current_period_end, payment_failed, pending_plan, plan_ends_at")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => setProfile(data as any));
@@ -239,7 +240,10 @@ export default function Dashboard() {
 
   const plan = profile?.plan ?? "free";
   const limit = plan === "pro" ? 50 : plan === "basic" ? 10 : 1;
-  const used = profile?.scans_used_month ?? 0;
+  // Free checks start again on the 1st. The stored count is only cleared by the next check.
+  const monthStart = new Date(new Date().toISOString().slice(0, 8) + "01T00:00:00Z").getTime();
+  const newMonth = plan === "free" && !!profile?.scan_period_start && Date.parse(profile.scan_period_start) < monthStart;
+  const used = newMonth ? 0 : profile?.scans_used_month ?? 0;
   const left = Math.max(0, limit - used);
   const bonus = profile?.bonus_scans ?? 0;
   const isPaid = plan === "basic" || plan === "pro";
@@ -252,7 +256,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Navbar note={profile ? `${used} of ${limit} scans used` : undefined} />
+      <Navbar note={profile ? `${used} of ${limit} job checks used` : undefined} />
       <main className="container max-w-[1240px] pb-20 pt-8 lg:pt-10">
         <AnnouncementBanner />
         <CustomOffers onPaid={loadProfile} />
@@ -319,7 +323,7 @@ export default function Dashboard() {
               <Button onClick={handleAnalyze} disabled={analyzing || importingUrl} size="lg" className="h-[54px] w-full text-[17px]">
                 {analyzing ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Checking</> : importingUrl ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Reading the job</> : isLink(jobDescription) ? "Read this job" : "Check my match"}
               </Button>
-              <p className="mt-2.5 text-center text-sm text-muted-foreground">{isLink(jobDescription) ? "Doesn't use a scan" : "Uses 1 scan, about 5 seconds"}</p>
+              <p className="mt-2.5 text-center text-sm text-muted-foreground">{isLink(jobDescription) ? "Doesn't use a job check" : "Uses 1 job check, about 5 seconds"}</p>
               {v2Enabled && (
                 <Button onClick={handleAnalyzeV2} disabled={analyzing} variant="outline" className="mt-2 w-full">
                   {jobDescription.trim() ? "Run ATS Engine 2.0" : "General audit (2.0)"}
@@ -361,10 +365,10 @@ export default function Dashboard() {
         {profile && (bonus > 0 || left <= 2) && (
           <p className="mt-3 text-sm text-muted-foreground">
             {bonus > 0
-              ? `You also have ${bonus} bonus scan${bonus === 1 ? "" : "s"}${left === 0 ? " left to use." : ", used after your monthly scans."}`
-              : left === 0 && plan === "free" ? <>You've used your free scan. <Link to="/pricing" className="font-semibold text-leaf underline">Get more from ₹49 a month</Link></>
-              : left === 0 ? "You've used all your scans this month."
-              : isPaid ? `Only ${left} scan${left === 1 ? "" : "s"} left this month.` : null}
+              ? `You also have ${bonus} extra job check${bonus === 1 ? "" : "s"}${left === 0 ? " left to use." : ", used after your monthly ones."}`
+              : left === 0 && plan === "free" ? <>You've used this month's free job check. <Link to="/pricing" className="font-semibold text-leaf underline">Get 5 more and a resume for ₹49, once</Link></>
+              : left === 0 ? "You've used all your job checks for now."
+              : isPaid ? `Only ${left} job check${left === 1 ? "" : "s"} left.` : null}
           </p>
         )}
 

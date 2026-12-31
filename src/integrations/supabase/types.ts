@@ -1151,6 +1151,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      free_resume_limit: { Args: never; Returns: number }
+      has_resume_pass: { Args: never; Returns: boolean }
       record_checkout_outcome: {
         Args: { _item: string; _outcome: string }
         Returns: Json

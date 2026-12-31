@@ -1,0 +1,45 @@
+// Asks the database whether someone may download or AI-polish a resume.
+export interface ResumeUse {
+  allowed: boolean;
+  source?: "plan" | "pass" | "again" | "new_pass" | "free";
+  reason?: "limit" | "format" | "no_name" | "no_profile";
+  counted_by?: "account" | "device";
+  plan?: string;
+  free_left?: number;
+  free_limit?: number;
+  use_id?: string;
+}
+
+/** The caller's connection. A home IPv6 connection is a /64, so only that part is kept. */
+export function networkOf(req: Request): string {
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim().toLowerCase();
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail = ""] = ip.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
+
+const short = (value: unknown) => (typeof value === "string" ? value.slice(0, 200) : "");
+
+export async function useResume(
+  // deno-lint-ignore no-explicit-any
+  admin: { rpc(fn: string, args: Record<string, unknown>): PromiseLike<any> },
+  req: Request,
+  use: { userId: string; kind: "download" | "polish"; format?: string; name: unknown; device: unknown; commit: boolean },
+): Promise<ResumeUse> {
+  const device = (use.device ?? {}) as { id?: unknown; look?: unknown };
+  const { data, error } = await admin.rpc("use_resume", {
+    _user_id: use.userId,
+    _kind: use.kind,
+    _format: use.format ?? "pdf",
+    _name: short(use.name),
+    _device: short(device.id),
+    _fingerprint: short(device.look),
+    _network: networkOf(req),
+    _commit: use.commit,
+  });
+  if (error) throw new Error(`use_resume: ${error.message}`);
+  return data as ResumeUse;
+}

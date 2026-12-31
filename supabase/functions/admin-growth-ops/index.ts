@@ -183,6 +183,22 @@ Deno.serve(async (req) => {
         return j({ ok: true });
       }
 
+      // ---------- FREE RESUMES ----------
+      case "get_free_resumes": {
+        const { data, error } = await admin.rpc("resume_limit_stats");
+        if (error) throw error;
+        return j(data);
+      }
+      case "set_free_resumes": {
+        const limit = Number(body.limit);
+        if (!Number.isInteger(limit) || limit < 0 || limit > 5) return j({ error: "Pick a number from 0 to 5" }, 400);
+        const { error } = await admin.from("app_settings")
+          .upsert({ key: "free_resumes", value: limit, updated_by: user.email, updated_at: new Date().toISOString() }, { onConflict: "key" });
+        if (error) return j({ error: error.message }, 400);
+        await audit({ limit });
+        return j({ ok: true });
+      }
+
       // ---------- LEADS ----------
       case "list_leads": {
         const { data, error } = await admin.from("leads").select("*").order("created_at", { ascending: false }).limit(500);

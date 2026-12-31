@@ -41,6 +41,8 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export interface PayOptions {
+  /** What is being bought, when the server sets the price itself. */
+  product?: "resume_pass";
   /** Amount in rupees (will be converted to paise). */
   amountInRupees: number;
   currency?: string;
@@ -79,6 +81,7 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
     "razorpay-create-order",
     {
       body: {
+        product: opts.product,
         amount,
         currency: opts.currency ?? "INR",
         receipt: opts.receipt,
@@ -104,7 +107,7 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
       currency: orderData.currency,
       order_id: orderData.order_id,
       name: opts.name ?? "ResumeShot",
-      description: opts.description ?? "Pro · Lifetime",
+      description: opts.description ?? "ResumeShot",
       prefill: opts.prefill ?? {},
       notes: opts.notes ?? {},
       theme: opts.theme ?? { color: "#6366f1" },
@@ -152,7 +155,7 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
 // ---------- Subscriptions (autopay) ----------
 
 export interface SubscribeOptions {
-  tier: "basic" | "pro";
+  tier: "pro";
   name?: string;
   description?: string;
   prefill?: { name?: string; email?: string; contact?: string };
@@ -193,10 +196,7 @@ export async function subscribeWithRazorpay(
       subscription_id: data.subscription_id,
       name: opts.name ?? "ResumeShot",
       description:
-        opts.description ??
-        (opts.tier === "pro"
-          ? "Pro · ₹99/month (autopay)"
-          : "Basic · ₹49/month (autopay)"),
+        opts.description ?? "Pro · ₹99/month (autopay)",
       prefill: opts.prefill ?? { email: data.email },
       theme: opts.theme ?? { color: "#6366f1" },
       modal: {

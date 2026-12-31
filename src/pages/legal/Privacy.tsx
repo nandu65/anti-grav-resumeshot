@@ -12,7 +12,7 @@ export default function Privacy() {
           <Link to="/"><ArrowLeft className="h-4 w-4 mr-1" /> Home</Link>
         </Button>
         <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight mb-2">Privacy Policy</h1>
-        <p className="text-sm text-muted-foreground mb-8">Last updated: 3 May 2026 · Compliant with the Digital Personal Data Protection Act, 2023 (India)</p>
+        <p className="text-sm text-muted-foreground mb-8">Last updated: 31 December 2026 · Compliant with the Digital Personal Data Protection Act, 2023 (India)</p>
 
         <section className="space-y-6 text-foreground/90 leading-relaxed text-sm">
           <div>
@@ -27,6 +27,7 @@ export default function Privacy() {
               <li><strong>Resume content & job descriptions</strong> you upload or paste.</li>
               <li><strong>Generated outputs:</strong> ATS scores, rewrites, cover letters.</li>
               <li><strong>Billing data:</strong> handled by Razorpay; we store only subscription IDs and status — never card numbers.</li>
+              <li><strong>Device details, to count free resumes:</strong> when you download or polish a resume, we use a random mark kept in your browser, a short code made from details such as your screen size, graphics chip, language and time zone, and your internet address. We store them only in scrambled form that we can't turn back into the originals. The code and the address are removed after about 30 days. The mark and a scrambled form of your email stay, so free resumes can't be claimed twice.</li>
               <li><strong>Usage logs:</strong> request timestamps and counts to enforce plan limits.</li>
             </ul>
           </div>
@@ -43,14 +44,14 @@ export default function Privacy() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">3a. Cookies</h2>
-            <p>We use only essential cookies required for authentication, session management and CSRF protection. We do not use advertising or cross-site tracking cookies. Your browser can block non-essential cookies without breaking the Service.</p>
+            <p>We use only essential cookies required for authentication, session management, CSRF protection and counting free resumes per device. We do not use advertising or cross-site tracking cookies. Your browser can block non-essential cookies without breaking the Service.</p>
           </div>
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">3b. Third-party services</h2>
             <ul className="list-disc pl-6 space-y-1">
               <li><strong>Google Gemini AI</strong> — processes your resume and JD to generate ATS scores and AI rewrites. Google does not train on your data.</li>
-              <li><strong>Razorpay</strong> — processes UPI/Card autopay. Card details never touch our servers; we only store subscription IDs and status.</li>
+              <li><strong>Razorpay</strong> — processes UPI and card payments. Card details never touch our servers; we only store subscription IDs and status.</li>
               <li><strong>Supabase</strong> — secure hosting, authentication and database (encrypted in transit and at rest).</li>
             </ul>
           </div>
@@ -72,7 +73,7 @@ export default function Privacy() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">7. Retention</h2>
-            <p>We keep your data while your account is active. On deletion, your resumes and generated content are removed within 30 days; minimal billing records are retained as required by Indian tax law.</p>
+            <p>We keep your data while your account is active. On deletion, your resumes and generated content are removed within 30 days; the scrambled record of free resumes used and minimal billing records are kept, the latter as required by Indian tax law.</p>
           </div>
 
           <div>

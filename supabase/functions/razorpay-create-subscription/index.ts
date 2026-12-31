@@ -76,7 +76,13 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const tier = body?.tier as Tier;
-    if (tier !== "basic" && tier !== "pro") {
+    if (tier === "basic") {
+      return new Response(JSON.stringify({ error: "The ₹49 monthly plan is no longer sold. ₹49 now buys one resume, paid once. Refresh the page to see it." }), {
+        status: 410,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (tier !== "pro") {
       return new Response(JSON.stringify({ error: "Invalid tier" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

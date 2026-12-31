@@ -1,4 +1,5 @@
 import { isEducationResult, splitEducationLine, splitProjectLine } from "@/lib/resumeLines";
+import { isPlace } from "@/lib/places";
 import type { ParsedDocument } from "../parsing/textParser.ts";
 import {
   CANONICAL_SCHEMA_VERSION,
@@ -126,6 +127,10 @@ function extractContact(lines: string[], rawText: string): ContactInfo {
     const rawLine = headerLines[i].trim();
     const segments = rawLine.split(/\s*[|•·]\s*/).map((s) => s.trim()).filter(Boolean);
     for (const seg of segments) {
+      if (nameFact && isPlace(seg)) {
+        locationFact ??= makeFact(seg, rawLine, "header", 0.8, false, i);
+        continue;
+      }
       if (
         !nameFact &&
         !/@/.test(seg) &&
@@ -155,7 +160,7 @@ function extractContact(lines: string[], rawText: string): ContactInfo {
   }
 
   const locMatch = rawText.slice(0, 600).match(/\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?,\s*(?:[A-Z]{2}|India|USA|UK|Canada|Germany|Singapore|Remote))\b/);
-  if (locMatch) {
+  if (locMatch && !locationFact) {
     locationFact = makeFact(locMatch[1], locMatch[0], "header", 0.8, false, 0);
   }
 
@@ -320,7 +325,7 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
       // All-caps heading fallback
       if (!matchedCanonical && /^[A-Z][A-Z\s&/]{2,35}$/.test(trimmed) && trimmed.split(/\s+/).length <= 5) {
         const inJobs = activeBlock?.canonical === "experience" || activeBlock?.canonical === "internships";
-        if (!inJobs || !isJobLineInCapitals(trimmed, activeBlock.lines, lines.slice(i + 1, i + 12))) {
+        if (!inJobs || !activeBlock || !isJobLineInCapitals(trimmed, activeBlock.lines, lines.slice(i + 1, i + 12))) {
           matchedCanonical = `custom:${trimmed.toLowerCase()}`;
         }
       }
@@ -435,7 +440,8 @@ export function extractCanonicalResume(doc: ParsedDocument): CanonicalResume {
             /\b(?:university|college|institute|school|board|cbse|icse|academy)\b/i.test(cleanedLine)
           ) {
             lastEdu.institution = makeFact(cleanedLine, line, "education", 0.82, false, i);
-          } else {
+          } else if (parts.length > 0) {
+            // A line with nothing but dates is already kept as the dates.
             lastEdu.details = lastEdu.details ? `${lastEdu.details} · ${line}` : line;
           }
           continue;

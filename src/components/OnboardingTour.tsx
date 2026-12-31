@@ -33,13 +33,13 @@ const DEFAULT_STEPS: TourStep[] = [
   {
     target: '[data-tour="resume-builder"]',
     title: "Build from scratch",
-    body: "Write your resume with 35 templates and download it as PDF or Word.",
+    body: "Write your resume with 35 templates, then download it as a PDF.",
     placement: "top",
   },
   {
     target: '[data-tour="pricing"]',
-    title: "Simple, transparent pricing",
-    body: "Start free for core tools. Upgrade for more scans and AI writing.",
+    title: "Pricing",
+    body: "Start free. Pay ₹49 once for one more resume, or ₹99 a month for everything.",
     placement: "top",
   },
   {

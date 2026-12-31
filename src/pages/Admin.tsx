@@ -349,7 +349,7 @@ export default function Admin() {
             )}
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-xs text-muted-foreground">Visitors are randomly shown ₹49, ₹99, or ₹149 on the Pricing page. Actual charge stays ₹99 (Razorpay plan is fixed) — this measures price sensitivity via click-through and completed checkouts.</p>
+            <p className="text-xs text-muted-foreground">Everyone now sees Pro at ₹99. The ₹49 and ₹149 rows are from an earlier test and no longer change.</p>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={abRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />

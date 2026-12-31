@@ -63,14 +63,14 @@ export function CustomOffers({ onPaid }: Props) {
         return;
       }
       if (!res.recorded) {
-        toast.info("Payment received. Your scans will be added in a few minutes, so please don't pay again.", { duration: 15000 });
+        toast.info("Payment received. Your job checks will be added in a few minutes, so please don't pay again.", { duration: 15000 });
         setOffers((current) => current.filter((o) => o.id !== offer.id));
         return;
       }
       if (!(await refreshNotifications())) {
         toast.success(
           offer.scans > 0
-            ? `Payment successful — ${offer.scans} extra scan${offer.scans === 1 ? "" : "s"} added`
+            ? `Payment successful — ${offer.scans} extra job check${offer.scans === 1 ? "" : "s"} added`
             : "Payment successful",
         );
       }
@@ -103,7 +103,7 @@ export function CustomOffers({ onPaid }: Props) {
                 <p className="text-sm text-muted-foreground mt-0.5">{o.description}</p>
               )}
               <p className="text-xs text-muted-foreground mt-1">
-                {o.scans > 0 && <>Adds {o.scans} extra scan{o.scans === 1 ? "" : "s"} · </>}
+                {o.scans > 0 && <>Adds {o.scans} extra job check{o.scans === 1 ? "" : "s"} · </>}
                 {o.expires_at
                   ? `Valid until ${new Date(o.expires_at).toLocaleDateString()}`
                   : "No expiry"}

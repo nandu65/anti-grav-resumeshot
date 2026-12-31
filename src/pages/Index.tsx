@@ -9,6 +9,7 @@ import { InteractiveTailorDemo } from "@/components/InteractiveTailorDemo";
 import { SampleResume } from "@/components/SampleResume";
 import { TryNow } from "@/components/TryNow";
 import { Logo } from "@/components/Logo";
+import { freeResumes, resumes, useFreeResumeLimit } from "@/lib/resumeAccess";
 import { OnboardingTour, shouldAutoStartTour } from "@/components/OnboardingTour";
 
 const TOOLS = [
@@ -34,6 +35,7 @@ const Tick = ({ children }: { children: React.ReactNode }) => (
 
 const Index = () => {
   const [tourOpen, setTourOpen] = useState(false);
+  const freeLimit = useFreeResumeLimit();
   useEffect(() => {
     const start = () => setTourOpen(true);
     window.addEventListener("tour:start", start);
@@ -93,7 +95,7 @@ const Index = () => {
             <ul className="mt-6 space-y-3">
               <Tick>Download as PDF or Word</Tick>
               <Tick>Real text that hiring software can read</Tick>
-              <Tick>Free, with every template</Tick>
+              <Tick>{freeLimit > 0 ? `Free to build, and your first ${freeLimit === 1 ? "PDF is" : `${freeLimit} PDFs are`} free too` : "Free to build, with every template"}</Tick>
             </ul>
             <Button asChild size="lg" className="mt-8"><Link to="/tools/resume-builder">Open the builder</Link></Button>
           </div>
@@ -125,26 +127,36 @@ const Index = () => {
       <section data-tour="pricing" className="bg-background">
         <div className="container py-20 lg:py-28">
           <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-tight">Start free. Pay when you're applying.</h2>
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
             <div className="flex flex-col rounded-lg bg-card p-7 lg:p-9">
               <h3 className="text-xl font-semibold">Free</h3>
               <div className="mt-2 font-display text-[3rem] font-bold leading-none">₹0</div>
               <ul className="mb-8 mt-7 space-y-3">
-                <Tick>1 resume check</Tick>
-                <Tick>Match score and the first missing keywords</Tick>
-                <Tick>Resume builder with every template and downloads</Tick>
+                <Tick>Build and preview with every template</Tick>
+                {freeLimit > 0 && <Tick>{resumes(freeLimit)} as PDF</Tick>}
+                <Tick>1 job check a month</Tick>
               </ul>
-              <Button asChild variant="outline" size="lg" className="mt-auto w-full"><Link to="/auth">Start free</Link></Button>
+              <Button asChild variant="outline" size="lg" className="mt-auto w-full"><Link to="/tools/resume-builder">Start building</Link></Button>
+            </div>
+            <div className="flex flex-col rounded-lg bg-card p-7 lg:p-9">
+              <h3 className="text-xl font-semibold">One resume</h3>
+              <div className="mt-2 font-display text-[3rem] font-bold leading-none">₹49<span className="ml-2 text-lg font-medium text-muted-foreground">once</span></div>
+              <ul className="mb-8 mt-7 space-y-3">
+                <Tick>One more resume as PDF and Word</Tick>
+                <Tick>AI polish and 5 job checks</Tick>
+                <Tick>No autopay</Tick>
+              </ul>
+              <Button asChild variant="outline" size="lg" className="mt-auto w-full"><Link to="/pricing">Get one resume</Link></Button>
             </div>
             <div className="flex flex-col rounded-lg bg-forest p-7 text-white lg:p-9">
               <h3 className="text-xl font-semibold">Pro</h3>
               <div className="mt-2 font-display text-[3rem] font-bold leading-none">₹99<span className="ml-2 text-lg font-medium text-white/75">a month</span></div>
               <ul className="mb-8 mt-7 space-y-3 [&_svg]:text-mark">
-                <Tick>50 checks a month with rewrites</Tick>
+                <Tick>Unlimited resumes as PDF and Word</Tick>
+                <Tick>50 job checks a month with AI rewrites</Tick>
                 <Tick>Cover letters, company briefs and skill gaps</Tick>
-                <Tick>Tailored resumes as Word, text and PDF</Tick>
               </ul>
-              <Button asChild variant="mark" size="lg" className="mt-auto w-full"><Link to="/pricing">See plans</Link></Button>
+              <Button asChild variant="mark" size="lg" className="mt-auto w-full"><Link to="/pricing">Get Pro</Link></Button>
             </div>
           </div>
         </div>
@@ -154,8 +166,9 @@ const Index = () => {
         <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-tight">Questions people ask</h2>
         <Accordion type="single" collapsible className="w-full border-t border-border">
           {[
-            { q: "How does the free plan work?", a: "Sign up and you get 1 free resume check, with no card needed. You'll see your match score and the first missing keywords. The resume builder and its downloads are free too." },
-            { q: "Can I cancel my subscription anytime?", a: "Yes. Open Plan and pricing from your account menu and choose Cancel subscription. You keep access until the end of your billing cycle, and there is no fee." },
+            { q: "How does the free plan work?", a: `Building a resume is free, with every template. Sign in and you get ${freeLimit > 0 ? `${freeResumes(freeLimit)} as PDF and ` : ""}1 job check a month, with no card needed. The free ones are counted per person and per device.` },
+            { q: "Do I have to subscribe?", a: "No. ₹49 is a single payment for one more resume, as PDF and Word, with AI polish and 5 job checks. Pro at ₹99 a month is for when you're applying to many jobs." },
+            { q: "Can I cancel my subscription anytime?", a: "Yes. Pro is the only plan that renews. Open Plan and pricing from your account menu and choose Cancel subscription. You keep access until the end of your billing cycle, and there is no fee." },
             { q: "Is my resume data safe? Do you train AI on it?", a: "Your resume is encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to Google's Gemini AI." },
             { q: "Will my resume parse cleanly in ATS software?", a: "Our templates use selectable text, standard section headings, and clean hierarchy to reduce parsing errors across common ATS platforms, though individual employer ATS configurations vary." },
           ].map((f, i) => (

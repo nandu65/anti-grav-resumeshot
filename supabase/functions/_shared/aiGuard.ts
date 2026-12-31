@@ -1,5 +1,6 @@
 // Shared access checks for functions that spend AI credits.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { UserError } from "./aiErrors.ts";
 
 /** Returns the signed-in user's id, or null for guests (the anon key is not a user). */
 export async function getCallerId(req: Request): Promise<string | null> {
@@ -14,6 +15,15 @@ export async function getCallerId(req: Request): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Throws unless the user has Pro right now. */
+export async function requirePro(userId: string, what: string): Promise<void> {
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data, error } = await admin.from("profiles").select("plan, plan_ends_at").eq("user_id", userId).maybeSingle();
+  if (error) throw new Error(`plan check: ${error.message}`);
+  const ended = data?.plan_ends_at && Date.parse(data.plan_ends_at) <= Date.now();
+  if (data?.plan !== "pro" || ended) throw new UserError(`${what} with the Pro plan. See the Pricing page.`, 402);
 }
 
 /** True while the user has made fewer than `max` AI calls to `feature` in the last hour. */

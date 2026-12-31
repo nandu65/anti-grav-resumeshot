@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
+import { ProTool } from "@/components/ProTool";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -16,7 +17,35 @@ import {
 import { companyBriefProvider } from "@/lib/companyBrief";
 import { CompanyIntelligenceDashboardV2 } from "@/components/ats-v2/CompanyIntelligenceDashboardV2";
 
+const Sample = () => (
+  <div className="space-y-5 leading-relaxed">
+    <div>
+      <h2 className="font-display text-xl font-bold">Lumen Shop</h2>
+      <p className="mt-1">Sells lamps and home lighting online and in 40 shops across south India.</p>
+    </div>
+    <div>
+      <h3 className="font-semibold">What the role needs</h3>
+      <p className="mt-1">Weekly sales reports, and answers for the buying team about what to stock.</p>
+    </div>
+    <div>
+      <h3 className="font-semibold">Questions to ask them</h3>
+      <ul className="mt-1 list-disc space-y-1 pl-5">
+        <li>Which decisions wait for data today?</li>
+        <li>Who will I share my reports with?</li>
+      </ul>
+    </div>
+  </div>
+);
+
 export default function CompanyBriefTool() {
+  return (
+    <ProTool title="Company brief" desc="A short read on the company before your interview." sample={<Sample />}>
+      <CompanyBrief />
+    </ProTool>
+  );
+}
+
+function CompanyBrief() {
   const [company, setCompany] = useState("");
   const [role, setRole] = useState("");
   const [url, setUrl] = useState("");

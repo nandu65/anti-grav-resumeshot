@@ -12,7 +12,7 @@ export default function Refund() {
           <Link to="/"><ArrowLeft className="h-4 w-4 mr-1" /> Home</Link>
         </Button>
         <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight mb-2">Refund & Cancellation Policy</h1>
-        <p className="text-sm text-muted-foreground mb-8">Last updated: 3 May 2026</p>
+        <p className="text-sm text-muted-foreground mb-8">Last updated: 31 December 2026</p>
 
         <section className="space-y-6 text-foreground/90 leading-relaxed text-sm">
           <div>
@@ -24,8 +24,9 @@ export default function Refund() {
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">Refunds</h2>
             <ul className="list-disc pl-6 space-y-1">
-              <li><strong>24-hour refund window:</strong> If you have not used any scan on the new plan, request a full refund within 24 hours of the charge.</li>
-              <li><strong>No refunds on used scans:</strong> Once a scan has been consumed on the plan, the cycle is non-refundable. You can still cancel future renewals anytime.</li>
+              <li><strong>One resume (₹49):</strong> If you haven't downloaded the paid resume or used any of its 5 job checks, request a full refund within 24 hours of paying.</li>
+              <li><strong>Pro, 24-hour refund window:</strong> If you have not used any job check on the new plan, request a full refund within 24 hours of the charge.</li>
+              <li><strong>No refunds after use:</strong> Once a job check has been used on the plan, the cycle is non-refundable. You can still cancel future renewals anytime.</li>
               <li><strong>Failed / duplicate charges:</strong> Any duplicate or failed-but-debited charge is refunded in full within 5–7 working days.</li>
             </ul>
             <p className="mt-3">For all refunds, email <a className="underline text-primary" href="mailto:support.resumeshot@gmail.com">support.resumeshot@gmail.com</a> from your registered email with the date of the charge.</p>

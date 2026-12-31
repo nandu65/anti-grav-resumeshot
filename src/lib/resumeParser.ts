@@ -1,3 +1,4 @@
+import { isPlace } from "@/lib/places";
 import { isEducationResult, splitEducationLine, splitProjectLine } from "@/lib/resumeLines";
 
 export interface ParsedResumeResult {
@@ -438,6 +439,8 @@ export function parseResumeTextLocally(rawText: string): ParsedResumeResult {
     if (!nameFound) {
       result.name = line.replace(/[•|·]/g, "").trim();
       nameFound = true;
+    } else if (isPlace(line)) {
+      result.location ||= line;
     } else if (!result.title && line.length < 60 && !/^(summary|experience|leadership|education|skills|work)/i.test(line)) {
       result.title = line.replace(/[•|·]/g, "").trim();
       break;

@@ -11,6 +11,9 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+/** One resume: PDF and Word, AI polish and 5 job checks. Delivered by complete_order_payment. */
+const RESUME_PASS_PAISE = 4900;
+
 function j(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -35,7 +38,15 @@ Deno.serve(async (req) => {
     const currency = (body?.currency as string) || "INR";
     const receipt = (body?.receipt as string) || `rcpt_${Date.now()}`;
     const notes = { ...(body?.notes as Record<string, string> || {}) };
-    const couponCode = String(body?.coupon || "").trim().toUpperCase();
+    // Only this function decides what an order is for.
+    const forResume = body?.product === "resume_pass";
+    delete notes.product;
+    if (forResume) {
+      amount = RESUME_PASS_PAISE;
+      notes.product = "resume_pass";
+      delete notes.offer_id;
+    }
+    const couponCode = forResume ? "" : String(body?.coupon || "").trim().toUpperCase();
     const tier = notes?.tier || null;
     const variant = notes?.variant || null;
 
@@ -53,6 +64,16 @@ Deno.serve(async (req) => {
     }
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+
+    if (forResume) {
+      if (!userId) return j({ error: "Unauthorized" }, 401);
+      const { data: passes, error: passErr } = await admin.rpc("valid_resume_passes", { _user_id: userId });
+      if (passErr) throw new Error("We couldn't start the payment. Please try again.");
+      // deno-lint-ignore no-explicit-any
+      if ((passes ?? []).some((p: any) => !p.resume_key)) {
+        return j({ error: "You already have a paid resume you haven't used. Download your resume to use it." }, 409);
+      }
+    }
 
     // ---- COUPON ----
     let discount = 0;
@@ -76,7 +97,7 @@ Deno.serve(async (req) => {
 
     // ---- CUSTOM OFFER (admin-issued personal price) ----
     let offerRow: any = null;
-    const offerId = String(body?.offer_id || notes?.offer_id || "").trim();
+    const offerId = forResume ? "" : String(body?.offer_id || notes?.offer_id || "").trim();
     if (offerId) {
       if (!userId) return j({ error: "Sign in to pay this offer" }, 401);
       const { data: offer } = await admin.from("custom_offers").select("*").eq("id", offerId).maybeSingle();
@@ -110,7 +131,7 @@ Deno.serve(async (req) => {
 
     // Log payment row (best effort)
     try {
-      await admin.from("payments").insert({
+      const { error: logErr } = await admin.from("payments").insert({
         user_id: userId,
         order_id: data.id,
         amount_paise: data.amount,
@@ -123,7 +144,12 @@ Deno.serve(async (req) => {
         discount_paise: discount,
         notes,
       });
-    } catch (e) { console.error("payments insert failed", e); }
+      if (logErr) throw logErr;
+    } catch (e) {
+      console.error("payments insert failed", e);
+      // Without this row a paid resume could not be delivered, so don't take the money.
+      if (forResume) return j({ error: "We couldn't start the payment. You haven't been charged. Please try again." }, 500);
+    }
 
     if (offerRow) {
       try { await admin.from("custom_offers").update({ order_id: data.id }).eq("id", offerRow.id); }

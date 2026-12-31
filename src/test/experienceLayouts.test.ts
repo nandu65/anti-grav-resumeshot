@@ -138,3 +138,26 @@ describe("missing titles and names", () => {
     expect(staged.summaryCounts.experienceCount).toBe(2);
   });
 });
+
+describe("reading the top of a resume and education dates", () => {
+  const read = (contact: string) => canonicalResumeToBuilderV2(extractCanonicalResume({
+    rawText: `Kavya Menon\n${contact}\nEDUCATION\nB.Com, Christ University\n2016 - 2019\nSKILLS\nSQL`, metadata: {},
+  } as never));
+
+  it.each(["Bengaluru | +91 98765 43210 | kavya@example.com", "Pune, Maharashtra\nkavya@example.com"])("keeps a city out of the job title: %s", (contact) => {
+    const data = canonicalV2ToLegacyResumeData(read(contact));
+    expect(data.title ?? "").toBe("");
+    expect(data.location).toMatch(/^(Bengaluru|Pune, Maharashtra)$/);
+    expect(parseResumeTextLocally(`Kavya Menon\n${contact.split(" | ").join("\n")}\nSKILLS\nSQL`).title).toBe("");
+  });
+
+  it("still reads a real job title", () => {
+    expect(canonicalV2ToLegacyResumeData(read("Data Analyst | Bengaluru")).title).toBe("Data Analyst");
+  });
+
+  it("shows education dates once", () => {
+    const [school] = canonicalV2ToLegacyResumeData(read("kavya@example.com")).education;
+    expect([school.start, school.end]).toEqual(["2016", "2019"]);
+    expect(`${(school as { gpa?: string }).gpa ?? ""}${school.details ?? ""}`).toBe("");
+  });
+});

@@ -1,10 +1,12 @@
-import { Check, ArrowLeft, Loader2, X, ArrowDown } from "lucide-react";
+import { Check, ArrowLeft, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { subscribeWithRazorpay } from "@/lib/razorpay";
+import { RESUME_PRICE, useResumePass } from "@/hooks/useResumePass";
+import { resumes, useFreeResumeLimit } from "@/lib/resumeAccess";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -15,60 +17,54 @@ import { PlanStatusNotice } from "@/components/PlanStatusNotice";
 import { PaymentThanksDialog } from "@/components/PaymentThanksDialog";
 
 type Tier = "free" | "basic" | "pro";
+type Card = "free" | "resume" | "pro";
 
-const PLANS: Array<{
-  tier: Tier;
+const plansFor = (freeLimit: number): Array<{
+  id: Card;
   name: string;
   price: string;
   cadence: string;
-  tagline: string;
   highlight?: boolean;
   features: string[];
-}> = [
+}> => [
   {
-    tier: "free",
+    id: "free",
     name: "Free",
     price: "₹0",
-    cadence: "forever",
-    tagline: "Try it out",
+    cadence: "no card needed",
     features: [
-      "1 resume scan only",
-      "ATS score, without the breakdown",
-      "First 2 missing keywords only",
-      "Resume builder with every template",
-      "Downloads from the resume builder",
+      "Build and preview, with every template",
+      ...(freeLimit > 0 ? [`${resumes(freeLimit)} as PDF`] : []),
+      "1 AI polish",
+      "1 job check a month, with your score",
+      "First 2 missing keywords",
     ],
   },
   {
-    tier: "basic",
-    name: "Basic",
-    price: "₹49",
-    cadence: "/month · autopay",
-    tagline: "Land more interviews",
+    id: "resume",
+    name: "One resume",
+    price: RESUME_PRICE,
+    cadence: "once, no autopay",
     features: [
-      "10 scans / month",
-      "Full ATS score breakdown",
-      "All missing keywords",
-      "PDF download of tailored resumes",
-      "No AI writing features",
+      "One more resume as PDF and Word",
+      "Edit and download it as often as you like",
+      "AI polish for that resume",
+      "5 job checks that don't expire",
+      "Full score breakdown and all missing keywords",
     ],
   },
   {
-    tier: "pro",
+    id: "pro",
     name: "Pro",
     price: "₹99",
-    cadence: "/month · autopay",
-    tagline: "Land your next role",
+    cadence: "a month, autopay",
     highlight: true,
     features: [
-      "50 scans / month",
-      "Everything in Basic",
-      "AI bullet rewrites",
-      "Suggested profile summary",
-      "Cover letter generator",
-      "Company research brief",
-      "Skill gap analysis",
-      "Word, text and PDF of tailored resumes",
+      "Unlimited resumes as PDF and Word",
+      "50 job checks a month",
+      "AI rewrites for every job",
+      "Cover letters",
+      "Company briefs and skill gaps",
     ],
   },
 ];
@@ -77,7 +73,10 @@ export default function Pricing() {
   const navigate = useNavigate();
   const { refresh: refreshNotifications, recordCheckout } = useNotifications();
   const { user, loading: authLoading } = useAuth();
-  const [loadingTier, setLoadingTier] = useState<Tier | null>(null);
+  const [loadingTier, setLoadingTier] = useState<Card | null>(null);
+  const freeLimit = useFreeResumeLimit();
+  const { buy } = useResumePass();
+  const [bought, setBought] = useState<"active" | "delayed" | null>(null);
   const [profile, setProfile] = useState<{
     plan: Tier;
     subscription_status: string;
@@ -89,8 +88,7 @@ export default function Pricing() {
     plan_ends_at: string | null;
   } | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [downgrading, setDowngrading] = useState(false);
-  const [paidTier, setPaidTier] = useState<"basic" | "pro" | null>(null);
+  const [paidTier, setPaidTier] = useState<"pro" | null>(null);
   const [activationDelayed, setActivationDelayed] = useState(false);
 
   const loadProfile = () => {
@@ -139,12 +137,32 @@ export default function Pricing() {
   const planLoading = Boolean(user) && !profile;
   const isActive = currentPlan !== "free" && profile?.subscription_status !== "cancelled";
 
-  const handleSubscribe = async (tier: "basic" | "pro") => {
-    if (!user) {
-      toast({ title: "Please sign in first", description: "You need an account to subscribe." });
-      navigate("/auth?redirect=/pricing");
-      return;
+  /** True when the person was sent to sign in first. */
+  const needsSignIn = () => {
+    if (user) return false;
+    toast({ title: "Please sign in first", description: "You need an account so we know whose plan it is." });
+    navigate("/auth", { state: { from: "/pricing" } });
+    return true;
+  };
+
+  const handleBuyResume = async () => {
+    if (needsSignIn()) return;
+    setLoadingTier("resume");
+    trackPricingEvent("click", "resume");
+    try {
+      const { paid, ready } = await buy();
+      if (!paid) return;
+      trackPricingEvent("success", "resume");
+      setBought(ready ? "active" : "delayed");
+      loadProfile();
+    } finally {
+      setLoadingTier(null);
     }
+  };
+
+  const handleSubscribe = async () => {
+    if (needsSignIn()) return;
+    const tier = "pro" as const;
     setLoadingTier(tier);
     trackPricingEvent("click", tier);
     try {
@@ -195,30 +213,14 @@ export default function Pricing() {
     }
   };
 
-  const handleDowngrade = async (tier: "basic") => {
-    const cycleEnd = profile?.current_period_end ? new Date(profile.current_period_end).toLocaleDateString() : "the end of your current cycle";
-    if (!confirm(`Downgrade to Basic? You'll keep Pro access until ${cycleEnd}. Basic plan starts from next billing cycle.`)) return;
-    setDowngrading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("razorpay-change-plan", { body: { tier } });
-      if (error || (data as any)?.error) {
-        toast({ title: "Could not schedule downgrade", description: (data as any)?.error || (await getFunctionErrorMessage(error)), variant: "destructive" });
-        return;
-      }
-      toast({ title: "Downgrade scheduled", description: `You'll keep Pro access until ${cycleEnd}. Basic plan starts from next billing cycle.` });
-      loadProfile();
-    } finally {
-      setDowngrading(false);
-    }
-  };
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-primary">
       <Navbar />
       <PaymentThanksDialog
-        tier={paidTier}
-        status={!waitingForPlan ? "active" : activationDelayed ? "delayed" : "waiting"}
-        onClose={() => setPaidTier(null)}
-        onStart={() => navigate("/dashboard")}
+        item={paidTier ?? (bought ? "resume" : null)}
+        status={paidTier ? (!waitingForPlan ? "active" : activationDelayed ? "delayed" : "waiting") : bought ?? "active"}
+        onClose={() => { setPaidTier(null); setBought(null); }}
+        onStart={() => navigate(paidTier ? "/dashboard" : "/tools/resume-builder")}
       />
       <div className="container py-12 max-w-6xl">
         <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-6 -ml-2 text-muted-foreground hover:text-foreground hover:bg-surface-hover">
@@ -227,7 +229,7 @@ export default function Pricing() {
 
         <div className="mb-10">
           <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Pick a plan</h1>
-          <p className="mt-2 max-w-[38em] text-[1.05rem] text-muted-foreground">Building and downloading a resume is free. Paid plans add more job scans and AI writing. Monthly autopay by UPI or card, cancel anytime.</p>
+          <p className="mt-2 max-w-[38em] text-[1.05rem] text-muted-foreground">Build your resume free. Pay ₹49 once for one more, or go Pro while you're applying to many jobs.</p>
         </div>
 
         {/* Current subscription banner */}
@@ -239,8 +241,8 @@ export default function Pricing() {
                   You're on the <span className="bg-mark px-1 capitalize text-mark-foreground">{currentPlan}</span> plan
                 </div>
                 <div className="mt-0.5 text-sm text-muted-foreground">
-                  {profile?.scans_used_month ?? 0} scans used this month
-                  {(profile?.bonus_scans ?? 0) > 0 && ` · ${profile?.bonus_scans} bonus left`}
+                  {profile?.scans_used_month ?? 0} job checks used since your last payment
+                  {(profile?.bonus_scans ?? 0) > 0 && ` · ${profile?.bonus_scans} extra left`}
                   {profile?.current_period_end && !profile.plan_ends_at && ` · renews ${new Date(profile.current_period_end).toLocaleDateString()}`}
                 </div>
               </div>
@@ -263,12 +265,13 @@ export default function Pricing() {
         )}
 
         <div className="grid md:grid-cols-3 gap-6">
-          {PLANS.map((plan) => {
-            const isLoading = loadingTier === plan.tier;
-            const isCurrent = user && !planLoading && plan.tier === currentPlan;
+          {plansFor(freeLimit).map((plan) => {
+            const isLoading = loadingTier === plan.id;
+            const isCurrent = user && !planLoading && plan.id === currentPlan;
+            const waiting = loadingTier !== null || authLoading || planLoading || waitingForPlan;
 
             return (
-              <div key={plan.tier} className="relative">
+              <div key={plan.id} className="relative">
                 <div
                   className={`flex h-full flex-col rounded-lg border bg-card p-7 ${isCurrent || (plan.highlight && !isCurrent) ? "border-primary" : "border-border"}`}
                 >
@@ -279,14 +282,14 @@ export default function Pricing() {
                         : plan.highlight && <span className="bg-mark px-1.5 py-0.5 text-sm font-semibold text-mark-foreground">Most popular</span>}
                     </div>
                     <div className="mb-5 mt-2 flex items-baseline gap-1.5">
-                      <span className="font-display text-4xl font-bold text-foreground">{plan.tier === "pro" ? proPrice : plan.price}</span>
+                      <span className="font-display text-4xl font-bold text-foreground">{plan.id === "pro" ? proPrice : plan.price}</span>
                       <span className="text-sm text-muted-foreground">{plan.cadence}</span>
                     </div>
 
                     <ul className="space-y-2.5 mb-7 flex-1">
                       {plan.features.map((f) => (
                         <li key={f} className="flex items-start gap-2.5 leading-snug">
-                          {f.startsWith("No ") ? <X className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" />}
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" />
                           <span>{f}</span>
                         </li>
                       ))}
@@ -299,36 +302,19 @@ export default function Pricing() {
                       <Button variant="outline" disabled className="h-12 w-full text-base">
                         <Check className="h-4 w-4 mr-2 text-primary" /> Current plan
                       </Button>
-                    ) : plan.tier === "free" ? (
-                      <Button variant="outline" onClick={() => navigate(user ? "/dashboard" : "/auth")} className="h-12 w-full text-base">
-                        {user ? "Go to dashboard" : "Get started"}
-                      </Button>
-                    ) : currentPlan === "pro" && plan.tier === "basic" && isActive ? (
-                      <Button
-                        onClick={() => handleDowngrade("basic")}
-                        disabled={downgrading || profile?.pending_plan === "basic"}
-                        variant="outline"
-                        className="w-full h-12 text-base font-semibold"
-                      >
-                        {downgrading ? (
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        ) : (
-                          <ArrowDown className="h-4 w-4 mr-2" />
-                        )}
-                        {profile?.pending_plan === "basic" ? "Downgrade scheduled" : "Downgrade to Basic"}
-                      </Button>
+                    ) : plan.id === "free" ? (
+                      <Button variant="outline" onClick={() => navigate("/tools/resume-builder")} className="h-12 w-full text-base">Start building</Button>
+                    ) : plan.id === "resume" && currentPlan !== "free" ? (
+                      <Button variant="outline" disabled className="h-12 w-full text-base">Included in your plan</Button>
                     ) : (
                       <Button
-                        onClick={() => handleSubscribe(plan.tier as "basic" | "pro")}
-                        disabled={isLoading || authLoading || planLoading || waitingForPlan}
-                        className={
-                          "h-12 w-full text-base font-semibold"
-                        }
+                        variant={plan.id === "pro" ? "default" : "outline"}
+                        onClick={plan.id === "pro" ? handleSubscribe : handleBuyResume}
+                        disabled={waiting}
+                        className="h-12 w-full text-base font-semibold"
                       >
-                        {isLoading ? (
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        ) : null}
-                        {isLoading ? "Opening checkout…" : user ? (currentPlan === "basic" && plan.tier === "pro" ? `Upgrade to Pro, ${plan.tier === "pro" ? proPrice : plan.price}/mo` : `Subscribe for ${plan.tier === "pro" ? proPrice : plan.price}/mo`) : "Sign in to subscribe"}
+                        {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                        {isLoading ? "Opening checkout…" : plan.id === "resume" ? `Pay ${RESUME_PRICE} once` : `Get Pro for ${proPrice} a month`}
                       </Button>
                     )}
                   </div>
@@ -364,10 +350,10 @@ export default function Pricing() {
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="limit" className="px-5">
-              <AccordionTrigger className="text-left">What happens when I hit my scan limit?</AccordionTrigger>
+              <AccordionTrigger className="text-left">What happens when I run out of job checks?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
-                Your scans reset on the first day of each billing cycle. If you run out, upgrade to a higher tier or wait for the next renewal.
-                Free users get 1 scan; Basic 10/month; Pro 50/month.
+                Free gives 1 job check a month and starts again on the 1st. Pro gives 50 and starts again with each monthly payment.
+                If you run out, ₹49 adds one more resume and 5 checks that don't expire.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="storage" className="px-5">
@@ -377,19 +363,33 @@ export default function Pricing() {
                 account to wipe everything within 30 days.
               </AccordionContent>
             </AccordionItem>
-            <AccordionItem value="basic-vs-pro" className="px-5">
-              <AccordionTrigger className="text-left">How is Basic different from Pro?</AccordionTrigger>
+            <AccordionItem value="one-resume" className="px-5">
+              <AccordionTrigger className="text-left">What counts as one resume?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
-                Basic (₹49/mo) gives 10 scans, full ATS breakdown, all missing keywords and PDF downloads of tailored resumes, without AI writing.
-                Pro (₹99/mo) gives 50 scans plus AI bullet rewrites, profile summary, cover letter, company brief,
-                skill gap analysis and Word, text and PDF downloads of tailored resumes.
+                One person's resume, by the name on it. With ₹49 you can edit it, change the template and download it as often as you like.
+                Another name counts as another resume. A free resume can be downloaded again for 24 hours, so fixing a typo costs nothing.
               </AccordionContent>
             </AccordionItem>
+            <AccordionItem value="device" className="px-5">
+              <AccordionTrigger className="text-left">Can I make another account for more free resumes?</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground">
+                No. Free resumes are counted per person and per device, so a second account on the same device doesn't add more. If someone
+                else used them up on a shared computer, sign in on your own phone or laptop.
+              </AccordionContent>
+            </AccordionItem>
+            {currentPlan === "basic" && (
+              <AccordionItem value="old-basic" className="px-5">
+                <AccordionTrigger className="text-left">I pay ₹49 a month. What happens to my plan?</AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  Nothing changes. You keep your 10 job checks a month and unlimited resume downloads until you cancel. We no longer sell this plan to new customers.
+                </AccordionContent>
+              </AccordionItem>
+            )}
           </Accordion>
         </section>
 
         <p className="mt-10 text-sm text-muted-foreground">
-          Secure UPI / Card autopay via Razorpay · Cancel anytime · GST included ·{" "}
+          Secure UPI and card payments by Razorpay · Autopay for Pro only, cancel anytime · GST included ·{" "}
           <Link to="/terms-of-service" className="underline hover:text-primary">Terms</Link> ·{" "}
           <Link to="/privacy-policy" className="underline hover:text-primary">Privacy</Link> ·{" "}
           <Link to="/refund-policy" className="underline hover:text-primary">Refund Policy</Link>

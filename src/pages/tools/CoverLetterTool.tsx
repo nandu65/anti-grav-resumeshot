@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Navbar } from "@/components/Navbar";
+import { ProTool } from "@/components/ProTool";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -21,7 +22,25 @@ import {
 } from "@/lib/ats-engine-v2";
 import { CoverLetterStudioV2 } from "@/components/ats-v2/CoverLetterStudioV2";
 
+const Sample = () => (
+  <div className="space-y-4 leading-relaxed">
+    <p>Dear Hiring Manager,</p>
+    <p>I am applying for the Data Analyst role at Lumen Shop. At Kaveri Retail I built the weekly sales report in Power BI that 14 store managers use, and I cut the time to prepare it from two days to three hours.</p>
+    <p>Your advert asks for SQL and clear reporting. I write SQL every day to join sales and stock data, and I present the results to managers who don't work with data.</p>
+    <p>I would be glad to show you the report and talk about what your team needs.</p>
+    <p>Sincerely,<br />Meera Iyer</p>
+  </div>
+);
+
 export default function CoverLetterTool() {
+  return (
+    <ProTool title="Cover letter" desc="A letter for each job, written only from what is in your resume." sample={<Sample />}>
+      <CoverLetterStudio />
+    </ProTool>
+  );
+}
+
+function CoverLetterStudio() {
   const [resume, setResume] = useState("");
   const [jd, setJd] = useState("");
   const [company, setCompany] = useState("");

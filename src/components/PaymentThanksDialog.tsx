@@ -3,20 +3,23 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const CONFETTI_COLORS = ["#34d399", "#fbbf24", "#60a5fa", "#f472b6", "#a78bfa"];
-const PLAN_DETAILS = { basic: { name: "Basic", scans: 10 }, pro: { name: "Pro", scans: 50 } } as const;
+const DETAILS = {
+  pro: { enjoy: "Enjoy ResumeShot Pro now.", ready: "Your Pro plan is on, with 50 job checks a month.", start: "Start tailoring my resume" },
+  resume: { enjoy: "There is no autopay. You're all set.", ready: "One more resume is ready to download, and 5 job checks are added.", start: "Open the builder" },
+} as const;
 
 interface Props {
-  /** The plan just paid for, or null when closed. */
-  tier: "basic" | "pro" | null;
-  /** waiting: paid, plan not switched on yet. delayed: taking longer than usual. */
+  /** What was just paid for, or null when closed. */
+  item: "pro" | "resume" | null;
+  /** waiting: paid, not switched on yet. delayed: taking longer than usual. */
   status: "waiting" | "active" | "delayed";
   onClose: () => void;
   onStart: () => void;
 }
 
-export function PaymentThanksDialog({ tier, status, onClose, onStart }: Props) {
-  if (!tier) return null;
-  const plan = PLAN_DETAILS[tier];
+export function PaymentThanksDialog({ item, status, onClose, onStart }: Props) {
+  if (!item) return null;
+  const details = DETAILS[item];
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -41,25 +44,25 @@ export function PaymentThanksDialog({ tier, status, onClose, onStart }: Props) {
             <PartyPopper className="h-8 w-8" />
           </div>
           <DialogTitle className="font-display text-2xl">Thanks for your payment! 🎉</DialogTitle>
-          <DialogDescription className="text-base">Enjoy ResumeShot {plan.name} now.</DialogDescription>
+          <DialogDescription className="text-base">{details.enjoy}</DialogDescription>
         </DialogHeader>
 
         <div role="status" className="rounded-xl border border-border bg-muted/50 p-4 text-sm">
           {status === "active" && (
-            <span className="font-semibold">Your {plan.name} plan is on, with {plan.scans} scans a month.</span>
+            <span className="font-semibold">{details.ready}</span>
           )}
           {status === "waiting" && (
             <span className="inline-flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> Switching on your {plan.name} plan…
+              <Loader2 className="h-4 w-4 animate-spin" /> Switching it on…
             </span>
           )}
           {status === "delayed" && (
-            <span>Your payment went through, but your plan is taking longer than usual to switch on. Please don't pay again. Check back in a few minutes.</span>
+            <span>Your payment went through, but it is taking longer than usual to switch on. Please don't pay again. Check back in a few minutes.</span>
           )}
         </div>
 
         <Button onClick={onStart} className="w-full h-11 font-semibold">
-          <Sparkles className="h-4 w-4 mr-2" /> Start tailoring my resume
+          <Sparkles className="h-4 w-4 mr-2" /> {details.start}
         </Button>
       </DialogContent>
     </Dialog>
