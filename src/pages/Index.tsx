@@ -261,7 +261,7 @@ const Index = () => {
                 <div className="pc solid tilt">
                   <h3>One more resume</h3>
                   <b>{RESUME_PRICE} <i>once</i></b>
-                  <p className="for">{free > 0 ? `Used your ${free === 1 ? "free one" : `${free} free ones`}? Add ${free === 2 ? "a third" : "another"}. ` : ""}Same templates and same quality as Free.</p>
+                  <p className="for">{free > 0 ? `Used your ${free === 1 ? "free one" : `${free} free ones`}? Add ${free === 2 ? "a third" : "another"}. ` : ""}As many versions as you need, same quality as Free.</p>
                   <ul>
                     <li>1 extra resume as PDF</li>
                     <li>A Word copy you can edit</li>
@@ -275,7 +275,7 @@ const Index = () => {
                   <b>{PRO_PRICE} <i>a month</i></b>
                   <p className="for">For placement season, when every company needs its own version.</p>
                   <ul>
-                    <li>Unlimited resumes, PDF and Word</li>
+                    <li>Unlimited versions of your resume, PDF and Word</li>
                     <li>{PRO_CHECKS} job checks a month, with rewrites</li>
                     <li>Cover letters, skill gaps and company briefs</li>
                     <li>Or {PACK_PRICE} for 3 months, no autopay</li>

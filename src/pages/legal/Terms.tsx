@@ -32,8 +32,8 @@ export default function Terms() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">4. Subscriptions & Billing</h2>
-            <p><strong>One more resume (₹49)</strong> is a single payment. It covers one resume, identified by the name on it, 3 job checks and the recruiter view for it. It does not renew.</p>
-            <p className="mt-2"><strong>Pro (₹149/month)</strong> is billed monthly via Razorpay autopay (UPI/Card). By subscribing, you authorise recurring debits until you cancel. Pro includes 50 job checks, 30 cover letters, 30 skill gap checks and 15 company briefs a month. Customers who joined Pro at ₹99/month, or the earlier Basic plan at ₹49/month, keep their price until they cancel.</p>
+            <p><strong>One more resume (₹49)</strong> is a single payment. It covers one resume, identified by the name on it, in as many versions as you need, with 3 job checks, 30 AI polishes a month and the recruiter view for it. It does not renew.</p>
+            <p className="mt-2"><strong>Pro (₹149/month)</strong> is billed monthly via Razorpay autopay (UPI/Card). By subscribing, you authorise recurring debits until you cancel. Pro includes resumes for 3 different names a month, in as many versions as you need, and 100 AI polishes, 50 job checks, 30 cover letters, 30 skill gap checks and 15 company briefs a month. Customers who joined Pro at ₹99/month, or the earlier Basic plan at ₹49/month, keep their price until they cancel.</p>
             <p className="mt-2"><strong>3 months of Pro (₹349)</strong> is a single payment with the same monthly limits. It does not renew: your account moves to Free when the 3 months end, and your saved work stays.</p>
             <p className="mt-2">Prices are inclusive of applicable GST. Free resumes are limited per person and per device. Creating more accounts to get more of them is not allowed.</p>
           </div>
@@ -45,7 +45,7 @@ export default function Terms() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">6. Acceptable Use</h2>
-            <p>You agree not to use the Service to upload content that is unlawful, misleading, infringing, or that contains malware. You will not attempt to reverse-engineer, scrape or overload the Service, share your account, or use it to apply for jobs at scale through automated means.</p>
+            <p>You agree not to use the Service to upload content that is unlawful, misleading, infringing, or that contains malware. You will not attempt to reverse-engineer, scrape or overload the Service, share your account, use a personal plan to make resumes for others as a business or service, or use it to apply for jobs at scale through automated means.</p>
           </div>
 
           <div>

@@ -2,12 +2,14 @@
 export interface ResumeUse {
   allowed: boolean;
   source?: "plan" | "pass" | "again" | "new_pass" | "free";
-  reason?: "limit" | "format" | "no_name" | "no_profile";
+  reason?: "limit" | "format" | "no_name" | "no_profile" | "names";
   counted_by?: "account" | "device";
   plan?: string;
   free_left?: number;
   free_limit?: number;
   use_id?: string;
+  /** Bought Pro before it had limits. */
+  no_limits?: boolean;
 }
 
 /** The caller's connection. A home IPv6 connection is a /64, so only that part is kept. */

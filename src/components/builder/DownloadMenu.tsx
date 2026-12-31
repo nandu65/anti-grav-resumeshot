@@ -33,12 +33,12 @@ function useNote(name: string) {
   if (!access) return { note: "", paidTypes: false };
   const total = access.free_limit ?? limit;
   switch (access.source) {
-    case "plan": return { note: "Included in your plan", paidTypes: false };
+    case "plan": return { note: access.new_name ? `${access.names_left} of ${access.names_limit} names left this month` : "Included in your plan", paidTypes: false };
     case "pass": return { note: "You've paid for this resume", paidTypes: false };
     case "new_pass": return { note: "You have a paid resume to use", paidTypes: false };
     case "again": return { note: "Free to download again today", paidTypes: true };
     case "free": return { note: `${access.free_left} of ${freeResumes(total)} left`, paidTypes: true };
-    default: return { note: access.reason === "limit" ? "₹49 for this resume, paid once" : "", paidTypes: true };
+    default: return { note: access.reason === "limit" || access.reason === "names" ? "₹49 for this resume, paid once" : "", paidTypes: true };
   }
 }
 

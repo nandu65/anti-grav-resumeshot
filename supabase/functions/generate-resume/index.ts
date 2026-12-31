@@ -2,12 +2,15 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiUsage } from "../_shared/aiUsage.ts";
 import { callAi } from "../_shared/aiClient.ts";
-import { isUnderHourlyLimit } from "../_shared/aiGuard.ts";
+import { isUnderHourlyLimit, requireMonthlyRoom } from "../_shared/aiGuard.ts";
 import { describeError, HOURLY_LIMIT_MESSAGE, UserError } from "../_shared/aiErrors.ts";
 import { useResume } from "../_shared/resumeUse.ts";
 import { checkRewrite, supportedSentences, TRUTH_RULES } from "../_shared/factCheck.ts";
 
 const MAX_PROFILE_CHARS = 60_000;
+/** AI polishes every 30 days, with Pro and with the one-time ₹49 resume. */
+const PRO_POLISHES = 100;
+const RESUME_POLISHES = 30;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -94,6 +97,10 @@ serve(async (req) => {
         const { error } = await admin.rpc("undo_free_use", { _use_id: access.use_id });
         if (error) console.error("undo_free_use failed", error);
       };
+    }
+
+    if (access.source !== "free" && !access.no_limits) {
+      await requireMonthlyRoom(userData.user.id, "resume-builder", access.source === "plan" ? PRO_POLISHES : RESUME_POLISHES, "AI polishes");
     }
 
     const startedAt = Date.now();

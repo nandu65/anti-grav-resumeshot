@@ -27,7 +27,7 @@ export default function Privacy() {
               <li><strong>Resume content & job descriptions</strong> you upload or paste.</li>
               <li><strong>Generated outputs:</strong> ATS scores, rewrites, cover letters.</li>
               <li><strong>Billing data:</strong> handled by Razorpay; we store only subscription IDs and status — never card numbers.</li>
-              <li><strong>Device details, to count free resumes:</strong> when you download or polish a resume, or open the recruiter view, we use a random mark kept in your browser, a short code made from details such as your screen size, graphics chip, language and time zone, and your internet address. We store them only in scrambled form that we can't turn back into the originals. The code and the address are removed after about 30 days. The mark and a scrambled form of your email stay, so free resumes can't be claimed twice.</li>
+              <li><strong>Device details, to count free resumes:</strong> when you download or polish a resume, or open the recruiter view, we use a random mark kept in your browser, a short code made from details such as your screen size, graphics chip, language and time zone, and your internet address. We store them only in scrambled form that we can't turn back into the originals. The code and the address are removed after about 30 days. The mark and a scrambled form of your email stay, so free resumes can't be claimed twice. To count resumes, we also keep a scrambled form of the name on each one.</li>
               <li><strong>Usage logs:</strong> request timestamps and counts to enforce plan limits.</li>
             </ul>
           </div>

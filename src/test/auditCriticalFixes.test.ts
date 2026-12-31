@@ -6,7 +6,7 @@ import { TEMPLATES } from "@/lib/resumeTemplates";
 import { buildTailoredResume, hasResumeContent } from "@/lib/tailoredResume";
 import { getFunctionErrorBody, getFunctionErrorMessage } from "@/lib/functionError";
 import { getPricingVariant } from "@/lib/abTest";
-import { PACK_PRICE, PRO_PRICE, RESUME_PRICE } from "@/lib/prices";
+import { PRO_NAMES, PRO_POLISHES, RESUME_POLISHES, PACK_PRICE, PRO_PRICE, RESUME_PRICE } from "@/lib/prices";
 import { PRO_MONTHLY_PAISE } from "../../supabase/functions/_shared/proPlan";
 import { openTailoredResumeInBuilder } from "@/lib/builder/openTailoredResume";
 import { getScopedItem, setScopedItem } from "@/lib/builder/userScopedStorage";
@@ -136,6 +136,10 @@ it("always shows the price the server charges", () => {
   const order = readFileSync("supabase/functions/razorpay-create-order/index.ts", "utf8");
   expect(order).toContain(`resume_pass: ${Number(RESUME_PRICE.slice(1)) * 100}`);
   expect(order).toContain(`pro_pack: ${Number(PACK_PRICE.slice(1)) * 100}`);
+  const polish = readFileSync("supabase/functions/generate-resume/index.ts", "utf8");
+  expect(polish).toContain(`PRO_POLISHES = ${PRO_POLISHES};`);
+  expect(polish).toContain(`RESUME_POLISHES = ${RESUME_POLISHES};`);
+  expect(readFileSync("supabase/migrations/20270101100000_pro_limits.sql", "utf8")).toContain(`max_names int := ${PRO_NAMES};`);
 });
 
 describe("outbound address checks", () => {

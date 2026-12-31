@@ -9,10 +9,15 @@ export interface ResumeAccess {
   allowed: boolean;
   /** What covers it: a plan, a paid resume, the same free resume again, an unused paid resume, or a free one. */
   source?: "plan" | "pass" | "again" | "new_pass" | "free";
-  reason?: "limit" | "format" | "no_name" | "no_profile";
+  reason?: "limit" | "format" | "no_name" | "no_profile" | "names";
   counted_by?: "account" | "device";
   free_left?: number;
   free_limit?: number;
+  /** Pro: how many more names can be used now, and when the next place opens if there are none. */
+  names_left?: number;
+  names_limit?: number;
+  new_name?: boolean;
+  next_at?: string;
 }
 
 /** Asks the server about a download. It is counted only when `commit` is true. */

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import {
-  FREE_TRACKED_JOBS, PRO_BRIEFS, PRO_CHECKS, PRO_LETTERS, PRO_SKILL_GAPS, RESUME_CHECKS,
+  FREE_TRACKED_JOBS, PRO_BRIEFS, PRO_CHECKS, PRO_LETTERS, PRO_NAMES, PRO_POLISHES, PRO_SKILL_GAPS, RESUME_CHECKS, RESUME_POLISHES,
 } from "@/lib/prices";
 
 export type PlanId = "free" | "resume" | "pro";
@@ -27,10 +27,11 @@ const groupsFor = (freeLimit: number): Array<{ title: string; rows: Row[] }> => 
     title: "Your resume",
     rows: [
       { name: "Builder and all templates", hint: "Build, edit and preview as long as you like", cells: [true, true, true] },
-      { name: "Resumes to download", hint: "Counted by the name on the resume", cells: [freeLimit > 0 ? `${freeLimit}` : false, "1 more", "Unlimited"] },
+      { name: "Resumes to download", hint: "Counted by the name on the resume", cells: [freeLimit > 0 ? `${freeLimit}` : false, "1 more", `${PRO_NAMES} names a month`] },
+      { name: "Versions of each resume", hint: "Edit it, change the template, download again", cells: ["For 24 hours", "Unlimited", "Unlimited"] },
       { name: "PDF download", hint: "Clean text that hiring software can read", cells: [freeLimit > 0, true, true] },
       { name: "Word download", hint: "For employers who ask for an editable file", cells: [false, true, true] },
-      { name: "AI polish", hint: "Clearer wording for your whole resume", cells: ["1 time", "That resume", "Every resume"] },
+      { name: "AI polish", hint: "Clearer wording for your whole resume", cells: ["1 time", `${RESUME_POLISHES} a month`, `${PRO_POLISHES} a month`] },
     ],
   },
   {

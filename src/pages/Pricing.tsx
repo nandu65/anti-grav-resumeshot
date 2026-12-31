@@ -200,7 +200,7 @@ export default function Pricing() {
       name: "One more resume",
       price: RESUME_PRICE,
       cadence: "once",
-      note: "Same quality as Free, plus a Word copy and 3 job checks. No autopay.",
+      note: "Your resume, as many versions as you need. PDF, Word and 3 job checks. No autopay.",
       action: currentPlan !== "free" ? (
         <Button variant="outline" disabled className="h-12 w-full text-base">Included in your plan</Button>
       ) : (
@@ -336,7 +336,7 @@ export default function Pricing() {
               <AccordionTrigger className="text-left">What counts as one resume?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
                 One person's resume, by the name on it. With ₹49 you can edit it, change the template and download it as often as you like.
-                Another name counts as another resume. A free resume can be downloaded again for 24 hours, so fixing a typo costs nothing.
+                Pro covers 3 names a month: yours, and a couple more to help a friend. Another name counts as another resume. A free resume can be downloaded again for 24 hours, so fixing a typo costs nothing.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="device" className="px-5">

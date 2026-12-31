@@ -19,10 +19,15 @@ interface Request {
 type View =
   | { kind: "sign-in" }
   | { kind: "confirm"; request: Request; access: ResumeAccess }
-  | { kind: "pay"; request?: Request; access?: ResumeAccess; reason: "limit" | "format" | "polish" }
+  | { kind: "pay"; request?: Request; access?: ResumeAccess; reason: "limit" | "format" | "polish" | "names" }
   | { kind: "delayed" };
 
 const PAYMENT_WAIT_MS = 60_000;
+
+const dayAndMonth = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+
+/** Pro's first name is normally the person's own, so only the next ones are worth a question. */
+const takesAnotherName = (a: ResumeAccess) => a.source === "plan" && a.new_name === true && (a.names_left ?? 0) < (a.names_limit ?? 0);
 
 /**
  * Every resume download goes through here. The server decides; this shows what it said:
@@ -53,7 +58,7 @@ export function useResumeDownload(page: string) {
   }, []);
 
   const askToPay = (request: Request, access: ResumeAccess) =>
-    setView({ kind: "pay", request, access, reason: access.reason === "format" ? "format" : "limit" });
+    setView({ kind: "pay", request, access, reason: access.reason === "format" || access.reason === "names" ? access.reason : "limit" });
 
   const count = useCallback(async (request: Request) => {
     const access = await askForResume(request.name, request.format, true);
@@ -69,7 +74,7 @@ export function useResumeDownload(page: string) {
     const access = await askForResume(name, format, false);
     if (access.reason === "no_name") { toast.error("Add your name first."); return; }
     if (!access.allowed) { askToPay(request, access); return; }
-    if (access.source === "free" || access.source === "new_pass") {
+    if (access.source === "free" || access.source === "new_pass" || takesAnotherName(access)) {
       setView({ kind: "confirm", request, access });
       return;
     }
@@ -118,11 +123,13 @@ export function useResumeDownload(page: string) {
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="font-display text-2xl">
-                {view.access.source === "free" ? "Use a free resume?" : "Use your paid resume?"}
+                {view.access.source === "free" ? "Use a free resume?" : view.access.source === "plan" ? "Add another name?" : "Use your paid resume?"}
               </DialogTitle>
               <DialogDescription className="text-base">
                 {view.access.source === "free"
                   ? `You have ${view.access.free_left} of ${freeResumes(view.access.free_limit ?? freeLimit)} left.`
+                  : view.access.source === "plan"
+                  ? `Pro covers ${view.access.names_limit} names a month. You have ${view.access.names_left} left.`
                   : "Download it as PDF or Word, as often as you like."}
               </DialogDescription>
             </DialogHeader>
@@ -131,7 +138,7 @@ export function useResumeDownload(page: string) {
               <p className="break-words font-display text-xl font-bold">{view.request.name}</p>
             </div>
             <p className="text-muted-foreground">
-              Check the spelling: another name counts as another resume.
+              Check the spelling: another name counts as another {view.access.source === "plan" ? "place" : "resume"}.
               {view.access.source === "free" && " You can fix anything else and download it again free for 24 hours."}
             </p>
             <Button onClick={() => once(() => count(view.request))} disabled={busy} className="h-12 w-full text-base">
@@ -146,13 +153,15 @@ export function useResumeDownload(page: string) {
               <DialogTitle className="font-display text-2xl">
                 {view.reason === "format" ? `${view.request?.format === "docx" ? "Word files are" : "This file type is"} for paid resumes`
                   : view.reason === "polish" ? "You've used your free polish"
+                  : view.reason === "names" ? `You've used your ${view.access?.names_limit} names this month`
                   : view.access?.free_limit === 0 ? "Download this resume"
                   : view.access?.counted_by === "device" ? "This device's free resumes are used"
                   : `You've used your ${freeResumes(view.access?.free_limit ?? freeLimit)}`}
               </DialogTitle>
               <DialogDescription className="text-base">
                 {view.reason === "format" && (view.access?.free_left ?? 0) > 0 ? "The PDF is still free for you. "
-                  : view.reason === "limit" && view.access?.counted_by === "device" ? "They're counted per device, so another account won't add more. " : ""}
+                  : view.reason === "limit" && view.access?.counted_by === "device" ? "They're counted per device, so another account won't add more. "
+                  : view.reason === "names" ? `Pro covers your own resume and a few more, in as many versions as you like.${view.access?.next_at ? ` The next place opens on ${dayAndMonth(view.access.next_at)}.` : ""} ` : ""}
                 Your work is saved.
               </DialogDescription>
             </DialogHeader>
@@ -168,9 +177,11 @@ export function useResumeDownload(page: string) {
               </ul>
               <Button onClick={() => pay(view)} disabled={busy} className="mt-4 h-12 w-full text-base">Pay {RESUME_PRICE} once</Button>
             </div>
-            <p className="text-center text-muted-foreground">
-              Applying to many jobs? <Link to="/pricing" className="font-semibold text-leaf underline">Pro is {PRO_PRICE} a month</Link>
-            </p>
+            {view.reason !== "names" && (
+              <p className="text-center text-muted-foreground">
+                Applying to many jobs? <Link to="/pricing" className="font-semibold text-leaf underline">Pro is {PRO_PRICE} a month</Link>
+              </p>
+            )}
           </>
         )}
 
