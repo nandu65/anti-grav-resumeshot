@@ -1,59 +1,157 @@
-import { Check, Minus } from "lucide-react";
+import type { ReactNode } from "react";
+import { Check, X } from "lucide-react";
 import {
-  FREE_TRACKED_JOBS, PRO_BRIEFS, PRO_CHECKS, PRO_LETTERS, PRO_PRICE, PRO_SKILL_GAPS, RESUME_CHECKS, RESUME_PRICE,
+  FREE_TRACKED_JOBS, PRO_BRIEFS, PRO_CHECKS, PRO_LETTERS, PRO_SKILL_GAPS, RESUME_CHECKS,
 } from "@/lib/prices";
 
-type Cell = string | boolean;
+export type PlanId = "free" | "resume" | "pro";
 
-const rows = (freeLimit: number): Array<[string, Cell, Cell, Cell]> => [
-  ["Resumes to download", freeLimit > 0 ? `${freeLimit}` : false, "1 more", "Unlimited"],
-  ["PDF", freeLimit > 0, true, true],
-  ["Word", false, true, true],
-  ["AI polish", "1", "That resume", "Every resume"],
-  ["Job checks", "1 a month", `${RESUME_CHECKS}, no expiry`, `${PRO_CHECKS} a month`],
-  ["Full score report", false, true, true],
-  ["Recruiter view", "1", "That resume", "Unlimited"],
-  ["Job tracker", `${FREE_TRACKED_JOBS} jobs`, `${FREE_TRACKED_JOBS} jobs`, "Unlimited"],
-  ["AI rewrite for each job", false, false, true],
-  ["Compare resumes", false, false, true],
-  ["Cover letters", false, false, `${PRO_LETTERS} a month`],
-  ["Skill gaps", false, false, `${PRO_SKILL_GAPS} a month`],
-  ["Company briefs", false, false, `${PRO_BRIEFS} a month`],
+export interface PlanColumn {
+  id: PlanId;
+  name: string;
+  price: string;
+  cadence: string;
+  /** One line on what the price means or who it's for. */
+  note: string;
+  badge?: string;
+  /** Monthly or 3 months. `where` keeps the two copies of the choice apart. */
+  choice?: (where: "phone" | "wide") => ReactNode;
+  action: ReactNode;
+}
+
+type Cell = string | boolean;
+interface Row { name: string; hint: string; cells: [Cell, Cell, Cell] }
+
+const groupsFor = (freeLimit: number): Array<{ title: string; rows: Row[] }> => [
+  {
+    title: "Your resume",
+    rows: [
+      { name: "Builder and all templates", hint: "Build, edit and preview as long as you like", cells: [true, true, true] },
+      { name: "Resumes to download", hint: "Counted by the name on the resume", cells: [freeLimit > 0 ? `${freeLimit}` : false, "1 more", "Unlimited"] },
+      { name: "PDF download", hint: "Clean text that hiring software can read", cells: [freeLimit > 0, true, true] },
+      { name: "Word download", hint: "For employers who ask for an editable file", cells: [false, true, true] },
+      { name: "AI polish", hint: "Clearer wording for your whole resume", cells: ["1 time", "That resume", "Every resume"] },
+    ],
+  },
+  {
+    title: "Matching the job",
+    rows: [
+      { name: "Job checks", hint: "See how well your resume fits a job", cells: ["1 a month", `${RESUME_CHECKS}, no expiry`, `${PRO_CHECKS} a month`] },
+      { name: "Every missing keyword", hint: "The full score report, not only the first 2", cells: [false, true, true] },
+      { name: "Recruiter view", hint: "What stands out in a 6-second look", cells: ["1 resume", "That resume", "Unlimited"] },
+      { name: "AI rewrite for each job", hint: "Your resume reworded for the job you want", cells: [false, false, true] },
+      { name: "Compare resumes", hint: "Find out which version to send", cells: [false, false, true] },
+    ],
+  },
+  {
+    title: "Applying",
+    rows: [
+      { name: "Job tracker", hint: "Every application in one place", cells: [`${FREE_TRACKED_JOBS} jobs`, `${FREE_TRACKED_JOBS} jobs`, "Unlimited"] },
+      { name: "Cover letters", hint: "Written from your resume and the job", cells: [false, false, `${PRO_LETTERS} a month`] },
+      { name: "Skill gap plans", hint: "What to learn next for the role", cells: [false, false, `${PRO_SKILL_GAPS} a month`] },
+      { name: "Company briefs", hint: "What to know before the interview", cells: [false, false, `${PRO_BRIEFS} a month`] },
+    ],
+  },
 ];
 
 const Value = ({ value }: { value: Cell }) => {
   if (typeof value === "string") return <>{value}</>;
   return value
-    ? <><Check className="mx-auto h-5 w-5 text-leaf" aria-hidden="true" /><span className="sr-only">Yes</span></>
-    : <><Minus className="mx-auto h-4 w-4 text-muted-foreground/60" aria-hidden="true" /><span className="sr-only">No</span></>;
+    ? <><Check className="mx-auto h-5 w-5 text-leaf" strokeWidth={2.5} aria-hidden="true" /><span className="sr-only">Included</span></>
+    : <><X className="mx-auto h-4 w-4 text-destructive/70" aria-hidden="true" /><span className="sr-only">Not included</span></>;
 };
 
-/** Every feature side by side, below the plan cards. */
-export function PlanTable({ freeLimit }: { freeLimit: number }) {
+const Badge = ({ children }: { children: ReactNode }) => (
+  <span className="inline-block bg-mark px-1.5 py-0.5 text-sm font-semibold text-mark-foreground">{children}</span>
+);
+
+/**
+ * The plans as one table: price and button on top, then what each one includes and leaves out.
+ * On a phone the columns are too narrow for buttons, so the plan is picked above the table.
+ */
+export function PlanTable({ freeLimit, plans, picked, onPick }: {
+  freeLimit: number;
+  plans: PlanColumn[];
+  picked: PlanId;
+  onPick: (id: PlanId) => void;
+}) {
+  const chosen = plans.find((p) => p.id === picked) ?? plans[plans.length - 1];
+  const groups = groupsFor(freeLimit);
+
   return (
-    <section className="mt-16">
-      <h2 className="mb-5 font-display text-2xl font-bold md:text-3xl">What's in each one</h2>
+    <section aria-label="Plans">
+      <div className="mb-5 md:hidden">
+        <fieldset className="grid grid-cols-3 gap-2">
+          <legend className="sr-only">Plan</legend>
+          {plans.map((p) => (
+            <label key={p.id} className={`flex cursor-pointer flex-col rounded-[8px] border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${p.id === chosen.id ? "border-primary bg-surface-selected" : "border-input bg-card"}`}>
+              <input type="radio" name="plan" value={p.id} className="sr-only" checked={p.id === chosen.id} onChange={() => onPick(p.id)} />
+              <span className="text-sm font-medium leading-tight">{p.name}</span>
+              <span className="mt-auto pt-1 font-display text-2xl font-bold">{p.price}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="mt-3 rounded-lg border border-primary bg-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-display text-xl font-bold">{chosen.name}</p>
+            {chosen.badge && <Badge>{chosen.badge}</Badge>}
+          </div>
+          <p className="mt-1"><span className="font-display text-4xl font-bold">{chosen.price}</span> <span className="text-muted-foreground">{chosen.cadence}</span></p>
+          <p className="mb-4 mt-1 text-muted-foreground">{chosen.note}</p>
+          {chosen.choice?.("phone")}
+          {chosen.action}
+        </div>
+      </div>
+
       <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <table className="w-full table-fixed text-center text-sm sm:text-base">
-          <colgroup><col className="w-[34%]" /><col /><col /><col /></colgroup>
+        <table className="w-full table-fixed text-center text-sm md:text-base">
+          <caption className="sr-only">What each plan includes</caption>
+          <colgroup><col className="w-[34%] md:w-[27%]" /><col /><col /><col className="md:w-[29%]" /></colgroup>
           <thead>
-            <tr className="border-b border-border align-bottom">
-              <th scope="col" className="px-3 py-4 text-left font-semibold sm:px-5"><span className="sr-only">Feature</span></th>
-              <th scope="col" className="px-1 py-4 font-semibold sm:px-3">Free</th>
-              <th scope="col" className="px-1 py-4 font-semibold sm:px-3">One resume <span className="block text-xs font-normal text-muted-foreground sm:text-sm">{RESUME_PRICE} once</span></th>
-              <th scope="col" className="bg-mark-soft px-1 py-4 font-semibold sm:px-3">Pro <span className="block text-xs font-normal text-muted-foreground sm:text-sm">{PRO_PRICE} a month</span></th>
+            <tr className="align-top">
+              <td className="px-3 py-3 text-left md:p-6">
+                <p className="hidden font-display text-2xl font-bold leading-tight md:block">See what you get</p>
+                <div className="mt-3 hidden space-y-1 text-muted-foreground md:block">
+                  <p><Check className="mr-2 inline h-5 w-5 text-leaf" strokeWidth={2.5} aria-hidden="true" />Included</p>
+                  <p><X className="mr-2 inline h-5 w-5 p-0.5 text-destructive/70" aria-hidden="true" />Not included</p>
+                </div>
+              </td>
+              {plans.map((p) => (
+                <th key={p.id} scope="col" className={`h-px px-1 py-3 font-normal md:p-5 ${p.id === "pro" ? "bg-mark-soft" : ""}`}>
+                  <span className="font-semibold md:hidden">{p.name}</span>
+                  <div className="hidden h-full flex-col text-left md:flex">
+                    <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                      <span className="font-display text-xl font-bold">{p.name}</span>
+                      {p.badge && <Badge>{p.badge}</Badge>}
+                    </div>
+                    <p className="mt-2"><span className="font-display text-4xl font-bold">{p.price}</span> <span className="text-sm text-muted-foreground">{p.cadence}</span></p>
+                    <p className="mb-5 mt-1 text-sm leading-snug text-muted-foreground">{p.note}</p>
+                    {p.choice?.("wide")}
+                    <div className="mt-auto">{p.action}</div>
+                  </div>
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody>
-            {rows(freeLimit).map(([name, ...cells]) => (
-              <tr key={name} className="border-b border-border last:border-b-0">
-                <th scope="row" className="px-3 py-3 text-left font-medium sm:px-5">{name}</th>
-                {cells.map((value, i) => (
-                  <td key={i} className={`px-1 py-3 sm:px-3 ${i === 2 ? "bg-mark-soft font-medium" : ""}`}><Value value={value} /></td>
-                ))}
+          {groups.map((group) => (
+            <tbody key={group.title}>
+              <tr className="border-t border-border bg-muted/60">
+                <th scope="rowgroup" colSpan={3} className="px-3 py-2.5 text-left font-display font-bold md:px-6">{group.title}</th>
+                <td className="bg-mark-soft" />
               </tr>
-            ))}
-          </tbody>
+              {group.rows.map((row) => (
+                <tr key={row.name} className="border-t border-border">
+                  <th scope="row" className="px-3 py-3 text-left font-medium leading-snug md:px-6">
+                    {row.name}
+                    <span className="hidden text-sm font-normal text-muted-foreground md:block">{row.hint}</span>
+                  </th>
+                  {row.cells.map((value, i) => (
+                    <td key={i} className={`px-1 py-3 md:px-3 ${i === 2 ? "bg-mark-soft font-semibold" : ""}`}><Value value={value} /></td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
     </section>

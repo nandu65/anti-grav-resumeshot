@@ -11,82 +11,30 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { trackPricingEvent } from "@/lib/abTest";
-import { FREE_TRACKED_JOBS, PACK_PRICE, PACK_SAVING, PRO_CHECKS, PRO_PRICE, RESUME_CHECKS } from "@/lib/prices";
-import { PlanTable } from "@/components/PlanTable";
+import { PACK_PRICE, PACK_SAVING, PRO_PRICE } from "@/lib/prices";
+import { PlanTable, type PlanColumn, type PlanId } from "@/components/PlanTable";
 import { getFunctionErrorMessage } from "@/lib/functionError";
 import { useNotifications } from "@/hooks/useNotifications";
 import { PlanStatusNotice } from "@/components/PlanStatusNotice";
 import { PaymentThanksDialog } from "@/components/PaymentThanksDialog";
 
 type Tier = "free" | "basic" | "pro";
-type Card = "free" | "resume" | "pro";
 type ProTerm = "month" | "pack";
 
 /** Subscriptions that can still take a payment, so they can be cancelled. */
 const LIVE_AUTOPAY = ["active", "pending", "paused", "halted"];
 const longDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
-const plansFor = (freeLimit: number): Array<{
-  id: Card;
-  name: string;
-  price: string;
-  cadence: string;
-  highlight?: boolean;
-  features: string[];
-}> => [
-  {
-    id: "free",
-    name: "Free",
-    price: "₹0",
-    cadence: "no card needed",
-    features: [
-      "Build and preview, with every template",
-      ...(freeLimit > 0 ? [`${resumes(freeLimit)} as PDF`] : []),
-      "1 AI polish",
-      "1 job check a month, with your score",
-      "1 recruiter view",
-      `Track ${FREE_TRACKED_JOBS} jobs`,
-    ],
-  },
-  {
-    id: "resume",
-    name: "One resume",
-    price: RESUME_PRICE,
-    cadence: "once, no autopay",
-    features: [
-      "One more resume as PDF and Word",
-      "Edit and download it as often as you like",
-      "AI polish for that resume",
-      `${RESUME_CHECKS} job checks that don't expire`,
-      "Full score report, with every missing keyword",
-      "Recruiter view for that resume",
-    ],
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    price: PRO_PRICE,
-    cadence: "a month",
-    highlight: true,
-    features: [
-      "Unlimited resumes as PDF and Word",
-      `${PRO_CHECKS} job checks a month, with AI rewrites`,
-      "Cover letters, company briefs and skill gaps",
-      "Compare resumes and unlimited recruiter views",
-      "Unlimited job tracker",
-    ],
-  },
-];
-
 export default function Pricing() {
   const navigate = useNavigate();
   const { refresh: refreshNotifications, recordCheckout } = useNotifications();
   const { user, loading: authLoading } = useAuth();
-  const [loadingTier, setLoadingTier] = useState<Card | null>(null);
+  const [loadingTier, setLoadingTier] = useState<PlanId | null>(null);
   const freeLimit = useFreeResumeLimit();
   const { buy } = useResumePass();
   const [bought, setBought] = useState<{ item: "resume" | "pack"; status: "active" | "delayed" } | null>(null);
   const [term, setTerm] = useState<ProTerm>("month");
+  const [picked, setPicked] = useState<PlanId>("pro");
   const [profile, setProfile] = useState<{
     plan: Tier;
     subscription_status: string;
@@ -227,6 +175,69 @@ export default function Pricing() {
     }
   };
 
+  const waiting = loadingTier !== null || authLoading || planLoading || waitingForPlan;
+  const onPro = Boolean(user) && currentPlan === "pro";
+  const packOnly = onPro && canExtend;
+  const showPack = packOnly || (term === "pack" && !onPro);
+  const currentButton = (
+    <Button variant="outline" disabled className="h-12 w-full text-base">
+      <Check className="h-4 w-4 mr-2 text-primary" /> Current plan
+    </Button>
+  );
+
+  const plans: PlanColumn[] = [
+    {
+      id: "free",
+      name: "Free",
+      price: "₹0",
+      cadence: "no card needed",
+      note: freeLimit > 0 ? `${resumes(freeLimit)} to try it out` : "Build and preview",
+      badge: user && !planLoading && currentPlan === "free" ? "Your plan" : undefined,
+      action: <Button variant="outline" onClick={() => navigate("/tools/resume-builder")} className="h-12 w-full text-base">Start building</Button>,
+    },
+    {
+      id: "resume",
+      name: "One resume",
+      price: RESUME_PRICE,
+      cadence: "once",
+      note: "One more resume, finished properly. No autopay.",
+      action: currentPlan !== "free" ? (
+        <Button variant="outline" disabled className="h-12 w-full text-base">Included in your plan</Button>
+      ) : (
+        <Button variant="outline" onClick={() => handleBuyOnce("resume")} disabled={waiting} className="h-12 w-full text-base font-semibold">
+          {loadingTier === "resume" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          {loadingTier === "resume" ? "Opening checkout…" : `Pay ${RESUME_PRICE} once`}
+        </Button>
+      ),
+    },
+    {
+      id: "pro",
+      name: "Pro",
+      price: showPack ? PACK_PRICE : onPro && ownPrice ? ownPrice : PRO_PRICE,
+      cadence: showPack ? "once, for 3 months" : "a month",
+      note: showPack ? "About ₹4 a day. No autopay." : onPro ? "Cancel anytime." : "About ₹5 a day. Cancel anytime.",
+      badge: onPro ? "Your plan" : "Best for job hunting",
+      choice: onPro ? undefined : (where) => (
+        <fieldset className="mb-4 grid grid-cols-2 gap-2 text-left">
+          <legend className="sr-only">How to pay for Pro</legend>
+          {([["month", "Monthly", "Autopay"], ["pack", "3 months", `Save ${PACK_SAVING}`]] as const).map(([value, label, hint]) => (
+            <label key={value} className={`cursor-pointer rounded-[8px] border px-3 py-2 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${term === value ? "border-primary bg-surface-selected" : "border-input bg-card hover:border-primary"}`}>
+              <input type="radio" name={`pro-term-${where}`} value={value} className="sr-only" checked={term === value} disabled={loadingTier !== null} onChange={() => setTerm(value)} />
+              <span className="block font-semibold">{label}</span>
+              <span className="block text-sm leading-snug text-muted-foreground">{hint}</span>
+            </label>
+          ))}
+        </fieldset>
+      ),
+      action: onPro && !packOnly ? currentButton : (
+        <Button onClick={() => (showPack ? handleBuyOnce("pack") : handleSubscribe())} disabled={waiting} className="h-12 w-full text-base font-semibold">
+          {loadingTier === "pro" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          {loadingTier === "pro" ? "Opening checkout…" : packOnly ? `Add 3 months for ${PACK_PRICE}` : showPack ? `Get 3 months for ${PACK_PRICE}` : `Get Pro for ${PRO_PRICE}`}
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-primary">
       <Navbar />
@@ -242,8 +253,8 @@ export default function Pricing() {
         </Button>
 
         <div className="mb-10">
-          <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Pick a plan</h1>
-          <p className="mt-2 max-w-[38em] text-[1.05rem] text-muted-foreground">Build your resume free. Pay ₹49 once for one more, or go Pro while you're applying to many jobs.</p>
+          <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-tight">Start free. Pay only when you need more.</h1>
+          <p className="mt-2 max-w-[38em] text-[1.05rem] text-muted-foreground">Compare what you get with each plan, and what you don't.</p>
         </div>
 
         {/* Current subscription banner */}
@@ -280,84 +291,7 @@ export default function Pricing() {
           </div>
         )}
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {plansFor(freeLimit).map((plan) => {
-            const isLoading = loadingTier === plan.id;
-            const isCurrent = user && !planLoading && plan.id === currentPlan;
-            const waiting = loadingTier !== null || authLoading || planLoading || waitingForPlan;
-            const isPro = plan.id === "pro";
-            const packOnly = isPro && canExtend;
-            const showPack = isPro && (packOnly || (term === "pack" && !isCurrent));
-            const price = showPack ? PACK_PRICE : isPro && isCurrent && ownPrice ? ownPrice : plan.price;
-
-            return (
-              <div key={plan.id} className="relative">
-                <div
-                  className={`flex h-full flex-col rounded-lg border bg-card p-7 ${isCurrent || (plan.highlight && !isCurrent) ? "border-primary" : "border-border"}`}
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-display text-xl font-bold">{plan.name}</h2>
-                      {isCurrent ? <span className="bg-mark px-1.5 py-0.5 text-sm font-semibold text-mark-foreground">Your plan</span>
-                        : plan.highlight && <span className="bg-mark px-1.5 py-0.5 text-sm font-semibold text-mark-foreground">Most popular</span>}
-                    </div>
-                    <div className="mb-5 mt-2 flex items-baseline gap-1.5">
-                      <span className="font-display text-4xl font-bold text-foreground">{price}</span>
-                      <span className="text-sm text-muted-foreground">{showPack ? "once, for 3 months" : plan.cadence}</span>
-                    </div>
-
-                    {isPro && !isCurrent && (
-                      <fieldset className="mb-5 grid grid-cols-2 gap-2">
-                        <legend className="sr-only">How to pay for Pro</legend>
-                        {([["month", "Monthly", "Autopay"], ["pack", "3 months", `Save ${PACK_SAVING}, no autopay`]] as const).map(([value, label, note]) => (
-                          <label key={value} className={`cursor-pointer rounded-[8px] border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${term === value ? "border-primary bg-surface-selected" : "border-input hover:border-primary"}`}>
-                            <input type="radio" name="pro-term" value={value} className="sr-only" checked={term === value} disabled={loadingTier !== null} onChange={() => setTerm(value)} />
-                            <span className="block font-semibold">{label}</span>
-                            <span className="block text-sm leading-snug text-muted-foreground">{note}</span>
-                          </label>
-                        ))}
-                      </fieldset>
-                    )}
-
-                    <ul className="space-y-2.5 mb-7 flex-1">
-                      {plan.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2.5 leading-snug">
-                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" />
-                          <span>{f}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Action button */}
-                  <div className="mt-auto pt-2">
-                    {isCurrent && !packOnly ? (
-                      <Button variant="outline" disabled className="h-12 w-full text-base">
-                        <Check className="h-4 w-4 mr-2 text-primary" /> Current plan
-                      </Button>
-                    ) : plan.id === "free" ? (
-                      <Button variant="outline" onClick={() => navigate("/tools/resume-builder")} className="h-12 w-full text-base">Start building</Button>
-                    ) : plan.id === "resume" && currentPlan !== "free" ? (
-                      <Button variant="outline" disabled className="h-12 w-full text-base">Included in your plan</Button>
-                    ) : (
-                      <Button
-                        variant={plan.id === "pro" ? "default" : "outline"}
-                        onClick={() => (isPro && !showPack ? handleSubscribe() : handleBuyOnce(isPro ? "pack" : "resume"))}
-                        disabled={waiting}
-                        className="h-12 w-full text-base font-semibold"
-                      >
-                        {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                        {isLoading ? "Opening checkout…" : plan.id === "resume" ? `Pay ${RESUME_PRICE} once` : packOnly ? `Add 3 months for ${PACK_PRICE}` : showPack ? `Get 3 months for ${PACK_PRICE}` : `Get Pro for ${PRO_PRICE} a month`}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <PlanTable freeLimit={freeLimit} />
+        <PlanTable freeLimit={freeLimit} plans={plans} picked={picked} onPick={setPicked} />
 
         {/* FAQ */}
         <section className="mt-16 max-w-3xl">
