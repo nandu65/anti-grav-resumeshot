@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
-const HOME = "ResumeShot — Resume Builder & Job Match Checker";
+const HOME = "ResumeShot: resumes for MBA placements";
 const BUILDER = "Resume Builder";
 
 // First match wins.
