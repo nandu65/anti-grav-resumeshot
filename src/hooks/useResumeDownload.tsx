@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { SupportEmail } from "@/components/Support";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
@@ -190,7 +191,7 @@ export function useResumeDownload(page: string) {
             <DialogHeader className="text-left">
               <DialogTitle className="font-display text-2xl">Your payment is being confirmed</DialogTitle>
               <DialogDescription className="text-base">
-                Please don't pay again. Wait a few minutes, then press Download. If it still doesn't work, email support.resumeshot@gmail.com.
+                Please don't pay again. Wait a few minutes, then press Download. If it still doesn't work, email <SupportEmail />.
               </DialogDescription>
             </DialogHeader>
             <Button variant="outline" onClick={() => setView(null)} className="h-12 w-full text-base">Close</Button>

@@ -1011,6 +1011,26 @@ html:has(.hp) {
   color: var(--soft);
   padding: 4px 40px 8px 0;
 }
+.hp details p a {
+  text-decoration: underline;
+}
+.hp .ask {
+  margin-top: 32px;
+}
+/* The home page has its own --mark, so the pill takes its colours from here. */
+.hp .ask a {
+  background: var(--mark);
+  color: #13201b;
+}
+.hp details:has(+.ask) {
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width:820px) {
+  .hp .ec>div:first-child {
+    position: sticky;
+    top: 130px;
+  }
+}
 .hp .ft {
   display: flex;
   justify-content: space-between;

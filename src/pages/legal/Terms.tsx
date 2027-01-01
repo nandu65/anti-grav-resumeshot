@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { SupportEmail } from "@/components/Support";
 import { Button } from "@/components/ui/button";
 
 export default function Terms() {
@@ -70,7 +71,7 @@ export default function Terms() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">10. Contact</h2>
-            <p>Questions? Email <a className="text-primary underline" href="mailto:Support.resumeshot@gmail.com">Support.resumeshot@gmail.com</a>.</p>
+            <p>Questions? Email <SupportEmail />.</p>
           </div>
         </section>
       </main>

@@ -1,6 +1,6 @@
 import { AlertTriangle, PauseCircle } from "lucide-react";
+import { SupportEmail } from "@/components/Support";
 
-const SUPPORT_EMAIL = "support.resumeshot@gmail.com";
 const PLAN_NAMES: Record<string, string> = { basic: "Basic", pro: "Pro" };
 
 interface Props {
@@ -19,7 +19,7 @@ export function PlanStatusNotice({ profile }: Props) {
   const until = planName && profile.plan_ends_at
     ? new Date(profile.plan_ends_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
     : null;
-  const support = <a className="underline text-primary" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
+  const support = <SupportEmail />;
 
   if (profile.subscription_status === "cancelled") {
     if (!until) return null;

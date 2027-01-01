@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { SupportEmail } from "@/components/Support";
 import { Button } from "@/components/ui/button";
 
 export default function Privacy() {
@@ -68,7 +69,7 @@ export default function Privacy() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">6. Your rights (DPDP Act)</h2>
-            <p>You have the right to access, correct, update or erase your personal data, and to withdraw consent at any time. Email <a className="text-primary underline" href="mailto:Support.resumeshot@gmail.com">Support.resumeshot@gmail.com</a> and we will respond within 30 days.</p>
+            <p>You have the right to access, correct, update or erase your personal data, and to withdraw consent at any time. Email <SupportEmail /> and we will respond within 30 days.</p>
           </div>
 
           <div>
@@ -83,7 +84,7 @@ export default function Privacy() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">9. Contact / Grievance Officer</h2>
-            <p>Email <a className="text-primary underline" href="mailto:Support.resumeshot@gmail.com">Support.resumeshot@gmail.com</a> for any privacy concern or grievance.</p>
+            <p>Email <SupportEmail /> for any privacy concern or grievance.</p>
           </div>
         </section>
       </main>

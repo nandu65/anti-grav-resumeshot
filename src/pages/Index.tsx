@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ExitIntentPopup } from "@/components/ExitIntentPopup";
 import { Logo } from "@/components/Logo";
+import { AskQuery, supportLink } from "@/components/Support";
 import { OnboardingTour, shouldAutoStartTour } from "@/components/OnboardingTour";
 import { CheckDialog } from "@/components/home/CheckDialog";
 import { HomeBar } from "@/components/home/HomeBar";
 import { startHome } from "@/components/home/homePage";
 import "@/components/home/home.css";
 import { useAuth } from "@/hooks/useAuth";
-import { FREE_TRACKED_JOBS, PACK_PRICE, PRO_CHECKS, PRO_PRICE, RESUME_CHECKS, RESUME_PRICE } from "@/lib/prices";
+import { FREE_TRACKED_JOBS, PACK_PRICE, PRO_CHECKS, PRO_NAMES, PRO_POLISHES, PRO_PRICE, RESUME_CHECKS, RESUME_PRICE } from "@/lib/prices";
 import { resumes, useFreeResumeLimit } from "@/lib/resumeAccess";
 
 /** Every picture the page uses, by name: "me", "modern", "modern_hd" and so on. */
@@ -309,11 +310,18 @@ const Index = () => {
                 <a className="btn o" href="/auth" data-check>Check my resume</a>
               </div>
             </div>
-            <div>
+            <div id="faq">
               <details><summary>What do I get for free?</summary><p>{free > 0 ? `${resumes(free)} as PDF, ` : "The builder with every template, "}1 job check a month, 1 AI polish, 1 recruiter view and {FREE_TRACKED_JOBS} tracked jobs. No card needed. Free resumes are counted per person and per device.</p></details>
               <details><summary>Is the {RESUME_PRICE} resume better than the free ones?</summary><p>No. The templates and PDF quality are the same. {RESUME_PRICE} adds one more resume{free > 0 ? ` after your ${free === 1 ? "free one" : `${free} free ones`}` : ""}, plus a Word copy, AI polish for that resume and {RESUME_CHECKS} job checks.</p></details>
+              <details><summary>What does Pro include?</summary><p>Up to {PRO_NAMES} different names a month, with as many versions of each resume as you like. You also get {PRO_CHECKS} job checks with rewrites, {PRO_POLISHES} AI polishes, cover letters, skill gaps and company briefs. It's {PRO_PRICE} a month, or {PACK_PRICE} for 3 months.</p></details>
+              <details><summary>Will it add things I haven't done?</summary><p>No. It rewords what you wrote to fit the job. If a skill is missing, we show it to you and you decide whether it's true.</p></details>
+              <details><summary>Can I use the resume I already have?</summary><p>Yes. Bring in a PDF or Word file and we fill in the sections for you. Check them once, then edit as you like.</p></details>
+              <details><summary>Does it work on my phone?</summary><p>Yes, you can write, design and download on a phone. A laptop gives you more room.</p></details>
+              <details><summary>I paid, but my plan hasn't changed. What now?</summary><p>Please don't pay again. Wait a few minutes and refresh the page. If it still hasn't changed, write to us from your account's email with the date of the payment.</p></details>
+              <details><summary>Can I get a refund?</summary><p>Yes, within 24 hours of paying, if you haven't used what you bought. Double charges are always refunded in full. See the <a href="/refund-policy">refund policy</a> for the details.</p></details>
               <details><summary>Can I cancel Pro anytime?</summary><p>Yes. You keep Pro until the end of the month you paid for. The {RESUME_PRICE} resume and the 3-month pack never renew.</p></details>
               <details><summary>Is my resume safe?</summary><p>It's encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to a secure AI service.</p></details>
+              <AskQuery className="ask" />
             </div>
           </div>
           <div className="ft">
@@ -323,7 +331,7 @@ const Index = () => {
               <a href="/terms-of-service">Terms</a>
               <a href="/privacy-policy">Privacy</a>
               <a href="/refund-policy">Refunds</a>
-              <a href="mailto:support.resumeshot@gmail.com">Support</a>
+              <a {...supportLink()}>Support</a>
             </nav>
           </div>
           <p className="fine">Company names and jobs on this page are examples. ResumeShot is not linked to these companies.</p>

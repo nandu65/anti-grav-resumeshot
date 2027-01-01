@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
+import { supportLink } from "@/components/Support";
 import { supabase } from "@/integrations/supabase/client";
 import { resetTour } from "@/components/OnboardingTour";
 import { clearSessionScopedStorage } from "@/lib/builder/userScopedStorage";
@@ -46,6 +47,7 @@ export function AccountMenu({ className = "" }: { className?: string }) {
         <DropdownMenuItem asChild className="cursor-pointer py-2"><Link to="/pricing">Plan and pricing</Link></DropdownMenuItem>
         <DropdownMenuItem asChild className="cursor-pointer py-2"><Link to="/notifications">Notifications</Link></DropdownMenuItem>
         <DropdownMenuItem onClick={startTour} className="cursor-pointer py-2">Take the tour</DropdownMenuItem>
+        <DropdownMenuItem asChild className="cursor-pointer py-2"><a {...supportLink()}>Ask a query</a></DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={signOut} aria-label="Sign out of your account" className="cursor-pointer py-2">Sign out</DropdownMenuItem>
       </DropdownMenuContent>

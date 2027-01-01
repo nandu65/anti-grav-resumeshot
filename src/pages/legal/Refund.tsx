@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { SupportEmail } from "@/components/Support";
 import { Button } from "@/components/ui/button";
 
 export default function Refund() {
@@ -17,7 +18,7 @@ export default function Refund() {
         <section className="space-y-6 text-foreground/90 leading-relaxed text-sm">
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">Cancel anytime</h2>
-            <p>You can cancel your monthly subscription at any time from the <Link to="/pricing" className="text-primary underline">Pricing page</Link> using the "Cancel subscription" button, or by emailing <a className="text-primary underline" href="mailto:Support.resumeshot@gmail.com">Support.resumeshot@gmail.com</a>.</p>
+            <p>You can cancel your monthly subscription at any time from the <Link to="/pricing" className="text-primary underline">Pricing page</Link> using the "Cancel subscription" button, or by emailing <SupportEmail />.</p>
             <p className="mt-2">When you cancel, autopay stops immediately and you keep access to paid features until the end of the current billing cycle. No further charges will be made.</p>
           </div>
 
@@ -30,7 +31,7 @@ export default function Refund() {
               <li><strong>No refunds after use:</strong> Once a job check has been used on the plan, the cycle is non-refundable. You can still cancel future renewals anytime.</li>
               <li><strong>Failed / duplicate charges:</strong> Any duplicate or failed-but-debited charge is refunded in full within 5–7 working days.</li>
             </ul>
-            <p className="mt-3">For all refunds, email <a className="underline text-primary" href="mailto:support.resumeshot@gmail.com">support.resumeshot@gmail.com</a> from your registered email with the date of the charge.</p>
+            <p className="mt-3">For all refunds, email <SupportEmail /> from your registered email with the date of the charge.</p>
           </div>
 
           <div>
@@ -40,7 +41,7 @@ export default function Refund() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">Contact</h2>
-            <p>For all refund or cancellation requests, email <a className="text-primary underline" href="mailto:Support.resumeshot@gmail.com">Support.resumeshot@gmail.com</a> with your registered email and the date of the charge. We respond within 2 business days.</p>
+            <p>For all refund or cancellation requests, email <SupportEmail /> with your registered email and the date of the charge. We respond within 2 business days.</p>
           </div>
         </section>
       </main>

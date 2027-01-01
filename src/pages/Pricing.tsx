@@ -15,6 +15,7 @@ import { PACK_PRICE, PACK_SAVING, PRO_PRICE } from "@/lib/prices";
 import { PlanTable, type PlanColumn, type PlanId } from "@/components/PlanTable";
 import { getFunctionErrorMessage } from "@/lib/functionError";
 import { useNotifications } from "@/hooks/useNotifications";
+import { AskQuery } from "@/components/Support";
 import { PlanStatusNotice } from "@/components/PlanStatusNotice";
 import { PaymentThanksDialog } from "@/components/PaymentThanksDialog";
 
@@ -353,6 +354,20 @@ export default function Pricing() {
                 at any time, and it starts after the days you still have.
               </AccordionContent>
             </AccordionItem>
+            <AccordionItem value="paid-not-changed" className="px-5">
+              <AccordionTrigger className="text-left">I paid, but my plan hasn't changed. What now?</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground">
+                Please don't pay again. Wait a few minutes and refresh the page. If it still hasn't changed, write to us from your account's
+                email with the date of the payment.
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="refund" className="px-5">
+              <AccordionTrigger className="text-left">Can I get a refund?</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground">
+                Yes, within 24 hours of paying, if you haven't used what you bought. Double charges are always refunded in full. See
+                our <Link className="text-primary underline" to="/refund-policy">Refund Policy</Link>.
+              </AccordionContent>
+            </AccordionItem>
             {currentPlan === "pro" && profile?.plan_price_paise === 9900 && (
               <AccordionItem value="old-pro" className="px-5">
                 <AccordionTrigger className="text-left">I pay ₹99 a month. Does my price change?</AccordionTrigger>
@@ -370,6 +385,7 @@ export default function Pricing() {
               </AccordionItem>
             )}
           </Accordion>
+          <AskQuery className="mt-8" />
         </section>
 
         <p className="mt-10 text-sm text-muted-foreground">
