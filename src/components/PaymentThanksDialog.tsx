@@ -4,11 +4,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 const CONFETTI_COLORS = ["#34d399", "#fbbf24", "#60a5fa", "#f472b6", "#a78bfa"];
 const DETAILS = {
-  pro: { enjoy: "Enjoy ResumeShot Pro now.", ready: "Your Pro plan is on, with 50 job checks a month.", start: "Start tailoring my resume" },
-  pack: { enjoy: "There is no autopay. You're all set.", ready: "You have Pro for 3 months, with 50 job checks a month.", start: "Start tailoring my resume" },
-  max: { enjoy: "Enjoy ResumeShot Max now.", ready: "Your Max plan is on, with Word files and 100 job checks a month.", start: "Start tailoring my resume" },
-  max_pack: { enjoy: "There is no autopay. You're all set.", ready: "You have Max for 3 months, with Word files and 100 job checks a month.", start: "Start tailoring my resume" },
-  resume: { enjoy: "There is no autopay. You're all set.", ready: "One more resume is ready to download, and 3 job checks are added.", start: "Open the builder" },
+  pro: { enjoy: "Enjoy ResumeShot Pro now.", ready: "Your Pro plan is on, with 50 resume checks a month.", start: "Start tailoring my resume" },
+  pack: { enjoy: "There is no autopay. You're all set.", ready: "You have Pro for 3 months, with 50 resume checks a month.", start: "Start tailoring my resume" },
+  max: { enjoy: "Enjoy ResumeShot Max now.", ready: "Your Max plan is on, with Word files and 100 resume checks a month.", start: "Start tailoring my resume" },
+  max_pack: { enjoy: "There is no autopay. You're all set.", ready: "You have Max for 3 months, with Word files and 100 resume checks a month.", start: "Start tailoring my resume" },
+  resume: { enjoy: "There is no autopay. You're all set.", ready: "One more resume is ready to download, and 3 resume checks are added.", start: "Open the builder" },
 } as const;
 
 interface Props {

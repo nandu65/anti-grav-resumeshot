@@ -35,7 +35,7 @@ export function ProTool({ title, desc, sample, children }: Props) {
               </section>
               <aside className="rounded-lg bg-forest p-7 text-white">
                 <h2 className="font-display text-2xl font-bold">Make yours with Pro</h2>
-                <p className="mt-2 text-white/80">{PRO_PRICE} a month, cancel anytime. You also get unlimited versions of your resume, AI rewrites and {PRO_CHECKS} job checks a month.</p>
+                <p className="mt-2 text-white/80">{PRO_PRICE} a month, cancel anytime. You also get unlimited versions of your resume, AI rewrites and {PRO_CHECKS} resume checks a month.</p>
                 <Button asChild variant="mark" size="lg" className="mt-6 w-full"><Link to="/pricing">See plans</Link></Button>
               </aside>
             </div>

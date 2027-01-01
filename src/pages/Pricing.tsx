@@ -215,7 +215,7 @@ export default function Pricing() {
       name: "One more resume",
       price: RESUME_PRICE,
       cadence: "once",
-      note: "Your resume, as many versions as you need. PDF and 3 job checks. No autopay.",
+      note: "Your resume, as many versions as you need. PDF and 3 resume checks. No autopay.",
       action: currentPlan !== "free" ? (
         includedButton
       ) : (
@@ -279,7 +279,7 @@ export default function Pricing() {
                   You're on the <span className="bg-mark px-1 capitalize text-mark-foreground">{currentPlan}</span> plan
                 </div>
                 <div className="mt-0.5 text-sm text-muted-foreground">
-                  {profile?.scans_used_month ?? 0} job checks used {hasPlan && status !== "prepaid" ? "since your last payment" : "this month"}
+                  {profile?.scans_used_month ?? 0} resume checks used {hasPlan && status !== "prepaid" ? "since your last payment" : "this month"}
                   {(profile?.bonus_scans ?? 0) > 0 && ` · ${profile?.bonus_scans} extra left`}
                   {ownPrice && ` · ${ownPrice} a month`}
                   {status === "prepaid" && profile?.plan_ends_at && ` · until ${longDate(profile.plan_ends_at)}, no autopay`}
@@ -349,9 +349,9 @@ export default function Pricing() {
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="limit" className="px-5">
-              <AccordionTrigger className="text-left">What happens when I run out of job checks?</AccordionTrigger>
+              <AccordionTrigger className="text-left">What happens when I run out of resume checks?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
-                Free gives 1 job check a month and starts again on the 1st. Pro gives 50 and Max gives 100. They start again with each
+                Free gives 1 resume check a month and starts again on the 1st. Pro gives 50 and Max gives 100. They start again with each
                 monthly payment, or every 30 days with a 3-month pack. If you run out, ₹49 adds one more resume and 3 checks that don't expire.
               </AccordionContent>
             </AccordionItem>
@@ -423,7 +423,7 @@ export default function Pricing() {
               <AccordionItem value="old-basic" className="px-5">
                 <AccordionTrigger className="text-left">I pay ₹49 a month. What happens to my plan?</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
-                  Nothing changes. You keep your 10 job checks a month and unlimited resume downloads until you cancel. We no longer sell this plan to new customers.
+                  Nothing changes. You keep your 10 resume checks a month and unlimited resume downloads until you cancel. We no longer sell this plan to new customers.
                 </AccordionContent>
               </AccordionItem>
             )}

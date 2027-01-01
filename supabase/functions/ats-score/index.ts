@@ -96,7 +96,7 @@ serve(async (req) => {
     const computed = computeAtsScore(resume, jobDescription);
 
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    // Visitors and samples get a short answer that costs nothing. Everyone else uses a job check.
+    // Visitors and samples get a short answer that costs nothing. Everyone else uses a resume check.
     const callerId = preview === true ? null : await getCallerId(req);
     let full = false;
     if (callerId) {
@@ -107,7 +107,7 @@ serve(async (req) => {
       if (!gate?.allowed) {
         return new Response(
           JSON.stringify({
-            error: ["pro", "max"].includes(gate?.plan) ? "You've used all your job checks for now." : "You've used all your job checks for now. ₹49 adds 3 more and one resume, paid once.",
+            error: ["pro", "max"].includes(gate?.plan) ? "You've used all your resume checks for now." : "You've used all your resume checks for now. ₹49 adds 3 more and one resume, paid once.",
             code: gate?.reason,
           }),
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },

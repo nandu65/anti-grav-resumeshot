@@ -195,7 +195,7 @@ export function useResumeDownload(page: string) {
                 <span><strong className="font-display text-2xl">{RESUME_PRICE}</strong> <span className="text-sm text-muted-foreground">once</span></span>
               </div>
               <ul className="mt-3 space-y-1.5">
-                {["PDF, as often as you like", "AI polish for this resume", `${RESUME_CHECKS} job checks`, "No autopay"].map((line) => (
+                {["PDF, as often as you like", "AI polish for this resume", `${RESUME_CHECKS} resume checks`, "No autopay"].map((line) => (
                   <li key={line} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" /> {line}</li>
                 ))}
               </ul>

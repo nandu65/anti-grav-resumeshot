@@ -25,10 +25,10 @@ export default function Refund() {
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">Refunds</h2>
             <ul className="list-disc pl-6 space-y-1">
-              <li><strong>One more resume (₹49):</strong> If you haven't downloaded the paid resume or used any of its 3 job checks, request a full refund within 24 hours of paying.</li>
-              <li><strong>Pro and Max, 24-hour refund window:</strong> If you have not used any job check on the new plan, request a full refund within 24 hours of the charge.</li>
-              <li><strong>3 months of Pro (₹349) or Max (₹599):</strong> The same 24-hour window applies, if you have not used any job check. There is nothing to cancel, because it does not renew.</li>
-              <li><strong>No refunds after use:</strong> Once a job check has been used on the plan, the cycle is non-refundable. You can still cancel future renewals anytime.</li>
+              <li><strong>One more resume (₹49):</strong> If you haven't downloaded the paid resume or used any of its 3 resume checks, request a full refund within 24 hours of paying.</li>
+              <li><strong>Pro and Max, 24-hour refund window:</strong> If you have not used any resume check on the new plan, request a full refund within 24 hours of the charge.</li>
+              <li><strong>3 months of Pro (₹349) or Max (₹599):</strong> The same 24-hour window applies, if you have not used any resume check. There is nothing to cancel, because it does not renew.</li>
+              <li><strong>No refunds after use:</strong> Once a resume check has been used on the plan, the cycle is non-refundable. You can still cancel future renewals anytime.</li>
               <li><strong>Failed / duplicate charges:</strong> Any duplicate or failed-but-debited charge is refunded in full within 5–7 working days.</li>
             </ul>
             <p className="mt-3">For all refunds, email <SupportEmail /> from your registered email with the date of the charge.</p>

@@ -39,7 +39,7 @@ const TEMPLATES: Record<string, { label: string; title: string; body: string; se
   subscription_expiring: {
     label: "Subscription Expiring",
     title: "Your subscription expires soon",
-    body: "Heads up — your ResumeShot subscription is expiring shortly. Renew now to keep your resume downloads, AI writing and job checks.",
+    body: "Heads up — your ResumeShot subscription is expiring shortly. Renew now to keep your resume downloads, AI writing and resume checks.",
     severity: "warn",
   },
   subscription_expired: {

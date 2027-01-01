@@ -184,7 +184,7 @@ function CompareResumes() {
           <Button onClick={runAll} className="bg-gradient-primary text-primary-foreground shadow-md">
             Score and compare
           </Button>
-          <p className="text-sm text-muted-foreground">Uses 1 job check for each resume</p>
+          <p className="text-sm text-muted-foreground">Uses 1 resume check for each resume</p>
         </div>
 
         {v2Compare && (

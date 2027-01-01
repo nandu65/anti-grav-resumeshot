@@ -258,7 +258,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Navbar note={profile ? `${used} of ${limit} job checks used` : undefined} />
+      <Navbar note={profile ? `${used} of ${limit} resume checks used` : undefined} />
       <main className="container max-w-[1240px] pb-20 pt-8 lg:pt-10">
         <AnnouncementBanner />
         <CustomOffers onPaid={loadProfile} />
@@ -325,7 +325,7 @@ export default function Dashboard() {
               <Button onClick={handleAnalyze} disabled={analyzing || importingUrl} size="lg" className="h-[54px] w-full text-[17px]">
                 {analyzing ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Checking</> : importingUrl ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Reading the job</> : isLink(jobDescription) ? "Read this job" : "Check my match"}
               </Button>
-              <p className="mt-2.5 text-center text-sm text-muted-foreground">{isLink(jobDescription) ? "Doesn't use a job check" : "Uses 1 job check, about 5 seconds"}</p>
+              <p className="mt-2.5 text-center text-sm text-muted-foreground">{isLink(jobDescription) ? "Doesn't use a resume check" : "Uses 1 resume check, about 5 seconds"}</p>
               {v2Enabled && (
                 <Button onClick={handleAnalyzeV2} disabled={analyzing} variant="outline" className="mt-2 w-full">
                   {jobDescription.trim() ? "Run ATS Engine 2.0" : "General audit (2.0)"}
@@ -367,10 +367,10 @@ export default function Dashboard() {
         {profile && (bonus > 0 || left <= 2) && (
           <p className="mt-3 text-sm text-muted-foreground">
             {bonus > 0
-              ? `You also have ${bonus} extra job check${bonus === 1 ? "" : "s"}${left === 0 ? " left to use." : ", used after your monthly ones."}`
-              : left === 0 && plan === "free" ? <>You've used this month's free job check. <Link to="/pricing" className="font-semibold text-leaf underline">Get 3 more and a resume for ₹49, once</Link></>
-              : left === 0 ? "You've used all your job checks for now."
-              : isPaid ? `Only ${left} job check${left === 1 ? "" : "s"} left.` : null}
+              ? `You also have ${bonus} extra resume check${bonus === 1 ? "" : "s"}${left === 0 ? " left to use." : ", used after your monthly ones."}`
+              : left === 0 && plan === "free" ? <>You've used this month's free resume check. <Link to="/pricing" className="font-semibold text-leaf underline">Get 3 more and a resume for ₹49, once</Link></>
+              : left === 0 ? "You've used all your resume checks for now."
+              : isPaid ? `Only ${left} resume check${left === 1 ? "" : "s"} left.` : null}
           </p>
         )}
 

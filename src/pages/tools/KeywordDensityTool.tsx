@@ -82,7 +82,7 @@ export default function KeywordDensityTool() {
     if (!resume.trim() || !jd.trim()) return;
     if (!user && !isSample) {
       try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ resume, jd })); } catch { /* storage blocked */ }
-      toast({ title: "Sign in to check your resume", description: "You get 1 free job check a month. What you typed comes with you." });
+      toast({ title: "Sign in to check your resume", description: "You get 1 free resume check a month. What you typed comes with you." });
       navigate("/auth", { state: { from: "/tools/keyword-density" } });
       return;
     }
@@ -111,7 +111,7 @@ export default function KeywordDensityTool() {
       const { code } = await getFunctionErrorBody(error);
       if (code === "limit_reached") {
         toast({
-          title: "No job checks left",
+          title: "No resume checks left",
           description: await getFunctionErrorMessage(error),
           action: <ToastAction altText="See plans" onClick={() => navigate("/pricing")}>See plans</ToastAction>,
         });
@@ -196,7 +196,7 @@ export default function KeywordDensityTool() {
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-3 flex-wrap">
-          <p className="text-sm text-muted-foreground">{isSample ? "The sample is free" : "Uses 1 job check"}</p>
+          <p className="text-sm text-muted-foreground">{isSample ? "The sample is free" : "Uses 1 resume check"}</p>
           {jd.trim() && loadBaseline(jd) != null && (
             <Button variant="ghost" onClick={resetBaseline} className="h-12">
               Reset baseline

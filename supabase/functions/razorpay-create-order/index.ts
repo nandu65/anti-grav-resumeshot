@@ -13,7 +13,7 @@ const corsHeaders = {
 
 /**
  * One-time products, delivered by complete_order_payment:
- * one resume (PDF, AI polish, 3 job checks), and 3 months of Pro or Max without autopay.
+ * one resume (PDF, AI polish, 3 resume checks), and 3 months of Pro or Max without autopay.
  */
 const PRODUCT_PAISE: Record<string, number> = { resume_pass: 4900, pro_pack: 34900, max_pack: 59900 };
 /** Subscriptions that can still take money. */

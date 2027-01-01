@@ -49,7 +49,7 @@ export function ExitIntentPopup() {
       toast.error(error.message);
       return;
     }
-    toast.success("Saved. Sign up with this email to get your extra job check.");
+    toast.success("Saved. Sign up with this email to get your extra resume check.");
     setOpen(false);
     // Redirect to auth so they convert
     setTimeout(() => { window.location.href = `/auth?email=${encodeURIComponent(trimmed)}`; }, 400);
@@ -59,9 +59,9 @@ export function ExitIntentPopup() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Take a free job check with you</DialogTitle>
+          <DialogTitle className="text-2xl">Take a free resume check with you</DialogTitle>
           <DialogDescription className="text-base">
-            Sign up with this email and you get <span className="bg-mark px-1 font-semibold text-mark-foreground">1 extra job check</span>, free.
+            Sign up with this email and you get <span className="bg-mark px-1 font-semibold text-mark-foreground">1 extra resume check</span>, free.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
@@ -74,7 +74,7 @@ export function ExitIntentPopup() {
             autoFocus
           />
           <Button type="submit" disabled={loading} className="w-full bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow">
-            {loading ? "Saving" : "Get my free job check"}
+            {loading ? "Saving" : "Get my free resume check"}
           </Button>
           <button type="button" onClick={() => setOpen(false)} className="mx-auto block min-h-10 text-sm text-muted-foreground hover:text-foreground">
             No thanks
