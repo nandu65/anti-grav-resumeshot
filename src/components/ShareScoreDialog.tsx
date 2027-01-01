@@ -180,7 +180,7 @@ export function ShareScoreDialog({ score, previousScore, recruiterScore, jobMatc
           <Share2 className="h-4 w-4 mr-2" /> Share my score
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl max-h-[92vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-xl max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display">Share your progress</DialogTitle>
           <DialogDescription>Download the card, or create a public share link anyone can view.</DialogDescription>

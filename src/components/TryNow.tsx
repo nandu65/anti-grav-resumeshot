@@ -175,7 +175,7 @@ export function TryNow() {
       </p>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+        <DialogContent className="max-h-[92dvh] max-w-lg overflow-y-auto">
           {result && (
             <>
               <DialogHeader>

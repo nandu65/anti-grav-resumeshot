@@ -337,7 +337,7 @@ export default function Applications() {
 
       {/* Add/Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[92dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{form.id ? "Edit application" : "Add application"}</DialogTitle>
             <DialogDescription>Track this job in your pipeline.</DialogDescription>

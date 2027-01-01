@@ -5,7 +5,7 @@ import { TryNow } from "@/components/TryNow";
 export function CheckDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto border-white/15 bg-forest text-white">
+      <DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto border-white/15 bg-forest text-white">
         <DialogHeader>
           <DialogTitle className="pr-8 text-left text-2xl">Check your resume against a job</DialogTitle>
           <DialogDescription className="text-left text-base text-white/80">Add your resume and paste the job. We show your score and what's missing.</DialogDescription>

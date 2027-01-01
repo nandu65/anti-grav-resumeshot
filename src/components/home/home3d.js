@@ -13,6 +13,10 @@ export function start3d({ root, $, on, signal, images, go, jobs }) {
     }),
   );
 
+  // On a phone the browser's own bars cover part of the page: this is the height that is always in view.
+  const hero = root.querySelector(".beat"),
+    inView = () => (live.phone && hero.offsetHeight) || innerHeight;
+
   // ---------- paper and cards
   const TL = new THREE.TextureLoader(),
     cache = {};
@@ -163,11 +167,15 @@ export function start3d({ root, $, on, signal, images, go, jobs }) {
     const fit = () => {
       const w = cv.clientWidth,
         h = cv.clientHeight,
-        k = w + "x" + h + "x" + r.getPixelRatio();
+        see = Math.min(h, live.phone ? inView() : h),
+        k = w + "x" + h + "x" + see + "x" + r.getPixelRatio();
       if (k === was) return;
       was = k;
       r.setSize(w, h, false);
-      c.aspect = w / h;
+      // The scene is centred in the part in view, and carries on below it for when the bars slide away.
+      c.aspect = w / see;
+      if (see < h) c.setViewOffset(w, see, 0, 0, w, h);
+      else c.clearViewOffset();
       c.updateProjectionMatrix();
     };
     fit();
@@ -225,7 +233,7 @@ export function start3d({ root, $, on, signal, images, go, jobs }) {
     const p = pf,
       ox = live.phone ? 0 : 1.2,
       oy = live.phone ? -1.72 : -1.5,
-      sc = live.phone ? (innerHeight < 700 ? 0.56 : innerHeight < 790 ? 0.66 : 0.74) : 1.1;
+      sc = live.phone ? (inView() < 700 ? 0.56 : inView() < 790 ? 0.66 : 0.74) : 1.1;
     G.c.position.set(0, 0.75, 6.4);
     G.c.lookAt(0, 0, 0);
     floor.position.y = oy - 0.01;
@@ -525,6 +533,8 @@ export function start3d({ root, $, on, signal, images, go, jobs }) {
       put(slab(1.3, 1.5, n, { d: 0.1, r: 0.05, c: [1, 4, 7].includes(i) ? 0xe2ede7 : 0xffffff }), { i, href: "/" + h, lift: 0.7 }),
     );
     // Where every page goes: the spiral, a room around you, out of the way for the tools, then falling behind the prices.
+    // The room has no end: a column that leaves on one side comes back on the other, out of sight.
+    const around = (a, all) => a - Math.round(a / all) * all;
     const F0 = [
       (i, t) => {
         const a = i * 0.74 + t * 0.22 + spin * 2;
@@ -533,7 +543,7 @@ export function start3d({ root, $, on, signal, images, go, jobs }) {
       (i, t) => {
         const q = i % 3,
           c = Math.floor(i / 3),
-          a = (c - 6.5) * 0.232 + Math.sin(t * 0.14) * 0.16 + spin * 0.5;
+          a = around((c - 6.5) * 0.232 + Math.sin(t * 0.14) * 0.16 + spin * 0.5, 14 * 0.232);
         return [Math.sin(a) * 4.7, 0.3 - q * 1.42 + (c % 2) * 0.12, 3.6 - Math.cos(a) * 5.2, 0, -a, 0, 0.92];
       },
       (i, t) => {
@@ -561,9 +571,11 @@ export function start3d({ root, $, on, signal, images, go, jobs }) {
         return [Math.sin(a) * 0.7, (i - (M - 1) / 2) * 0.15 - 0.35, -0.2 + Math.cos(a) * 0.7, 0.05, a, 0.08, 0.52];
       },
       (i, t) => {
+        // Ten full columns; the two pages left over wait out of sight.
+        if (i > 39) return [0, 12, -3, 0, 0, 0, 0.76];
         const q = i % 4,
           c = Math.floor(i / 4),
-          a = (c - 5) * 0.19 + Math.sin(t * 0.16) * 0.42 + spin * 0.5;
+          a = around((c - 4.5) * 0.19 + Math.sin(t * 0.16) * 0.42 + spin * 0.5, 10 * 0.19);
         return [Math.sin(a) * 4.7, 1.2 - q * 1.16 + (c % 2) * 0.1, 3.4 - Math.cos(a) * 5.2, 0, -a, 0, 0.76];
       },
       (i, t) => {
@@ -586,10 +598,10 @@ export function start3d({ root, $, on, signal, images, go, jobs }) {
     ];
     // Where a picked page stands on a phone: between the top bar and the sheet of choices.
     const spot = () => {
-      const H = innerHeight,
+      const H = inView(),
         see = 2 * 5 * Math.tan((16 * Math.PI) / 180),
         top = 84,
-        room = H - top - pk.offsetHeight - 30;
+        room = innerHeight - top - pk.offsetHeight - 30;
       return { s: Math.min(((room / H) * see) / 1.414, ((see * innerWidth) / H) * 0.84), y: (0.5 - (top + room / 2) / H) * see };
     };
     const V = new THREE.Vector3();

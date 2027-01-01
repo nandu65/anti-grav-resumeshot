@@ -41,14 +41,13 @@ const ImportReviewModalV2 = lazy(() =>
 );
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 import { applyFormatToSelection, copyFormatFromSelection, pasteFormatToSelection, describeFormat, TextFormat } from "@/lib/richFormat";
-import { History } from "lucide-react";
+import { History, Maximize2, Minimize2, X } from "lucide-react";
 import { ImageCropperModal } from "@/components/ImageCropperModal";
 
 
 import { SectionStyleControls, SectionStyles } from "@/components/SectionStyleControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 
@@ -78,6 +77,7 @@ import { TemplatePreferencesWizard, DEFAULT_PREFS, ResumePrefs } from "@/compone
 import { PreferenceFilterBar, scoreTemplate } from "@/components/PreferenceFilterBar";
 import { ResumeDesignFormattingPanel, type FormatTab } from "@/components/ResumeDesignFormattingPanel";
 import { RESUME_FONTS, ensureResumeFontLoaded } from "@/lib/fonts";
+import { PhoneTip } from "@/components/builder/PhoneTip";
 import { LazyTemplateMiniPreview } from "@/components/builder/LazyTemplateMiniPreview";
 import { TemplateSwitcherModal } from "@/components/TemplateSwitcherModal";
 import { BulletLines } from "@/components/builder/BulletLines";
@@ -407,9 +407,21 @@ export default function ResumeBuilder() {
   };
   const openMobileSheet = (tab: "preview" | "format") => {
     setMobilePreviewTab(tab);
-    setMobileZoom(Math.max(30, Math.min(100, Math.round(((window.innerWidth - 36) / activePaperDims.widthPx) * 100))));
+    setMobileZoom(Math.max(30, Math.min(100, Math.floor(((window.innerWidth - 26) / activePaperDims.widthPx) * 100))));
+    // The phone's Back button closes the panel instead of leaving the builder.
+    if (!mobileSheetOpen) window.history.pushState({ ...window.history.state, builderPanel: true }, "");
     setMobileSheetOpen(true);
   };
+  const closeMobileSheet = () => {
+    if (!mobileSheetOpen) return;
+    setMobileSheetOpen(false);
+    if (window.history.state?.builderPanel) window.history.back();
+  };
+  useEffect(() => {
+    const onBack = () => { if (!window.history.state?.builderPanel) setMobileSheetOpen(false); };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
   const stepDone: Record<StepId, boolean> = {
     basics: Boolean(resumeData.name && resumeData.email),
     summary: Boolean(resumeData.summary?.trim()),
@@ -424,6 +436,9 @@ export default function ResumeBuilder() {
   };
   const nextStep = STEPS[STEPS.findIndex((x) => x.id === step) + 1];
   const [mobilePreviewTab, setMobilePreviewTab] = useState<"preview" | "format">("preview");
+  const [mobilePanelSmall, setMobilePanelSmall] = useState(false);
+  const panelSmall = mobilePanelSmall && mobilePreviewTab === "preview";
+  const mobileTab = !mobileSheetOpen ? "write" : mobilePreviewTab;
   const [mobileZoom, setMobileZoom] = useState<number>(() =>
     typeof window !== "undefined" ? Math.max(30, Math.min(100, Math.round(((window.innerWidth - 48) / A4_WIDTH_PX) * 100))) : 44
   );
@@ -1273,6 +1288,7 @@ export default function ResumeBuilder() {
           setStarter("scratch");
         }}
       />
+      {!showIntro && <PhoneTip signedIn={Boolean(user)} />}
       {starter === "choose" && <Navbar />}
       <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); }} />
 
@@ -1478,7 +1494,7 @@ export default function ResumeBuilder() {
           <header className="z-20 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2 sm:h-16 sm:gap-2 sm:px-4">
             <Link to={user ? "/dashboard" : "/"} aria-label="ResumeShot home" className="hidden shrink-0 md:block"><Logo /></Link>
             <span className="mx-2 hidden h-7 w-px bg-border md:block" />
-            <Button variant="ghost" size="icon" onClick={() => setStarter("choose")} title="Back to start" aria-label="Back to start"><ArrowLeft className="h-5 w-5" /></Button>
+            <Button variant="ghost" size="icon" onClick={() => { closeMobileSheet(); setStarter("choose"); }} title="Back to start" aria-label="Back to start"><ArrowLeft className="h-5 w-5" /></Button>
             <div className="mr-1 min-w-0 sm:flex sm:items-baseline sm:gap-3">
               <h1 className="max-w-[9rem] truncate font-sans text-base font-semibold tracking-normal sm:max-w-[15rem]">{resumeData.name || "New resume"}</h1>
               {user && (
@@ -1570,117 +1586,55 @@ export default function ResumeBuilder() {
             </div>
           </header>
 
-          <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
-            <SheetContent side="bottom" data-testid="mobile-preview-sheet" className="h-[92vh] p-0 bg-background border-border text-foreground flex flex-col">
-                            <SheetTitle className="sr-only">Mobile Resume Preview</SheetTitle>
-                            <SheetDescription className="sr-only">Preview, zoom, format, and export your resume</SheetDescription>
-                            <div className="p-3 border-b border-border flex flex-wrap items-center justify-between gap-2 shrink-0">
-                                <div className="flex items-center gap-1.5">
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant={mobilePreviewTab === "preview" ? "secondary" : "ghost"}
-                                    onClick={() => {
-                                setMobilePreviewTab("preview");
-                                if (typeof window !== "undefined") {
-                                  setMobileZoom(Math.max(30, Math.min(100, Math.round(((window.innerWidth - 36) / activePaperDims.widthPx) * 100))));
-                                }
-                              }}
-                                    className="h-10 px-4"
-                                  >
-                                    Preview
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant={mobilePreviewTab === "format" ? "secondary" : "ghost"}
-                                    onClick={() => setMobilePreviewTab("format")}
-                                    className="h-10 px-4"
-                                  >
-                                    Design
-                                  </Button>
-                                </div>
-                                <div className="flex items-center gap-1 mr-8">
-                                  {mobilePreviewTab === "preview" && (
-                                    <>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label="Mobile zoom out"
-                                        className="h-10 w-10 p-0 text-muted-foreground"
-                                        onClick={() => setMobileZoom((z) => Math.max(25, z - 5))}
-                                      >
-                                        <Minus className="h-3.5 w-3.5" />
-                                      </Button>
-                                      <span className="text-xs tabular-nums text-muted-foreground px-1" data-testid="mobile-zoom-label">
-                                        {mobileZoom}%
-                                      </span>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label="Mobile zoom in"
-                                        className="h-10 w-10 p-0 text-muted-foreground"
-                                        onClick={() => setMobileZoom((z) => Math.min(120, z + 5))}
-                                      >
-                                        <Plus className="h-3.5 w-3.5" />
-                                      </Button>
-                                    </>
-                                  )}
-                                  <Button variant="ghost" size="sm" onClick={downloadPdf} className="h-10 w-10 p-0 text-muted-foreground hover:text-foreground" title="Download PDF">
-                                    <Download className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                            </div>
-                            <div className="flex-1 overflow-auto p-3 custom-scrollbar">
-                                {mobilePreviewTab === "format" && resumeData ? (
-                                  <ResumeDesignFormattingPanel
-                                    settings={resumeData?.settings || {}}
-                                    onChangeSettings={(newSettings) => setResumeData((prev) => ({ ...prev, settings: newSettings }))}
-                                    template={template}
-                                    onChangeTemplate={setTemplate}
-                                    onAutoFitToOnePage={handleAutoFitToOnePage}
-                                    isOverflowing={sheetHeight > activePaperDims.heightPx + 25}
-                                  />
-                                ) : resumeData ? (
-                                  <div className="min-w-full w-fit flex justify-center">
-                                    <div
-                                      style={{
-                                        width: `${Math.round(activePaperDims.widthPx * (mobileZoom / 100))}px`,
-                                        height: `${Math.round(sheetHeight * (mobileZoom / 100))}px`,
-                                      }}
-                                    >
-                                      <div
-                                        className="resume-document-surface bg-white shadow-xl"
-                                        style={{
-                                          width: `${activePaperDims.widthPx}px`,
-                                          minHeight: `${sheetHeight}px`,
-                                          transform: `scale(${mobileZoom / 100})`,
-                                          transformOrigin: "top left",
-                                        }}
-                                      >
-                                        <ResumePreview
-                                          template={template}
-                                          data={resumeData}
-                                          onChange={setResumeData}
-                                          onUndo={undo}
-                                          onRedo={redo}
-                                          canUndo={canUndo}
-                                          canRedo={canRedo}
-                                        />
-                                      </div>
-                                    </div>
-                                  </div>
-                                ) : null}
-                            </div>
-                        </SheetContent>
-          </Sheet>
 
             <div className="flex-1 min-h-0 flex relative gap-0 overflow-hidden w-full">
+              {mobileSheetOpen && (
+                <section aria-label={mobilePreviewTab === "format" ? "Design" : "Preview"} data-testid="mobile-preview-sheet"
+                  className={`absolute inset-x-0 bottom-0 z-10 flex flex-col border-t border-border bg-background lg:hidden ${panelSmall ? "top-1/2" : "top-0"}`}>
+                  <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1">
+                    {mobilePreviewTab === "format" ? <h2 className="px-2 font-display text-lg font-bold">Design</h2> : (
+                      <>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Mobile zoom out" onClick={() => setMobileZoom((x) => Math.max(25, x - 5))}><Minus className="h-4 w-4" /></Button>
+                        <span className="min-w-10 text-center text-sm tabular-nums text-muted-foreground" data-testid="mobile-zoom-label">{mobileZoom}%</span>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Mobile zoom in" onClick={() => setMobileZoom((x) => Math.min(120, x + 5))}><Plus className="h-4 w-4" /></Button>
+                      </>
+                    )}
+                    <div className="ml-auto flex items-center gap-1">
+                      {mobilePreviewTab === "preview" && (
+                        <Button type="button" variant="ghost" className="h-11 px-3 text-[15px]" onClick={() => setMobilePanelSmall((x) => !x)}>
+                          {panelSmall ? <Maximize2 className="mr-1.5 h-4 w-4" aria-hidden="true" /> : <Minimize2 className="mr-1.5 h-4 w-4" aria-hidden="true" />}{panelSmall ? "Full size" : "Make small"}
+                        </Button>
+                      )}
+                      <Button type="button" variant="ghost" className="h-11 px-3 text-[15px]" onClick={closeMobileSheet}><X className="mr-1.5 h-4 w-4" aria-hidden="true" />Close</Button>
+                    </div>
+                  </div>
+                  <div className={`overflow-auto p-3 custom-scrollbar ${mobilePreviewTab === "format" ? "h-[38%] shrink-0 border-b border-border" : "min-h-0 flex-1"}`}>
+                    <div className="flex w-fit min-w-full justify-center">
+                      <div style={{ width: `${Math.round(activePaperDims.widthPx * (mobileZoom / 100))}px`, height: `${Math.round(sheetHeight * (mobileZoom / 100))}px` }}>
+                        <div className="resume-document-surface bg-white shadow-xl"
+                          style={{ width: `${activePaperDims.widthPx}px`, minHeight: `${sheetHeight}px`, transform: `scale(${mobileZoom / 100})`, transformOrigin: "top left" }}>
+                          <ResumePreview template={template} data={resumeData} onChange={setResumeData} onUndo={undo} onRedo={redo} canUndo={canUndo} canRedo={canRedo} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  {mobilePreviewTab === "format" && (
+                    <div className="min-h-0 flex-1 overflow-auto p-3 custom-scrollbar">
+                      <ResumeDesignFormattingPanel
+                        settings={resumeData?.settings || {}}
+                        onChangeSettings={(newSettings) => setResumeData((prev) => ({ ...prev, settings: newSettings }))}
+                        template={template}
+                        onChangeTemplate={setTemplate}
+                        onAutoFitToOnePage={handleAutoFitToOnePage}
+                        isOverflowing={sheetHeight > activePaperDims.heightPx + 25}
+                      />
+                    </div>
+                  )}
+                </section>
+              )}
               {/* LEFT COLUMN: FORM EDITOR */}
               <div 
-                className={`h-full min-h-0 shrink-0 relative flex flex-col bg-card lg:flex-row ${
+                className={`${mobileSheetOpen && panelSmall ? "h-1/2 lg:h-full" : "h-full"} min-h-0 shrink-0 relative flex flex-col bg-card lg:flex-row ${
                   isEditorCollapsed 
                     ? "w-0 max-w-0 opacity-0 -translate-x-8 invisible pointer-events-none overflow-hidden" 
                     : "w-full lg:w-[56%] xl:w-[51%] opacity-100 translate-x-0"
@@ -3383,9 +3337,9 @@ export default function ResumeBuilder() {
                 </div>
               </div>
             <div className="z-20 grid shrink-0 grid-cols-[1fr_1fr_1fr_1.5fr] items-center gap-1 border-t border-border bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden">
-              <Button variant="ghost" className="h-12 px-1 text-[15px] text-leaf" aria-current="page" onClick={() => { setShowFormattingPanel(false); setMobileSheetOpen(false); }}>Write</Button>
-              <Button variant="ghost" className="h-12 px-1 text-[15px]" onClick={() => openMobileSheet("format")}>Design</Button>
-              <Button variant="ghost" className="h-12 px-1 text-[15px]" data-testid="mobile-preview-btn" onClick={() => openMobileSheet("preview")}>Preview</Button>
+              <Button variant="ghost" className={`h-12 px-1 text-[15px] ${mobileTab === "write" ? "text-leaf" : ""}`} aria-current={mobileTab === "write" ? "page" : undefined} onClick={() => { setShowFormattingPanel(false); closeMobileSheet(); }}>Write</Button>
+              <Button variant="ghost" className={`h-12 px-1 text-[15px] ${mobileTab === "format" ? "text-leaf" : ""}`} aria-current={mobileTab === "format" ? "page" : undefined} onClick={() => openMobileSheet("format")}>Design</Button>
+              <Button variant="ghost" className={`h-12 px-1 text-[15px] ${mobileTab === "preview" ? "text-leaf" : ""}`} aria-current={mobileTab === "preview" ? "page" : undefined} data-testid="mobile-preview-btn" onClick={() => openMobileSheet("preview")}>Preview</Button>
               <Popover>
                 <PopoverTrigger asChild><Button className="h-12 px-2 text-[15px]" aria-label="Export resume"><Download className="mr-1.5 h-4 w-4" /> Download</Button></PopoverTrigger>
                 {exportMenu}
@@ -3431,7 +3385,7 @@ export default function ResumeBuilder() {
 
       {/* FULL SAMPLE RESUME PREVIEW MODAL */}
       <Dialog open={!!previewTemplateId} onOpenChange={(open) => !open && setPreviewTemplateId(null)}>
-        <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col p-0 overflow-hidden bg-background border-border text-foreground">
+        <DialogContent className="max-w-4xl max-h-[92dvh] flex flex-col p-0 overflow-hidden bg-background border-border text-foreground">
           <DialogHeader className="p-4 border-b flex flex-row items-center justify-between shrink-0">
             <div>
               <DialogTitle className="text-base font-bold flex items-center gap-2">
@@ -3547,7 +3501,7 @@ export default function ResumeBuilder() {
 
       {/* CONTEXTUAL AI WRITING & VERIFICATION STUDIO MODAL */}
       <Dialog open={showWritingModal} onOpenChange={setShowWritingModal}>
-        <DialogContent className="max-w-4xl max-h-[88vh] overflow-y-auto bg-background border-border">
+        <DialogContent className="max-w-4xl max-h-[88dvh] overflow-y-auto bg-background border-border">
           <DialogHeader>
             <DialogTitle>AI Writing &amp; Verification Studio</DialogTitle>
             <DialogDescription>
@@ -3695,7 +3649,7 @@ export default function ResumeBuilder() {
 
       {/* LIGHTWEIGHT LOCAL ATS ENGINE 2.0 QUALITY CHECK MODAL (0 SCAN CREDITS) */}
       <Dialog open={showV2Modal} onOpenChange={setShowV2Modal}>
-        <DialogContent className="max-w-5xl max-h-[88vh] overflow-y-auto bg-background border-border">
+        <DialogContent className="max-w-5xl max-h-[88dvh] overflow-y-auto bg-background border-border">
           <DialogHeader>
             <DialogTitle>Working Resume — ATS Engine 2.0 Quality Check</DialogTitle>
             <DialogDescription>

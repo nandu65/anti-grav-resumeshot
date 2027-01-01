@@ -105,7 +105,7 @@ export function TailorDiffPreviewModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 bg-card border border-border text-foreground rounded-xl overflow-hidden">
+      <DialogContent className="max-w-4xl max-h-[90dvh] flex flex-col p-0 bg-card border border-border text-foreground rounded-xl overflow-hidden">
         {/* Header */}
         <div className="p-5 border-b border-border bg-card backdrop-blur-md shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

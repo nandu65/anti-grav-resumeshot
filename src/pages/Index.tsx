@@ -92,7 +92,7 @@ const Index = () => {
               <h2>See the match before they do</h2>
               <p className="lead">One MBA resume, three placement roles. Pick a role, then tap what's true and see the score move.</p>
               <div className="roles" role="group" aria-label="Example job">
-                <button type="button" data-i="0" aria-pressed="true">Brand trainee</button><button type="button" data-i="1" aria-pressed="false">Consulting analyst</button><button type="button" data-i="2" aria-pressed="false">Finance trainee</button>
+                <button type="button" data-i="0" aria-pressed="true">Brand<span> trainee</span></button><button type="button" data-i="1" aria-pressed="false">Consulting<span> analyst</span></button><button type="button" data-i="2" aria-pressed="false">Finance<span> trainee</span></button>
               </div>
             </div>
             <div className="desk" id="desk">

@@ -55,7 +55,7 @@ export function ImportReviewModalV2({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onCancel(); }}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="import-review-modal-v2">
+      <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto" data-testid="import-review-modal-v2">
         <DialogHeader>
           <DialogTitle className="text-2xl">
             Check what we found

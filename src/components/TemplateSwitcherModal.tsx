@@ -177,7 +177,7 @@ export function TemplateSwitcherModal({
           </div>
         </DialogHeader>
 
-        <div className="grid md:grid-cols-[1fr_280px] max-h-[58vh] overflow-hidden">
+        <div className="grid md:grid-cols-[1fr_280px] max-h-[58dvh] overflow-hidden">
           <div className="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3 custom-scrollbar">
             {filteredTemplates.map((t) => {
               const isSelected = selected === t.id;

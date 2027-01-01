@@ -1158,6 +1158,7 @@ html:has(.hp) {
   }
   .hp .lead {
     font-size: 1.06rem;
+    text-wrap: pretty;
   }
   .hp .mouse {
     display: none;
@@ -1275,7 +1276,7 @@ html:has(.hp) {
     font-size: .95rem;
   }
   .hp .match {
-    padding: 96px 0 64px;
+    padding: 64px 0;
   }
   .hp .hd .lead {
     margin: 10px auto 18px;
@@ -1284,10 +1285,10 @@ html:has(.hp) {
     display: flex;
   }
   .hp .roles button {
-    flex: 1;
-    padding: 4px 6px;
-    font-size: .93rem;
-    line-height: 1.2;
+    flex: 1 0 auto;
+    padding: 4px 8px;
+    font-size: .84rem;
+    white-space: nowrap;
   }
   .hp .desk {
     grid-template-columns: minmax(0,1fr);
@@ -1372,24 +1373,34 @@ html:has(.hp) {
   }
   .hp .sl img {
     max-width: none;
-    width: 168%;
+    width: 116%;
+    left: -8%;
   }
   .hp .sl input {
     touch-action: pan-y;
   }
   .hp .trk {
-    grid-template-columns: repeat(3,152px);
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    margin-inline: -18px;
-    padding-inline: 18px;
-    scrollbar-width: none;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
   }
   .hp .trk>div {
     height: auto;
-    min-height: 268px;
-    padding: 12px;
-    scroll-snap-align: center;
+    min-height: 0;
+    padding: 8px 5px 2px;
+    border-radius: 12px;
+  }
+  .hp .trk .h4 {
+    font-size: .92rem;
+    padding: 2px 4px 6px;
+  }
+  .hp .trk a {
+    padding: 10px 8px;
+    margin-bottom: 6px;
+    font-size: .88rem;
+    overflow-wrap: break-word;
+  }
+  .hp .trk a small {
+    font-size: .79rem;
   }
   .hp [data-s] {
     height: 180vh;
@@ -1404,7 +1415,7 @@ html:has(.hp) {
   .hp #templates .st>.w {
     padding-top: 88px;
     padding-bottom: 70px;
-    background: linear-gradient(var(--fade) 78%,transparent);
+    background: linear-gradient(transparent,var(--fade) 56px calc(100% - 52px),transparent);
   }
   .hp #templates h2 {
     font-size: clamp(2rem,8.6vw,2.7rem) !important;
@@ -1424,7 +1435,7 @@ html:has(.hp) {
   .hp .st.t>.w {
     padding-top: 84px;
     padding-bottom: 44px;
-    background: linear-gradient(var(--fade) 72%,transparent);
+    background: linear-gradient(transparent,var(--fade) 56px calc(100% - 34px),transparent);
   }
   .hp .t .lead {
     margin: 6px auto 0;
@@ -1691,7 +1702,7 @@ html:has(.hp) {
     margin-right: auto;
   }
 }
-@media (max-width:409px) {
+@media (max-width:469px) {
   .hp .top>div {
     padding-left: 10px;
   }
@@ -1704,6 +1715,21 @@ html:has(.hp) {
   }
   .hp .menu nav .sw2 {
     display: block;
+  }
+}
+@media (max-width:409px) {
+  .hp .roles button {
+    flex: 1;
+    font-size: .93rem;
+  }
+  .hp .trk a {
+    padding: 9px 6px;
+  }
+  .hp .trk a small {
+    font-size: .74rem;
+  }
+  .hp .roles span {
+    display: none;
   }
 }
 @media (max-width:379px) {
@@ -1793,7 +1819,7 @@ html:has(.hp) {
 .hp .menu nav .sw2 {
   display: none;
 }
-@media (max-width:409px) {
+@media (max-width:469px) {
   .hp .menu nav .sw2 {
     display: block;
   }

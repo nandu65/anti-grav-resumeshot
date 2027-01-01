@@ -515,9 +515,9 @@ export function ResumeContextMenu({
         left: `${coords.x}px`,
         top: `${coords.y}px`,
         zIndex: 99999,
-        maxHeight: "calc(100vh - 28px)",
+        maxHeight: "calc(100dvh - 28px)",
       }}
-      className="w-[340px] max-w-[calc(100vw-28px)] max-h-[calc(100vh-28px)] overflow-y-auto overscroll-contain bg-popover/95 text-popover-foreground backdrop-blur-md border border-border shadow-2xl rounded-xl p-2.5 font-sans text-xs animate-in fade-in-50 zoom-in-95 duration-100 select-none ring-1 ring-border/50"
+      className="w-[340px] max-w-[calc(100vw-28px)] max-h-[calc(100dvh-28px)] overflow-y-auto overscroll-contain bg-popover/95 text-popover-foreground backdrop-blur-md border border-border shadow-2xl rounded-xl p-2.5 font-sans text-xs animate-in fade-in-50 zoom-in-95 duration-100 select-none ring-1 ring-border/50"
       onContextMenu={e => e.preventDefault()}
       onMouseDown={e => {
         // Prevent clicking context menu from de-selecting or blurring editable text

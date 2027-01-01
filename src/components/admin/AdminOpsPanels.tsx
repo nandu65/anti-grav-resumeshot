@@ -268,7 +268,7 @@ export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => voi
       </Dialog>
 
       <Dialog open={!!viewContent} onOpenChange={(v) => !v && setViewContent(null)}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {viewContent?.title || viewContent?.role || "Content"}
@@ -279,8 +279,8 @@ export function AdminOpsPanels({ selectUser }: { selectUser: (id: string) => voi
           {viewContent && (
             <Tabs defaultValue="jd">
               <TabsList><TabsTrigger value="jd">Job description</TabsTrigger><TabsTrigger value="resume">Resume</TabsTrigger></TabsList>
-              <TabsContent value="jd"><pre className="text-xs whitespace-pre-wrap bg-muted/40 p-3 rounded max-h-[50vh] overflow-y-auto">{viewContent.job_description}</pre></TabsContent>
-              <TabsContent value="resume"><pre className="text-xs whitespace-pre-wrap bg-muted/40 p-3 rounded max-h-[50vh] overflow-y-auto">{viewContent.resume_text}</pre></TabsContent>
+              <TabsContent value="jd"><pre className="text-xs whitespace-pre-wrap bg-muted/40 p-3 rounded max-h-[50dvh] overflow-y-auto">{viewContent.job_description}</pre></TabsContent>
+              <TabsContent value="resume"><pre className="text-xs whitespace-pre-wrap bg-muted/40 p-3 rounded max-h-[50dvh] overflow-y-auto">{viewContent.resume_text}</pre></TabsContent>
             </Tabs>
           )}
           <DialogFooter className="gap-2">
