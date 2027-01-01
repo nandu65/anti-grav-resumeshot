@@ -54,9 +54,9 @@ serve(async (req) => {
       missing = opt.missing_keywords || [];
     }
     if (!resumeText.trim() || !jobText.trim()) throw new UserError("Add your resume and the job description first.");
-    await requirePro(userData.user.id, "Skill gap analysis comes");
+    const plan = await requirePro(userData.user.id, "Skill gap analysis comes");
     if (!(await isUnderHourlyLimit(userData.user.id, "skill-gap", 20))) throw new UserError(HOURLY_LIMIT_MESSAGE, 429);
-    await requireMonthlyRoom(userData.user.id, "skill-gap", 30, "skill gap checks");
+    await requireMonthlyRoom(userData.user.id, "skill-gap", plan === "max" ? 60 : 30, "skill gap checks");
 
     const startedAt = Date.now();
     const sysMsg = `You are a career coach. Identify skill gaps between a resume and a target role, and recommend SPECIFIC, real, well-known courses, certifications, or learning resources. Return STRICT JSON only.

@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getFunctionErrorBody } from "@/lib/functionError";
-import { PRO_PRICE } from "@/lib/prices";
+import { MAX_PRICE, PRO_PRICE } from "@/lib/prices";
 
 declare global {
   interface Window {
@@ -43,7 +43,7 @@ function loadRazorpayScript(): Promise<boolean> {
 
 export interface PayOptions {
   /** What is being bought, when the server sets the price itself. */
-  product?: "resume_pass" | "pro_pack";
+  product?: "resume_pass" | "pro_pack" | "max_pack";
   /** Amount in rupees (will be converted to paise). */
   amountInRupees: number;
   currency?: string;
@@ -156,7 +156,7 @@ export async function payWithRazorpay(opts: PayOptions): Promise<PayResult> {
 // ---------- Subscriptions (autopay) ----------
 
 export interface SubscribeOptions {
-  tier: "pro";
+  tier: "pro" | "max";
   name?: string;
   description?: string;
   prefill?: { name?: string; email?: string; contact?: string };
@@ -197,7 +197,7 @@ export async function subscribeWithRazorpay(
       subscription_id: data.subscription_id,
       name: opts.name ?? "ResumeShot",
       description:
-        opts.description ?? `Pro · ${PRO_PRICE}/month (autopay)`,
+        opts.description ?? (opts.tier === "max" ? `Max · ${MAX_PRICE}/month (autopay)` : `Pro · ${PRO_PRICE}/month (autopay)`),
       prefill: opts.prefill ?? { email: data.email },
       theme: opts.theme ?? { color: "#6366f1" },
       modal: {

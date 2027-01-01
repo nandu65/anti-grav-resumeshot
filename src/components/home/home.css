@@ -899,9 +899,9 @@ html:has(.hp) {
 }
 .hp .pg {
   display: grid;
-  grid-template-columns: repeat(3,1fr);
-  gap: 20px;
-  max-width: 1040px;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 16px;
+  max-width: 1200px;
   margin: 44px auto 26px;
 }
 .hp .pc {
@@ -910,7 +910,7 @@ html:has(.hp) {
   background: var(--card);
   color: var(--ink);
   border-radius: var(--r);
-  padding: 32px;
+  padding: 28px 24px;
   min-height: 440px;
   box-shadow: 0 50px 80px -46px #000c;
   transition: transform .35s var(--ease);
@@ -920,7 +920,8 @@ html:has(.hp) {
   background: var(--mark);
 }
 .hp .pc>b {
-  font-size: 3.6rem;
+  white-space: nowrap;
+  font-size: 3rem;
   font-weight: 750;
   letter-spacing: -.05em;
   line-height: 1;
@@ -961,6 +962,18 @@ html:has(.hp) {
 }
 .hp .pc .btn {
   margin-top: 22px;
+}
+@media (max-width:1160px) {
+  .hp .pg {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    max-width: 760px;
+  }
+  .hp .pc {
+    min-height: 0;
+  }
+  .hp .for {
+    min-height: 0;
+  }
 }
 .hp .more {
   text-align: center;

@@ -39,7 +39,7 @@ const DEFAULT_STEPS: TourStep[] = [
   {
     target: '[data-tour="pricing"]',
     title: "Pricing",
-    body: "Start free. Pay ₹49 once for one more resume, or ₹149 a month for everything.",
+    body: "Start free. Pay ₹49 once for one more resume, or go monthly from ₹149.",
     placement: "top",
   },
   {

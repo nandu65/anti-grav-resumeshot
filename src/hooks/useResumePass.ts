@@ -9,9 +9,10 @@ export { RESUME_PRICE } from "@/lib/prices";
 const PRODUCTS = {
   resume_pass: { rupees: 49, description: "One resume, paid once", item: "resume" },
   pro_pack: { rupees: 349, description: "3 months of Pro, paid once", item: "pack" },
+  max_pack: { rupees: 599, description: "3 months of Max, paid once", item: "max_pack" },
 } as const;
 
-/** Buys one resume, or 3 months of Pro, with a single payment. `paid` is true once Razorpay took it; `ready` once it can be used. */
+/** Buys one resume, or 3 months of Pro or Max, with a single payment. `paid` is true once Razorpay took it; `ready` once it can be used. */
 export function useResumePass() {
   const { user } = useAuth();
   const { refresh, recordCheckout } = useNotifications();

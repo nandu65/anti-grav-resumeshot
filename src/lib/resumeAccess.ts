@@ -9,11 +9,14 @@ export interface ResumeAccess {
   allowed: boolean;
   /** What covers it: a plan, a paid resume, the same free resume again, an unused paid resume, or a free one. */
   source?: "plan" | "pass" | "again" | "new_pass" | "free";
-  reason?: "limit" | "format" | "no_name" | "no_profile" | "names";
+  reason?: "limit" | "format" | "no_name" | "no_profile" | "names" | "word";
+  /** This resume can be downloaded as a Word file: with Max, or bought when Word was included. */
+  word?: boolean;
   counted_by?: "account" | "device";
+  plan?: string;
   free_left?: number;
   free_limit?: number;
-  /** Pro: how many more names can be used now, and when the next place opens if there are none. */
+  /** Pro and Max: how many more names can be used now, and when the next place opens if there are none. */
   names_left?: number;
   names_limit?: number;
   new_name?: boolean;

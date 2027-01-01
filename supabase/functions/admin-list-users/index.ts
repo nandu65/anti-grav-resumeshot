@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     let revenuePaise = 0;
     let cancelled = 0;
     let failed = 0;
-    const counts = { free: 0, basic: 0, pro: 0 };
+    const counts = { free: 0, basic: 0, pro: 0, max: 0 };
     (profiles || []).forEach((p: any) => {
       if (counts[p.plan as keyof typeof counts] !== undefined) counts[p.plan as keyof typeof counts]++;
       // Earlier subscribers pay their own price; plans given by an admin have none.
@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
       .sort((a, b) => b.cost - a.cost);
 
 
-    const activeSubs = counts.basic + counts.pro;
+    const activeSubs = counts.basic + counts.pro + counts.max;
     const churnRate = activeSubs + cancelled > 0 ? (cancelled / (activeSubs + cancelled)) * 100 : 0;
     const conversionRate = (profiles?.length || 0) > 0 ? (activeSubs / (profiles?.length || 1)) * 100 : 0;
 

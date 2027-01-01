@@ -43,7 +43,7 @@ export function FreeResumesPanel({ call }: { call: Call }) {
     { label: "People who wanted one more", value: stats.wanted_more },
     { label: "Of those, paid", value: stats.then_paid },
     { label: "₹49 resumes sold", value: stats.passes_sold },
-    { label: "₹349 packs sold", value: stats.packs_sold ?? 0 },
+    { label: "3-month packs sold", value: stats.packs_sold ?? 0 },
   ];
 
   return (

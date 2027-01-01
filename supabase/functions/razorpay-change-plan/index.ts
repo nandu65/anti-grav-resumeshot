@@ -2,7 +2,7 @@
 // Razorpay subscription, applied at the end of the current billing cycle.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { getProPlanId } from "../_shared/proPlan.ts";
+import { getMonthlyPlanId, isPaidTier, PLAN_NAME } from "../_shared/proPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -55,10 +55,10 @@ Deno.serve(async (req) => {
     if (!subId) return new Response(JSON.stringify({ error: "No active subscription" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // Someone already on Pro keeps the price they joined at.
-    if (profile?.plan === "pro") return new Response(JSON.stringify({ error: "You're already on the Pro plan." }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (isPaidTier(profile?.plan)) return new Response(JSON.stringify({ error: `You're already on the ${PLAN_NAME[profile.plan]} plan.` }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const auth = btoa(`${KEY_ID}:${KEY_SECRET}`);
-    const planId = await getProPlanId(admin, (path, body) => rzp(path, auth, { method: "POST", body: JSON.stringify(body) }));
+    const planId = await getMonthlyPlanId(admin, "pro", (path, body) => rzp(path, auth, { method: "POST", body: JSON.stringify(body) }));
 
     // Schedule plan change at the end of current cycle
     const updated = await rzp(`/subscriptions/${subId}`, auth, {

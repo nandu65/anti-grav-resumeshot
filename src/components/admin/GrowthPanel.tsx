@@ -274,7 +274,7 @@ function BroadcastForm({ onSent }: { onSent: () => void }) {
               <div><Label className="text-xs">Plan</Label>
                 <Select value={form.segment.plan} onValueChange={(v) => setForm({ ...form, segment: { ...form.segment, plan: v } })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="all">All</SelectItem><SelectItem value="free">Free</SelectItem><SelectItem value="basic">Basic</SelectItem><SelectItem value="pro">Pro</SelectItem></SelectContent>
+                  <SelectContent><SelectItem value="all">All</SelectItem><SelectItem value="free">Free</SelectItem><SelectItem value="basic">Basic</SelectItem><SelectItem value="pro">Pro</SelectItem><SelectItem value="max">Max</SelectItem></SelectContent>
                 </Select>
               </div>
               <div><Label className="text-xs">Active last N days</Label><Input type="number" placeholder="e.g. 7" value={form.segment.active_days} onChange={(e) => setForm({ ...form, segment: { ...form.segment, active_days: e.target.value } })} /></div>
@@ -296,7 +296,7 @@ function BroadcastForm({ onSent }: { onSent: () => void }) {
 
 function FlagForm({ existing, onSaved }: { existing?: any; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<any>(existing || { key: "", description: "", enabled: true, plans: ["free", "basic", "pro"], rollout_percent: 100 });
+  const [form, setForm] = useState<any>(existing || { key: "", description: "", enabled: true, plans: ["free", "basic", "pro", "max"], rollout_percent: 100 });
   useEffect(() => { if (open && existing) setForm(existing); }, [open, existing]);
   const toggle = (p: string) => setForm({ ...form, plans: form.plans.includes(p) ? form.plans.filter((x: string) => x !== p) : [...form.plans, p] });
   const save = async () => { const r = await call("upsert_flag", form); if (r) { toast({ title: "Saved" }); setOpen(false); onSaved(); } };
@@ -311,7 +311,7 @@ function FlagForm({ existing, onSaved }: { existing?: any; onSaved: () => void }
           <div>
             <Label>Plans</Label>
             <div className="flex gap-2 mt-1">
-              {["free", "basic", "pro"].map((p) => (
+              {["free", "basic", "pro", "max"].map((p) => (
                 <Button key={p} size="sm" variant={form.plans.includes(p) ? "default" : "outline"} onClick={() => toggle(p)}>{p}</Button>
               ))}
             </div>

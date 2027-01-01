@@ -260,6 +260,7 @@ export default function Admin() {
     { name: "Free", value: data.counts.free ?? 0 },
     { name: "Basic", value: data.counts.basic ?? 0 },
     { name: "Pro", value: data.counts.pro ?? 0 },
+    { name: "Max", value: data.counts.max ?? 0 },
   ] : [];
 
   const abRows = data ? (["a49", "b99", "c149"] as const).map((v) => {
@@ -539,7 +540,7 @@ export default function Admin() {
                       onClick={() => r.user_id !== "anonymous" && setSelectedUser(r.user_id)}
                     >
                       <TableCell className="font-medium max-w-[220px] truncate">{r.email || r.user_id}</TableCell>
-                      <TableCell><Badge variant={r.plan === "pro" || r.plan === "basic" ? "default" : "secondary"}>{r.plan || "—"}</Badge></TableCell>
+                      <TableCell><Badge variant={r.plan && r.plan !== "free" ? "default" : "secondary"}>{r.plan || "—"}</Badge></TableCell>
                       <TableCell>{r.calls.toLocaleString()}</TableCell>
                       <TableCell>{r.input.toLocaleString()}</TableCell>
                       <TableCell>{r.output.toLocaleString()}</TableCell>
@@ -592,7 +593,7 @@ export default function Admin() {
                     <SelectItem value="all">All plans</SelectItem>
                     <SelectItem value="free">Free</SelectItem>
                     <SelectItem value="basic">Basic</SelectItem>
-                    <SelectItem value="pro">Pro</SelectItem>
+                    <SelectItem value="pro">Pro</SelectItem><SelectItem value="max">Max</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -636,7 +637,7 @@ export default function Admin() {
                             <SelectContent>
                               <SelectItem value="free">Free</SelectItem>
                               <SelectItem value="basic">Basic</SelectItem>
-                              <SelectItem value="pro">Pro</SelectItem>
+                              <SelectItem value="pro">Pro</SelectItem><SelectItem value="max">Max</SelectItem>
                             </SelectContent>
                           </Select>
                         </TableCell>

@@ -2,7 +2,7 @@
 export interface ResumeUse {
   allowed: boolean;
   source?: "plan" | "pass" | "again" | "new_pass" | "free";
-  reason?: "limit" | "format" | "no_name" | "no_profile" | "names";
+  reason?: "limit" | "format" | "no_name" | "no_profile" | "names" | "word";
   counted_by?: "account" | "device";
   plan?: string;
   free_left?: number;

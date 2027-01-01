@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
-import { usePlan } from "@/hooks/usePlan";
+import { hasPro, usePlan } from "@/hooks/usePlan";
 import { PRO_CHECKS, PRO_PRICE } from "@/lib/prices";
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
 /** A tool that comes with Pro. Everyone else sees an example of what it makes. The server checks the plan too. */
 export function ProTool({ title, desc, sample, children }: Props) {
   const plan = usePlan();
-  if (plan === "pro") return <>{children}</>;
+  if (hasPro(plan)) return <>{children}</>;
 
   return (
     <div className="min-h-screen bg-background">

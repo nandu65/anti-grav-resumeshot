@@ -13,9 +13,9 @@ const corsHeaders = {
 
 /**
  * One-time products, delivered by complete_order_payment:
- * one resume (PDF and Word, AI polish, 3 job checks), and 3 months of Pro without autopay.
+ * one resume (PDF, AI polish, 3 job checks), and 3 months of Pro or Max without autopay.
  */
-const PRODUCT_PAISE: Record<string, number> = { resume_pass: 4900, pro_pack: 34900 };
+const PRODUCT_PAISE: Record<string, number> = { resume_pass: 4900, pro_pack: 34900, max_pack: 59900 };
 /** Subscriptions that can still take money. */
 const LIVE_AUTOPAY = ["active", "pending", "paused", "halted"];
 
@@ -72,13 +72,16 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
 
     if (product && !userId) return j({ error: "Unauthorized" }, 401);
-    if (product === "pro_pack") {
+    if (product === "pro_pack" || product === "max_pack") {
       const { data: profile, error: profileErr } = await admin.from("profiles")
-        .select("subscription_status, razorpay_subscription_id").eq("user_id", userId).maybeSingle();
+        .select("plan, plan_ends_at, subscription_status, razorpay_subscription_id").eq("user_id", userId).maybeSingle();
       if (profileErr || !profile) throw new Error("We couldn't start the payment. Please try again.");
       // Otherwise they would pay for the same months twice.
       if (profile.razorpay_subscription_id && LIVE_AUTOPAY.includes(profile.subscription_status)) {
-        return j({ error: "You still have monthly autopay. Cancel it on the Pricing page first. You keep the days you've paid for, and the 3 months start after them." }, 409);
+        return j({ error: "You still have monthly autopay. Cancel it on the Pricing page first. The days you've paid for still count." }, 409);
+      }
+      if (product === "pro_pack" && profile.plan === "max" && !(Date.parse(profile.plan_ends_at ?? "") <= Date.now())) {
+        return j({ error: "You already have Max, which includes everything in Pro. You can buy Pro once Max ends." }, 409);
       }
     }
     if (product === "resume_pass") {

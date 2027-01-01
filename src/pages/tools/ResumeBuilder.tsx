@@ -3062,7 +3062,7 @@ export default function ResumeBuilder() {
                               <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Working on your wording</>
                             ) : "Polish my resume"}
                           </Button>
-                          <p className="text-sm text-muted-foreground">Your first polish is free. After that it comes with the one-time ₹49 resume and with Pro.</p>
+                          <p className="text-sm text-muted-foreground">Your first polish is free. After that it comes with the one-time ₹49 resume, Pro and Max.</p>
 
                           {loading && (
                             <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-500">

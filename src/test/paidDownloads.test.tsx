@@ -123,7 +123,7 @@ describe("downloading", () => {
     askForResume.mockResolvedValue({ allowed: true, source: "plan", new_name: true, names_left: 2, names_limit: 3 });
     show();
     fireEvent.click(screen.getByText("Get it"));
-    expect(await screen.findByText("Pro covers 3 names a month. You have 2 left.")).toBeInTheDocument();
+    expect(await screen.findByText("Your plan covers 3 names a month. You have 2 left.")).toBeInTheDocument();
     expect(make).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => expect(make).toHaveBeenCalledTimes(2));
@@ -140,12 +140,23 @@ describe("downloading", () => {
     expect(make).not.toHaveBeenCalled();
   });
 
-  it("goes back to the choice when the payment window is closed", async () => {
-    askForResume.mockResolvedValue({ allowed: false, reason: "format", free_limit: 2, free_left: 1 });
-    buy.mockResolvedValue({ paid: false, ready: false });
+  it("offers Max, not ₹49, for a Word file", async () => {
+    askForResume.mockResolvedValue({ allowed: false, reason: "word", plan: "free", word: false, free_limit: 2, free_left: 1 });
     show("docx");
     fireEvent.click(screen.getByText("Get it"));
-    expect(await screen.findByText(/The PDF is still free for you/)).toBeInTheDocument();
+    expect(await screen.findByText("Word files come with Max")).toBeInTheDocument();
+    expect(screen.getByText(/The PDF is still free for you/)).toBeInTheDocument();
+    expect(screen.queryByText("Pay ₹49 once")).toBeNull();
+    expect(screen.getByText("See Max")).toHaveAttribute("href", "/pricing?plan=max");
+    expect(make).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the choice when the payment window is closed", async () => {
+    askForResume.mockResolvedValue({ allowed: false, reason: "limit", free_limit: 2, free_left: 0 });
+    buy.mockResolvedValue({ paid: false, ready: false });
+    show();
+    fireEvent.click(screen.getByText("Get it"));
+    await screen.findByText("Pay ₹49 once");
     await act(async () => { fireEvent.click(screen.getByText("Pay ₹49 once")); });
     expect(await screen.findByText("Pay ₹49 once")).toBeInTheDocument();
     expect(make).not.toHaveBeenCalled();

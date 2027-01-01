@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
         const segment = body.segment || {};
         // Build segment
         let q = admin.from("profiles").select("user_id,email,plan,scans_used_month,created_at").limit(20000);
-        if (segment.plan && ["free", "basic", "pro"].includes(segment.plan)) q = q.eq("plan", segment.plan);
+        if (segment.plan && ["free", "basic", "pro", "max"].includes(segment.plan)) q = q.eq("plan", segment.plan);
         if (segment.min_scans != null) q = q.gte("scans_used_month", Number(segment.min_scans));
         if (segment.max_scans != null) q = q.lte("scans_used_month", Number(segment.max_scans));
         if (segment.created_after) q = q.gte("created_at", new Date(segment.created_after).toISOString());
@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
           key,
           description: body.description ? String(body.description) : null,
           enabled: !!body.enabled,
-          plans: Array.isArray(body.plans) && body.plans.length ? body.plans.filter((p: any) => ["free", "basic", "pro"].includes(p)) : ["free", "basic", "pro"],
+          plans: Array.isArray(body.plans) && body.plans.length ? body.plans.filter((p: any) => ["free", "basic", "pro", "max"].includes(p)) : ["free", "basic", "pro", "max"],
           rollout_percent: Math.max(0, Math.min(100, Math.floor(Number(body.rollout_percent) ?? 100))),
           updated_by: user.email,
         };

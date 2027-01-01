@@ -10,6 +10,7 @@ import { checkRewrite, supportedSentences, TRUTH_RULES } from "../_shared/factCh
 const MAX_PROFILE_CHARS = 60_000;
 /** AI polishes every 30 days, with Pro and with the one-time ₹49 resume. */
 const PRO_POLISHES = 100;
+const MAX_POLISHES = 200;
 const RESUME_POLISHES = 30;
 
 const corsHeaders = {
@@ -88,7 +89,7 @@ serve(async (req) => {
     if (!access.allowed) {
       if (access.reason === "no_name") throw new UserError("Add your name first.");
       return new Response(
-        JSON.stringify({ error: "You've used your free AI polish. It comes with the one-time ₹49 resume and with Pro.", code: "polish_limit" }),
+        JSON.stringify({ error: "You've used your free AI polish. It comes with the one-time ₹49 resume, Pro and Max.", code: "polish_limit" }),
         { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -100,7 +101,7 @@ serve(async (req) => {
     }
 
     if (access.source !== "free" && !access.no_limits) {
-      await requireMonthlyRoom(userData.user.id, "resume-builder", access.source === "plan" ? PRO_POLISHES : RESUME_POLISHES, "AI polishes");
+      await requireMonthlyRoom(userData.user.id, "resume-builder", access.source !== "plan" ? RESUME_POLISHES : access.plan === "max" ? MAX_POLISHES : PRO_POLISHES, "AI polishes");
     }
 
     const startedAt = Date.now();

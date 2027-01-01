@@ -6,8 +6,8 @@ import { TEMPLATES } from "@/lib/resumeTemplates";
 import { buildTailoredResume, hasResumeContent } from "@/lib/tailoredResume";
 import { getFunctionErrorBody, getFunctionErrorMessage } from "@/lib/functionError";
 import { getPricingVariant } from "@/lib/abTest";
-import { PRO_NAMES, PRO_POLISHES, RESUME_POLISHES, PACK_PRICE, PRO_PRICE, RESUME_PRICE } from "@/lib/prices";
-import { PRO_MONTHLY_PAISE } from "../../supabase/functions/_shared/proPlan";
+import { FREE_TRACKED_JOBS, MAX_CHECKS, MAX_NAMES, MAX_PACK_PRICE, MAX_POLISHES, MAX_PRICE, PRO_CHECKS, PRO_NAMES, PRO_POLISHES, RESUME_POLISHES, PACK_PRICE, PRO_PRICE, RESUME_PRICE } from "@/lib/prices";
+import { MONTHLY_PAISE } from "../../supabase/functions/_shared/proPlan";
 import { openTailoredResumeInBuilder } from "@/lib/builder/openTailoredResume";
 import { getScopedItem, setScopedItem } from "@/lib/builder/userScopedStorage";
 import { isPrivateOrReservedIp } from "../../supabase/functions/_shared/safeUrl";
@@ -131,15 +131,20 @@ describe("function errors", () => {
 
 it("always shows the price the server charges", () => {
   localStorage.setItem("rs_pricing_variant_v1", "a49");
-  expect(PRO_PRICE).toBe(`₹${PRO_MONTHLY_PAISE / 100}`);
+  expect(PRO_PRICE).toBe(`₹${MONTHLY_PAISE.pro / 100}`);
+  expect(MAX_PRICE).toBe(`₹${MONTHLY_PAISE.max / 100}`);
   expect(getPricingVariant()).toBe("c149");
   const order = readFileSync("supabase/functions/razorpay-create-order/index.ts", "utf8");
   expect(order).toContain(`resume_pass: ${Number(RESUME_PRICE.slice(1)) * 100}`);
-  expect(order).toContain(`pro_pack: ${Number(PACK_PRICE.slice(1)) * 100}`);
+  expect(order).toContain(`pro_pack: ${Number(PACK_PRICE.slice(1)) * 100}, max_pack: ${Number(MAX_PACK_PRICE.slice(1)) * 100}`);
   const polish = readFileSync("supabase/functions/generate-resume/index.ts", "utf8");
   expect(polish).toContain(`PRO_POLISHES = ${PRO_POLISHES};`);
+  expect(polish).toContain(`MAX_POLISHES = ${MAX_POLISHES};`);
   expect(polish).toContain(`RESUME_POLISHES = ${RESUME_POLISHES};`);
-  expect(readFileSync("supabase/migrations/20270101100000_pro_limits.sql", "utf8")).toContain(`max_names int := ${PRO_NAMES};`);
+  const database = readFileSync("supabase/migrations/20270102100000_max_plan.sql", "utf8");
+  expect(database).toContain(`WHEN 'max' THEN ${MAX_NAMES} ELSE ${PRO_NAMES} END`);
+  expect(database).toContain(`WHEN 'max' THEN ${MAX_CHECKS} WHEN 'pro' THEN ${PRO_CHECKS}`);
+  expect(database).toContain(`>= ${FREE_TRACKED_JOBS} THEN`);
 });
 
 describe("outbound address checks", () => {

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuth } from "@/hooks/useAuth";
 import { RESUME_PRICE, useResumePass } from "@/hooks/useResumePass";
 import { askForResume, freeResumes, useFreeResumeLimit, type ResumeAccess, type ResumeFormat } from "@/lib/resumeAccess";
-import { PRO_PRICE, RESUME_CHECKS } from "@/lib/prices";
+import { MAX_NAMES, MAX_PRICE, PRO_PRICE, RESUME_CHECKS } from "@/lib/prices";
 import { carryGuestWork } from "@/lib/builder/guestWork";
 
 interface Request {
@@ -20,14 +20,14 @@ interface Request {
 type View =
   | { kind: "sign-in" }
   | { kind: "confirm"; request: Request; access: ResumeAccess }
-  | { kind: "pay"; request?: Request; access?: ResumeAccess; reason: "limit" | "format" | "polish" | "names" }
+  | { kind: "pay"; request?: Request; access?: ResumeAccess; reason: "limit" | "format" | "polish" | "names" | "word" }
   | { kind: "delayed" };
 
 const PAYMENT_WAIT_MS = 60_000;
 
 const dayAndMonth = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 
-/** Pro's first name is normally the person's own, so only the next ones are worth a question. */
+/** The first name on Pro or Max is normally the person's own, so only the next ones are worth a question. */
 const takesAnotherName = (a: ResumeAccess) => a.source === "plan" && a.new_name === true && (a.names_left ?? 0) < (a.names_limit ?? 0);
 
 /**
@@ -59,7 +59,7 @@ export function useResumeDownload(page: string) {
   }, []);
 
   const askToPay = (request: Request, access: ResumeAccess) =>
-    setView({ kind: "pay", request, access, reason: access.reason === "format" || access.reason === "names" ? access.reason : "limit" });
+    setView({ kind: "pay", request, access, reason: access.reason === "format" || access.reason === "names" || access.reason === "word" ? access.reason : "limit" });
 
   const count = useCallback(async (request: Request) => {
     const access = await askForResume(request.name, request.format, true);
@@ -130,8 +130,8 @@ export function useResumeDownload(page: string) {
                 {view.access.source === "free"
                   ? `You have ${view.access.free_left} of ${freeResumes(view.access.free_limit ?? freeLimit)} left.`
                   : view.access.source === "plan"
-                  ? `Pro covers ${view.access.names_limit} names a month. You have ${view.access.names_left} left.`
-                  : "Download it as PDF or Word, as often as you like."}
+                  ? `Your plan covers ${view.access.names_limit} names a month. You have ${view.access.names_left} left.`
+                  : `Download it as ${view.access.word ? "PDF or Word" : "PDF"}, as often as you like.`}
               </DialogDescription>
             </DialogHeader>
             <div className="rounded-lg bg-background p-4">
@@ -148,11 +148,34 @@ export function useResumeDownload(page: string) {
           </>
         )}
 
-        {view?.kind === "pay" && (
+        {view?.kind === "pay" && view.reason === "word" && (
+          <>
+            <DialogHeader className="text-left">
+              <DialogTitle className="font-display text-2xl">Word files come with Max</DialogTitle>
+              <DialogDescription className="text-base">
+                {view.access?.plan !== "free" || (view.access?.free_left ?? 0) === 0 ? "To download a PDF, pick PDF in the menu. " : "The PDF is still free for you. "}Your work is saved.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="rounded-lg border border-primary p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold">Max</span>
+                <span><strong className="font-display text-2xl">{MAX_PRICE}</strong> <span className="text-sm text-muted-foreground">a month</span></span>
+              </div>
+              <ul className="mt-3 space-y-1.5">
+                {["Word and PDF, as often as you like", `Resumes for ${MAX_NAMES} names a month`, "Everything in Pro, with higher limits", "Cancel anytime"].map((line) => (
+                  <li key={line} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" /> {line}</li>
+                ))}
+              </ul>
+              <Button asChild className="mt-4 h-12 w-full text-base"><Link to="/pricing?plan=max">See Max</Link></Button>
+            </div>
+          </>
+        )}
+
+        {view?.kind === "pay" && view.reason !== "word" && (
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="font-display text-2xl">
-                {view.reason === "format" ? `${view.request?.format === "docx" ? "Word files are" : "This file type is"} for paid resumes`
+                {view.reason === "format" ? "This file type is for paid resumes"
                   : view.reason === "polish" ? "You've used your free polish"
                   : view.reason === "names" ? `You've used your ${view.access?.names_limit} names this month`
                   : view.access?.free_limit === 0 ? "Download this resume"
@@ -162,7 +185,7 @@ export function useResumeDownload(page: string) {
               <DialogDescription className="text-base">
                 {view.reason === "format" && (view.access?.free_left ?? 0) > 0 ? "The PDF is still free for you. "
                   : view.reason === "limit" && view.access?.counted_by === "device" ? "They're counted per device, so another account won't add more. "
-                  : view.reason === "names" ? `Pro covers your own resume and a few more, in as many versions as you like.${view.access?.next_at ? ` The next place opens on ${dayAndMonth(view.access.next_at)}.` : ""} ` : ""}
+                  : view.reason === "names" ? `Your plan covers your own resume and a few more, in as many versions as you like.${view.access?.next_at ? ` The next place opens on ${dayAndMonth(view.access.next_at)}.` : ""} ` : ""}
                 Your work is saved.
               </DialogDescription>
             </DialogHeader>
@@ -172,7 +195,7 @@ export function useResumeDownload(page: string) {
                 <span><strong className="font-display text-2xl">{RESUME_PRICE}</strong> <span className="text-sm text-muted-foreground">once</span></span>
               </div>
               <ul className="mt-3 space-y-1.5">
-                {["PDF and Word, as often as you like", "AI polish for this resume", `${RESUME_CHECKS} job checks`, "No autopay"].map((line) => (
+                {["PDF, as often as you like", "AI polish for this resume", `${RESUME_CHECKS} job checks`, "No autopay"].map((line) => (
                   <li key={line} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" /> {line}</li>
                 ))}
               </ul>

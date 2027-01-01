@@ -5,6 +5,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { completeOrderPayment } from "../_shared/orderPayment.ts";
+import { isPaidTier, MONTHLY_PAISE, type PaidTier } from "../_shared/proPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,11 +28,12 @@ async function hmacSha256Hex(secret: string, message: string): Promise<string> {
     .join("");
 }
 
-function tierFromNotes(notes: any, planAmount?: number): "basic" | "pro" | null {
-  if (notes?.tier === "basic" || notes?.tier === "pro") return notes.tier;
+function tierFromNotes(notes: any, planAmount?: number): "basic" | PaidTier | null {
+  if (notes?.tier === "basic" || isPaidTier(notes?.tier)) return notes.tier;
   // Fallback by amount
   if (planAmount === 4900) return "basic";
   if (planAmount === 9900 || planAmount === 14900) return "pro";
+  if (planAmount === 24900) return "max";
   return null;
 }
 
@@ -147,7 +149,7 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (prepaid) console.error("A subscription replaced prepaid Pro; check whether the user needs a refund", { userId, subscriptionId, prepaidUntil: current!.plan_ends_at });
+    if (prepaid) console.error("A subscription replaced a prepaid plan; check whether the user needs a refund", { userId, subscriptionId, prepaidUntil: current!.plan_ends_at });
     const isOther = Boolean(currentId) && currentId !== subscriptionId;
     const canStillCharge = ["active", "pending", "halted", "paused"].includes(current?.subscription_status);
     const hasLivePlan = canStillCharge && current!.plan !== "free";
@@ -200,6 +202,13 @@ Deno.serve(async (req) => {
         updates.pending_plan = null;
         if (sub?.current_end) {
           updates.current_period_end = new Date(sub.current_end * 1000).toISOString();
+        }
+        if (eventType === "subscription.activated" && isPaidTier(tier) && tier !== current?.plan) {
+          // A new plan starts with its own checks and price. Its first "charged" event can arrive
+          // while the old plan is still on, and is skipped then.
+          updates.scans_used_month = 0;
+          updates.scan_period_start = new Date().toISOString();
+          updates.plan_price_paise = MONTHLY_PAISE[tier];
         }
         if (eventType === "subscription.charged") {
           updates.scans_used_month = 0;

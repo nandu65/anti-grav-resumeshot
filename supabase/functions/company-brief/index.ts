@@ -106,9 +106,9 @@ serve(async (req) => {
 
     const companyName = text(company).slice(0, 200);
     if (!companyName && !url) throw new UserError("Add the company's name or website first.");
-    await requirePro(userData.user.id, "Company briefs come");
+    const plan = await requirePro(userData.user.id, "Company briefs come");
     if (!(await isUnderHourlyLimit(userData.user.id, "company-brief", 20))) throw new UserError(HOURLY_LIMIT_MESSAGE, 429);
-    await requireMonthlyRoom(userData.user.id, "company-brief", 15, "company briefs");
+    await requireMonthlyRoom(userData.user.id, "company-brief", plan === "max" ? 30 : 15, "company briefs");
 
     let pageText = "";
     let pageUrl = "";

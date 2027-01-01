@@ -17,13 +17,14 @@ export async function getCallerId(req: Request): Promise<string | null> {
   }
 }
 
-/** Throws unless the user has Pro right now. */
-export async function requirePro(userId: string, what: string): Promise<void> {
+/** Throws unless the user has Pro or Max right now. Returns which one, as Max has higher limits. */
+export async function requirePro(userId: string, what: string): Promise<"pro" | "max"> {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data, error } = await admin.from("profiles").select("plan, plan_ends_at").eq("user_id", userId).maybeSingle();
   if (error) throw new Error(`plan check: ${error.message}`);
   const ended = data?.plan_ends_at && Date.parse(data.plan_ends_at) <= Date.now();
-  if (data?.plan !== "pro" || ended) throw new UserError(`${what} with the Pro plan. See the Pricing page.`, 402);
+  if ((data?.plan !== "pro" && data?.plan !== "max") || ended) throw new UserError(`${what} with the Pro plan. See the Pricing page.`, 402);
+  return data.plan;
 }
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;

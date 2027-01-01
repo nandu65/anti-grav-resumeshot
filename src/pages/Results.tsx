@@ -22,7 +22,7 @@ import { openTailoredResumeInBuilder } from "@/lib/builder/openTailoredResume";
 import { buildTailoredResume, hasResumeContent } from "@/lib/tailoredResume";
 import { getFunctionErrorMessage } from "@/lib/functionError";
 import { readCompanyBrief } from "@/lib/companyBrief";
-import { usePlan } from "@/hooks/usePlan";
+import { hasPro, usePlan } from "@/hooks/usePlan";
 import { useResumeDownload } from "@/hooks/useResumeDownload";
 import type { ResumeFormat } from "@/lib/resumeAccess";
 
@@ -133,7 +133,7 @@ export default function Results() {
   }, [plan, gate.busy]);
 
   /** AI rewrites come with Pro only, on screen and in every download. */
-  const withRewrites = plan === "pro";
+  const withRewrites = hasPro(plan);
   /** The resume on screen, plus the skills they confirmed. */
   const shown = useMemo<ResumeData | null>(() => {
     if (!opt) return null;
@@ -209,8 +209,8 @@ export default function Results() {
 
   // Plan-based feature gates
   const isFree = plan === "free" && !hasPass;
-  const isBasic = plan !== "pro" && !isFree;
-  const proOnly = plan === "pro";
+  const isBasic = !hasPro(plan) && !isFree;
+  const proOnly = hasPro(plan);
   const visibleMissingKeywords = isFree ? (opt.missing_keywords ?? []).slice(0, 2) : (opt.missing_keywords ?? []);
   const hiddenMissingCount = isFree ? Math.max(0, (opt.missing_keywords?.length ?? 0) - 2) : 0;
 
@@ -402,7 +402,7 @@ export default function Results() {
                   >
                     <Printer className="h-4 w-4 mr-2 text-muted-foreground" /> Print
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => download("docx", (data) => downloadResumeDocxFromData(data, EXPORT_TEMPLATE))} className="cursor-pointer"><FileText className="h-4 w-4 mr-2" /> Word</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => download("docx", (data) => downloadResumeDocxFromData(data, EXPORT_TEMPLATE))} className="cursor-pointer"><FileText className="h-4 w-4 mr-2" /> Word{plan === "free" && <span className="ml-auto text-xs text-muted-foreground">With Max</span>}</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => download("txt", downloadResumeTxtFromData)} className="cursor-pointer"><FileText className="h-4 w-4 mr-2" /> Plain text</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => download("md", downloadResumeMarkdownFromData)} className="cursor-pointer"><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>
                 </DropdownMenuContent>

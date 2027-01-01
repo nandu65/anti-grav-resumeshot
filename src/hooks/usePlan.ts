@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-export type Plan = "free" | "basic" | "pro";
+export type Plan = "free" | "basic" | "pro" | "max";
+
+/** Max includes everything in Pro. */
+export const hasPro = (plan: string | null | undefined) => plan === "pro" || plan === "max";
 
 /** The signed-in person's plan. `null` until it is known, so paid features are never shown as locked by mistake. */
 export function usePlan(): Plan | null {

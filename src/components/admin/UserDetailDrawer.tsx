@@ -305,7 +305,7 @@ export function UserDetailDrawer({ userId, open, onClose, onChanged }: Props) {
                     <SelectContent>
                       <SelectItem value="free">Free</SelectItem>
                       <SelectItem value="basic">Basic</SelectItem>
-                      <SelectItem value="pro">Pro</SelectItem>
+                      <SelectItem value="pro">Pro</SelectItem><SelectItem value="max">Max</SelectItem>
                     </SelectContent>
                   </Select>
                   <span className="text-xs text-muted-foreground">Comp accounts, refunds, influencers.</span>

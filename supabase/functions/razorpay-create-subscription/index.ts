@@ -3,7 +3,7 @@
 // to the frontend so it can open Razorpay Checkout in subscription mode.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { getProPlanId } from "../_shared/proPlan.ts";
+import { getMonthlyPlanId, isPaidTier, PLAN_NAME } from "../_shared/proPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,8 +11,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
-type Tier = "basic" | "pro";
 
 async function rzpFetch(path: string, auth: string, init?: RequestInit) {
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
@@ -71,14 +69,14 @@ Deno.serve(async (req) => {
     const userEmail = userData.user.email ?? undefined;
 
     const body = await req.json().catch(() => ({}));
-    const tier = body?.tier as Tier;
+    const tier: unknown = body?.tier;
     if (tier === "basic") {
       return new Response(JSON.stringify({ error: "The ₹49 monthly plan is no longer sold. ₹49 now buys one resume, paid once. Refresh the page to see it." }), {
         status: 410,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (tier !== "pro") {
+    if (!isPaidTier(tier)) {
       return new Response(JSON.stringify({ error: "Invalid tier" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -96,22 +94,30 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (profileErr) throw new Error("Could not check your current plan. Please try again.");
     if (profile?.razorpay_subscription_id && profile.plan === tier && profile.subscription_status !== "cancelled") {
-      return new Response(JSON.stringify({ error: `You're already on the ${tier === "pro" ? "Pro" : "Basic"} plan. Refresh the page to see it.` }), {
+      return new Response(JSON.stringify({ error: `You're already on the ${PLAN_NAME[tier]} plan. Refresh the page to see it.` }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Max includes everything in Pro, so this would only take something away.
+    if (tier === "pro" && profile?.plan === "max" && !(Date.parse(profile.plan_ends_at ?? "") <= Date.now())) {
+      return new Response(JSON.stringify({ error: "You already have Max, which includes everything in Pro. To change to Pro, cancel Max and come back when it ends." }), {
         status: 409,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     // Autopay would start now and swallow the months they already paid for.
-    if (profile?.plan === "pro" && profile.subscription_status === "prepaid" && Date.parse(profile.plan_ends_at ?? "") > Date.now()) {
+    if (isPaidTier(profile?.plan) && profile.subscription_status === "prepaid" && Date.parse(profile.plan_ends_at ?? "") > Date.now()) {
       const until = new Date(profile.plan_ends_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-      return new Response(JSON.stringify({ error: `You've already paid for Pro until ${until}. You can start monthly autopay after that.` }), {
+      return new Response(JSON.stringify({ error: `You've already paid for ${PLAN_NAME[profile.plan]} until ${until}. ${tier === profile.plan ? "You can start monthly autopay after that." : "Choose 3 months of Max instead, and your unused Pro days count towards it."}` }), {
         status: 409,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const planId = await getProPlanId(admin, (path, body) => rzpFetch(path, auth, { method: "POST", body: JSON.stringify(body) }));
+    const planId = await getMonthlyPlanId(admin, tier, (path, body) => rzpFetch(path, auth, { method: "POST", body: JSON.stringify(body) }));
 
     // Create subscription
     const subscription = await rzpFetch("/subscriptions", auth, {

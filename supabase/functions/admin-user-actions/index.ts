@@ -8,7 +8,7 @@ const corsHeaders = {
 };
 
 const SITE_URL = "https://resumeshot.in";
-const ALLOWED_PLANS = ["free", "basic", "pro"];
+const ALLOWED_PLANS = ["free", "basic", "pro", "max"];
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

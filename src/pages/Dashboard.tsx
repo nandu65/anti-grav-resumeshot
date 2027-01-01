@@ -239,16 +239,16 @@ export default function Dashboard() {
   };
 
   const plan = profile?.plan ?? "free";
-  const limit = plan === "pro" ? 50 : plan === "basic" ? 10 : 1;
+  const limit = plan === "max" ? 100 : plan === "pro" ? 50 : plan === "basic" ? 10 : 1;
   // Free checks start again on the 1st. The stored count is only cleared by the next check.
   const monthStart = new Date(new Date().toISOString().slice(0, 8) + "01T00:00:00Z").getTime();
   const newMonth = plan === "free" && !!profile?.scan_period_start && Date.parse(profile.scan_period_start) < monthStart;
-  // Prepaid Pro gets a new set every 30 days.
+  // Prepaid plans get a new set every 30 days.
   const newPeriod = newMonth || (profile?.subscription_status === "prepaid" && !!profile.scan_period_start && Date.now() - Date.parse(profile.scan_period_start) > 30 * 86_400_000);
   const used = newPeriod ? 0 : profile?.scans_used_month ?? 0;
   const left = Math.max(0, limit - used);
   const bonus = profile?.bonus_scans ?? 0;
-  const isPaid = plan === "basic" || plan === "pro";
+  const isPaid = plan !== "free";
 
   const levels: { value: RewriteLevel; label: string; desc: string }[] = [
     { value: "light", label: "Light", desc: "Small fixes, your own voice" },

@@ -1,7 +1,7 @@
 import { AlertTriangle, PauseCircle } from "lucide-react";
 import { SupportEmail } from "@/components/Support";
 
-const PLAN_NAMES: Record<string, string> = { basic: "Basic", pro: "Pro" };
+const PLAN_NAMES: Record<string, string> = { basic: "Basic", pro: "Pro", max: "Max" };
 
 interface Props {
   profile: {

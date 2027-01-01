@@ -107,7 +107,7 @@ serve(async (req) => {
       if (!gate?.allowed) {
         return new Response(
           JSON.stringify({
-            error: gate?.plan === "pro" ? "You've used all your job checks for now." : "You've used all your job checks for now. ₹49 adds 3 more and one resume, paid once.",
+            error: ["pro", "max"].includes(gate?.plan) ? "You've used all your job checks for now." : "You've used all your job checks for now. ₹49 adds 3 more and one resume, paid once.",
             code: gate?.reason,
           }),
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },

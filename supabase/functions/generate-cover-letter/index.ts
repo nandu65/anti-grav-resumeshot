@@ -73,9 +73,9 @@ serve(async (req) => {
       });
     }
 
-    await requirePro(userData.user.id, "Cover letters come");
+    const plan = await requirePro(userData.user.id, "Cover letters come");
     if (!(await isUnderHourlyLimit(userData.user.id, "cover-letter", 20))) throw new UserError(HOURLY_LIMIT_MESSAGE, 429);
-    await requireMonthlyRoom(userData.user.id, "cover-letter", 30, "cover letters");
+    await requireMonthlyRoom(userData.user.id, "cover-letter", plan === "max" ? 60 : 30, "cover letters");
 
     const startedAt = Date.now();
     const sysMsg = `You write evidence-grounded cover letters. Tone: ${String(tone).slice(0, 40)}.

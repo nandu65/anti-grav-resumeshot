@@ -215,7 +215,7 @@ export default function RecruiterViewTool() {
             {refused ? (
               <div role="alert" className="mt-4 rounded-lg border border-primary p-4">
                 <p className="font-semibold">{refused.counted_by === "device" ? "This device's free recruiter view is used" : "You've used your free recruiter view"}</p>
-                <p className="mt-1 text-muted-foreground">{RESUME_PRICE} once opens it for one resume, with PDF, Word and AI polish. Pro has no limit, for {PRO_PRICE} a month.</p>
+                <p className="mt-1 text-muted-foreground">{RESUME_PRICE} once opens it for one resume, with PDF and AI polish. Pro has no limit, for {PRO_PRICE} a month.</p>
                 <Button onClick={() => navigate("/pricing")} className="mt-3 h-11">See plans</Button>
               </div>
             ) : plan === "free" && (

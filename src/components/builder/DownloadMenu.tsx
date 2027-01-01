@@ -29,34 +29,35 @@ function useNote(name: string) {
     return () => { current = false; };
   }, [userId, name]);
 
-  if (!userId) return { note: limit > 0 ? `${freeResumes(limit)} when you sign in` : "", paidTypes: true };
-  if (!access) return { note: "", paidTypes: false };
+  if (!userId) return { note: limit > 0 ? `${freeResumes(limit)} when you sign in` : "", paidTypes: true, word: false };
+  if (!access) return { note: "", paidTypes: false, word: true };
+  const word = access.word === true;
   const total = access.free_limit ?? limit;
   switch (access.source) {
-    case "plan": return { note: access.new_name ? `${access.names_left} of ${access.names_limit} names left this month` : "Included in your plan", paidTypes: false };
-    case "pass": return { note: "You've paid for this resume", paidTypes: false };
-    case "new_pass": return { note: "You have a paid resume to use", paidTypes: false };
-    case "again": return { note: "Free to download again today", paidTypes: true };
-    case "free": return { note: `${access.free_left} of ${freeResumes(total)} left`, paidTypes: true };
-    default: return { note: access.reason === "limit" || access.reason === "names" ? "₹49 for this resume, paid once" : "", paidTypes: true };
+    case "plan": return { note: access.new_name ? `${access.names_left} of ${access.names_limit} names left this month` : "Included in your plan", paidTypes: false, word };
+    case "pass": return { note: "You've paid for this resume", paidTypes: false, word };
+    case "new_pass": return { note: "You have a paid resume to use", paidTypes: false, word };
+    case "again": return { note: "Free to download again today", paidTypes: true, word };
+    case "free": return { note: `${access.free_left} of ${freeResumes(total)} left`, paidTypes: true, word };
+    default: return { note: access.reason === "limit" || access.reason === "names" ? "₹49 for this resume, paid once" : "", paidTypes: true, word };
   }
 }
 
 /** Mounted only while the menu is open, so the numbers are always fresh. */
 function MenuItems({ name, paper, busy, onPick }: Props) {
-  const { note, paidTypes } = useNote(name);
-  const items: { choice: DownloadChoice; label: string; hint?: string; Icon: typeof Download; paid?: boolean }[] = [
+  const { note, paidTypes, word } = useNote(name);
+  const items: { choice: DownloadChoice; label: string; hint?: string; Icon: typeof Download; tag?: string }[] = [
     { choice: "pdf", label: "PDF", hint: "Looks the same as on screen", Icon: Download },
     { choice: "print", label: "Print", Icon: Printer },
-    { choice: "docx", label: "Word (.docx)", Icon: FileEdit, paid: true },
-    { choice: "txt", label: "Plain text (.txt)", Icon: FileText, paid: true },
-    { choice: "md", label: "Markdown (.md)", Icon: FileText, paid: true },
+    { choice: "docx", label: "Word (.docx)", Icon: FileEdit, tag: word ? undefined : "With Max" },
+    { choice: "txt", label: "Plain text (.txt)", Icon: FileText, tag: paidTypes ? "Paid" : undefined },
+    { choice: "md", label: "Markdown (.md)", Icon: FileText, tag: paidTypes ? "Paid" : undefined },
   ];
 
   return (
     <>
       {note && <p role="status" className="mx-1 mb-1.5 rounded-md bg-mark px-2.5 py-2 text-sm font-semibold text-mark-foreground">{note}</p>}
-      {items.map(({ choice, label, hint, Icon, paid }) => (
+      {items.map(({ choice, label, hint, Icon, tag }) => (
         <Button
           key={choice}
           variant="ghost"
@@ -69,7 +70,7 @@ function MenuItems({ name, paper, busy, onPick }: Props) {
             <span>{label}</span>
             {hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}
           </span>
-          {paid && paidTypes && <span className="ml-auto text-xs font-normal text-muted-foreground">Paid</span>}
+          {tag && <span className="ml-auto text-xs font-normal text-muted-foreground">{tag}</span>}
         </Button>
       ))}
       <div className="mt-1.5 border-t border-border px-2 pt-1.5 text-xs text-muted-foreground">

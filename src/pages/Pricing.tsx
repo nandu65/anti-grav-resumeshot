@@ -1,7 +1,7 @@
 import { Check, ArrowLeft, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { subscribeWithRazorpay } from "@/lib/razorpay";
@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { trackPricingEvent } from "@/lib/abTest";
-import { PACK_PRICE, PACK_SAVING, PRO_PRICE } from "@/lib/prices";
+import { MAX_PACK_PRICE, MAX_PACK_SAVING, MAX_PRICE, PACK_PRICE, PACK_SAVING, PRO_PRICE } from "@/lib/prices";
 import { PlanTable, type PlanColumn, type PlanId } from "@/components/PlanTable";
 import { getFunctionErrorMessage } from "@/lib/functionError";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -19,8 +19,13 @@ import { AskQuery } from "@/components/Support";
 import { PlanStatusNotice } from "@/components/PlanStatusNotice";
 import { PaymentThanksDialog } from "@/components/PaymentThanksDialog";
 
-type Tier = "free" | "basic" | "pro";
-type ProTerm = "month" | "pack";
+type Tier = "free" | "basic" | "pro" | "max";
+type PaidTier = "pro" | "max";
+type Term = "month" | "pack";
+type OnceItem = "resume" | "pack" | "max_pack";
+
+const PACKS = { pro: "pack", max: "max_pack" } as const;
+const PRODUCTS = { resume: "resume_pass", pack: "pro_pack", max_pack: "max_pack" } as const;
 
 /** Subscriptions that can still take a payment, so they can be cancelled. */
 const LIVE_AUTOPAY = ["active", "pending", "paused", "halted"];
@@ -28,14 +33,15 @@ const longDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { 
 
 export default function Pricing() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { refresh: refreshNotifications, recordCheckout } = useNotifications();
   const { user, loading: authLoading } = useAuth();
   const [loadingTier, setLoadingTier] = useState<PlanId | null>(null);
   const freeLimit = useFreeResumeLimit();
   const { buy } = useResumePass();
-  const [bought, setBought] = useState<{ item: "resume" | "pack"; status: "active" | "delayed" } | null>(null);
-  const [term, setTerm] = useState<ProTerm>("month");
-  const [picked, setPicked] = useState<PlanId>("pro");
+  const [bought, setBought] = useState<{ item: OnceItem; status: "active" | "delayed" } | null>(null);
+  const [term, setTerm] = useState<Term>("month");
+  const [picked, setPicked] = useState<PlanId>(params.get("plan") === "max" ? "max" : "pro");
   const [profile, setProfile] = useState<{
     plan: Tier;
     subscription_status: string;
@@ -48,7 +54,7 @@ export default function Pricing() {
     plan_price_paise: number | null;
   } | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [paidTier, setPaidTier] = useState<"pro" | null>(null);
+  const [paidTier, setPaidTier] = useState<PaidTier | null>(null);
   const [activationDelayed, setActivationDelayed] = useState(false);
 
   const loadProfile = () => {
@@ -96,8 +102,10 @@ export default function Pricing() {
   const status = profile?.subscription_status ?? "";
   const hasPlan = currentPlan !== "free" && status !== "cancelled";
   const canCancel = LIVE_AUTOPAY.includes(status) && (currentPlan !== "free" || status !== "active");
-  // Pro that won't renew by itself can be made longer.
-  const canExtend = currentPlan === "pro" && ["prepaid", "cancelled"].includes(status);
+  const onPro = Boolean(user) && currentPlan === "pro";
+  const onMax = Boolean(user) && currentPlan === "max";
+  // A plan that won't renew by itself can be made longer.
+  const canExtend = (onPro || onMax) && ["prepaid", "cancelled"].includes(status);
   const ownPrice = status === "active" && profile?.plan_price_paise ? `₹${profile.plan_price_paise / 100}` : null;
 
   /** True when the person was sent to sign in first. */
@@ -108,12 +116,12 @@ export default function Pricing() {
     return true;
   };
 
-  const handleBuyOnce = async (item: "resume" | "pack") => {
+  const handleBuyOnce = async (item: OnceItem) => {
     if (needsSignIn()) return;
-    setLoadingTier(item === "pack" ? "pro" : "resume");
+    setLoadingTier(item === "pack" ? "pro" : item === "max_pack" ? "max" : "resume");
     trackPricingEvent("click", item);
     try {
-      const { paid, ready } = await buy(item === "pack" ? "pro_pack" : "resume_pass");
+      const { paid, ready } = await buy(PRODUCTS[item]);
       if (!paid) return;
       trackPricingEvent("success", item);
       setBought({ item, status: ready ? "active" : "delayed" });
@@ -123,9 +131,8 @@ export default function Pricing() {
     }
   };
 
-  const handleSubscribe = async () => {
+  const handleSubscribe = async (tier: PaidTier) => {
     if (needsSignIn()) return;
-    const tier = "pro" as const;
     setLoadingTier(tier);
     trackPricingEvent("click", tier);
     try {
@@ -177,14 +184,21 @@ export default function Pricing() {
   };
 
   const waiting = loadingTier !== null || authLoading || planLoading || waitingForPlan;
-  const onPro = Boolean(user) && currentPlan === "pro";
-  const packOnly = onPro && canExtend;
-  const showPack = packOnly || (term === "pack" && !onPro);
+  /** Without a plan that can be chosen. Someone with days left buys months, so those days still count. */
+  const asPack = onPro || onMax ? canExtend : term === "pack";
+  const buyButton = (tier: PaidTier, label: string) => (
+    <Button onClick={() => (asPack ? handleBuyOnce(PACKS[tier]) : handleSubscribe(tier))} disabled={waiting} className="h-auto min-h-12 w-full whitespace-normal text-base font-semibold">
+      {loadingTier === tier && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+      {loadingTier === tier ? "Opening checkout…" : label}
+    </Button>
+  );
   const currentButton = (
     <Button variant="outline" disabled className="h-12 w-full text-base">
       <Check className="h-4 w-4 mr-2 text-primary" /> Current plan
     </Button>
   );
+
+  const includedButton = <Button variant="outline" disabled className="h-auto min-h-12 w-full whitespace-normal text-base">Included</Button>;
 
   const plans: PlanColumn[] = [
     {
@@ -201,9 +215,9 @@ export default function Pricing() {
       name: "One more resume",
       price: RESUME_PRICE,
       cadence: "once",
-      note: "Your resume, as many versions as you need. PDF, Word and 3 job checks. No autopay.",
+      note: "Your resume, as many versions as you need. PDF and 3 job checks. No autopay.",
       action: currentPlan !== "free" ? (
-        <Button variant="outline" disabled className="h-12 w-full text-base">Included in your plan</Button>
+        includedButton
       ) : (
         <Button variant="outline" onClick={() => handleBuyOnce("resume")} disabled={waiting} className="h-12 w-full text-base font-semibold">
           {loadingTier === "resume" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -214,28 +228,26 @@ export default function Pricing() {
     {
       id: "pro",
       name: "Pro",
-      price: showPack ? PACK_PRICE : onPro && ownPrice ? ownPrice : PRO_PRICE,
-      cadence: showPack ? "once, for 3 months" : "a month",
-      note: showPack ? "About ₹4 a day. No autopay." : onPro ? "Cancel anytime." : "About ₹5 a day. Cancel anytime.",
-      badge: onPro ? "Your plan" : "Best for job hunting",
-      choice: onPro ? undefined : (where) => (
-        <fieldset className="mb-4 grid grid-cols-2 gap-2 text-left">
-          <legend className="sr-only">How to pay for Pro</legend>
-          {([["month", "Monthly", "Autopay"], ["pack", "3 months", `Save ${PACK_SAVING}`]] as const).map(([value, label, hint]) => (
-            <label key={value} className={`cursor-pointer rounded-[8px] border px-3 py-2 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${term === value ? "border-primary bg-surface-selected" : "border-input bg-card hover:border-primary"}`}>
-              <input type="radio" name={`pro-term-${where}`} value={value} className="sr-only" checked={term === value} disabled={loadingTier !== null} onChange={() => setTerm(value)} />
-              <span className="block font-semibold">{label}</span>
-              <span className="block text-sm leading-snug text-muted-foreground">{hint}</span>
-            </label>
-          ))}
-        </fieldset>
-      ),
-      action: onPro && !packOnly ? currentButton : (
-        <Button onClick={() => (showPack ? handleBuyOnce("pack") : handleSubscribe())} disabled={waiting} className="h-12 w-full text-base font-semibold">
-          {loadingTier === "pro" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-          {loadingTier === "pro" ? "Opening checkout…" : packOnly ? `Add 3 months for ${PACK_PRICE}` : showPack ? `Get 3 months for ${PACK_PRICE}` : `Get Pro for ${PRO_PRICE}`}
-        </Button>
-      ),
+      price: onMax ? PRO_PRICE : asPack ? PACK_PRICE : onPro && ownPrice ? ownPrice : PRO_PRICE,
+      cadence: asPack && !onMax ? "for 3 months" : "a month",
+      note: onMax ? "Max includes everything in Pro." : asPack ? "About ₹4 a day. No autopay." : onPro ? "Cancel anytime." : "About ₹5 a day. Cancel anytime.",
+      badge: onPro ? "Your plan" : onMax ? undefined : "Most useful",
+      action: onMax ? includedButton : onPro && !canExtend ? currentButton
+        : buyButton("pro", canExtend ? "Add 3 months" : asPack ? "Get 3 months of Pro" : "Get Pro"),
+    },
+    {
+      id: "max",
+      name: "Max",
+      price: asPack ? MAX_PACK_PRICE : onMax && ownPrice ? ownPrice : MAX_PRICE,
+      cadence: asPack ? "for 3 months" : "a month",
+      note: onPro && asPack ? "Starts today. Your unused Pro days count towards it."
+        : onPro ? "Starts today and replaces your Pro autopay. Unused Pro days aren't refunded."
+        : asPack ? "About ₹7 a day. Word files, no autopay."
+        : onMax ? "Cancel anytime."
+        : "About ₹8 a day. Word files and bigger limits.",
+      badge: onMax ? "Your plan" : undefined,
+      action: onMax && !canExtend ? currentButton
+        : buyButton("max", onPro ? "Move to Max" : canExtend ? "Add 3 months" : asPack ? "Get 3 months of Max" : "Get Max"),
     },
   ];
 
@@ -246,7 +258,7 @@ export default function Pricing() {
         item={paidTier ?? bought?.item ?? null}
         status={paidTier ? (!waitingForPlan ? "active" : activationDelayed ? "delayed" : "waiting") : bought?.status ?? "active"}
         onClose={() => { setPaidTier(null); setBought(null); }}
-        onStart={() => navigate(paidTier || bought?.item === "pack" ? "/dashboard" : "/tools/resume-builder")}
+        onStart={() => navigate(paidTier || (bought && bought.item !== "resume") ? "/dashboard" : "/tools/resume-builder")}
       />
       <div className="container py-12 max-w-6xl">
         <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-6 -ml-2 text-muted-foreground hover:text-foreground hover:bg-surface-hover">
@@ -292,6 +304,23 @@ export default function Pricing() {
           </div>
         )}
 
+        {!onPro && !onMax && (
+          <fieldset className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <legend className="sr-only">How to pay for Pro or Max</legend>
+            <div className="grid w-full grid-cols-2 gap-1 rounded-[10px] border border-input bg-card p-1 sm:w-auto">
+              {([["month", "Monthly"], ["pack", "3 months"]] as const).map(([value, label]) => (
+                <label key={value} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-[7px] px-6 font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${term === value ? "bg-primary text-primary-foreground" : "hover:bg-surface-hover"}`}>
+                  <input type="radio" name="term" value={value} className="sr-only" checked={term === value} disabled={loadingTier !== null} onChange={() => setTerm(value)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="text-muted-foreground" aria-live="polite">
+              {term === "pack" ? "Paid once, no autopay." : `Pay for 3 months and save ${PACK_SAVING} on Pro or ${MAX_PACK_SAVING} on Max.`}
+            </p>
+          </fieldset>
+        )}
+
         <PlanTable freeLimit={freeLimit} plans={plans} picked={picked} onPick={setPicked} />
 
         {/* FAQ */}
@@ -316,14 +345,14 @@ export default function Pricing() {
               <AccordionTrigger className="text-left">Can I cancel anytime?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
                 Yes. Cancel from your dashboard or the Pricing page. Autopay stops immediately and you keep paid features
-                until the end of the current billing cycle. The 3-month pack never renews, so there is nothing to cancel.
+                until the end of the current billing cycle. The 3-month packs never renew, so there is nothing to cancel.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="limit" className="px-5">
               <AccordionTrigger className="text-left">What happens when I run out of job checks?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
-                Free gives 1 job check a month and starts again on the 1st. Pro gives 50 and starts again with each monthly payment,
-                or every 30 days with the 3-month pack. If you run out, ₹49 adds one more resume and 3 checks that don't expire.
+                Free gives 1 job check a month and starts again on the 1st. Pro gives 50 and Max gives 100. They start again with each
+                monthly payment, or every 30 days with a 3-month pack. If you run out, ₹49 adds one more resume and 3 checks that don't expire.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="storage" className="px-5">
@@ -337,7 +366,21 @@ export default function Pricing() {
               <AccordionTrigger className="text-left">What counts as one resume?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
                 One person's resume, by the name on it. With ₹49 you can edit it, change the template and download it as often as you like.
-                Pro covers 3 names a month: yours, and a couple more to help a friend. Another name counts as another resume. A free resume can be downloaded again for 24 hours, so fixing a typo costs nothing.
+                Pro covers 3 names a month, and Max covers 10. Another name counts as another resume. A free resume can be downloaded again for 24 hours, so fixing a typo costs nothing.
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="word" className="px-5">
+              <AccordionTrigger className="text-left">Can I download a Word file?</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground">
+                Yes, with Max. Every plan downloads PDF. If you bought Pro or the ₹49 resume while Word was part of it, you keep Word for
+                the time, or the resume, you paid for.
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="move" className="px-5">
+              <AccordionTrigger className="text-left">Can I move from Pro to Max?</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground">
+                Yes, at any time. If you pay for Pro monthly, Max starts right away and your Pro autopay stops. The Pro days you haven't used
+                aren't refunded. If you have Pro without autopay, your unused days count towards 3 months of Max: 5 days of Pro become 3 days of Max.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="device" className="px-5">
@@ -389,7 +432,7 @@ export default function Pricing() {
         </section>
 
         <p className="mt-10 text-sm text-muted-foreground">
-          Secure UPI and card payments by Razorpay · Autopay for monthly Pro only, cancel anytime · GST included ·{" "}
+          Secure UPI and card payments by Razorpay · Autopay for monthly plans only, cancel anytime · GST included ·{" "}
           <Link to="/terms-of-service" className="underline hover:text-primary">Terms</Link> ·{" "}
           <Link to="/privacy-policy" className="underline hover:text-primary">Privacy</Link> ·{" "}
           <Link to="/refund-policy" className="underline hover:text-primary">Refund Policy</Link>
