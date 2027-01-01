@@ -28,9 +28,9 @@ B.Com | Nilgiri Hill College | 2020 - 2023`;
 
 export const SAMPLE_JD = `Brand Management Trainee (MBA)
 What you will do:
-- Own the go-to-market plan for two snack brands across 6 cities
-- Run market research with shoppers and turn it into clear recommendations
-- Work with dealers and the sales team to grow monthly sales
-- Handle media planning and the brand budget with the agency
-- Track results in Excel and present them to senior managers
-What we look for: MBA in marketing, market sizing, pricing, Excel, PowerPoint, presentations`;
+- Own the go-to-market plan for two snack brands
+- Run market research with shoppers and dealers
+- Handle media planning and budgeting with the agency
+- Work with the sales team to grow monthly sales
+- Track results in Excel and present them to managers
+What we look for: MBA in marketing, market sizing, pricing, media planning, budgeting, Excel, PowerPoint, presentations`;
