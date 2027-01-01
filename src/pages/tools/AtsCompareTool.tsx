@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Plus, X, Trophy, Loader2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,6 +9,7 @@ import { Navbar } from "@/components/Navbar";
 import { ProTool } from "@/components/ProTool";
 import { supabase } from "@/integrations/supabase/client";
 import { getFunctionErrorMessage } from "@/lib/functionError";
+import { spendFreeTry } from "@/lib/freeTries";
 import { compareResumeVersionsV2, type V2VersionComparison } from "@/lib/atsService";
 import { toast } from "@/hooks/use-toast";
 
@@ -15,6 +17,8 @@ interface AtsResult {
   score: number;
   matched_keywords: string[];
   missing_keywords: string[];
+  /** How many there are, when only some are listed. */
+  missing_count?: number;
   improvements: string[];
 }
 interface Row {
@@ -61,16 +65,19 @@ const Sample = () => (
 
 export default function AtsCompareTool() {
   return (
-    <ProTool title="Compare resumes" desc="Score several versions of your resume against one job, and see which to send." sample={<Sample />}>
-      <CompareResumes />
+    <ProTool title="Compare resumes" desc="Score several versions of your resume against one job, and see which to send." sample={<Sample />} freeTry="compare">
+      {(isTry) => <CompareResumes isTry={isTry} />}
     </ProTool>
   );
 }
 
-function CompareResumes() {
+function CompareResumes({ isTry }: { isTry: boolean }) {
   const [jd, setJd] = useState("");
   const [rows, setRows] = useState<Row[]>([newRow(1), newRow(2)]);
   const [v2Compare, setV2Compare] = useState<V2VersionComparison | null>(null);
+
+  const [trying, setTrying] = useState(false);
+  const [tryUsed, setTryUsed] = useState(false);
 
   const update = (id: string, patch: Partial<Row>) =>
     setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -79,6 +86,8 @@ function CompareResumes() {
     if (!jd.trim()) return toast({ title: "Paste a job description first", variant: "destructive" });
     const targets = rows.filter((r) => r.resume.trim());
     if (targets.length < 2) return toast({ title: "Add at least 2 resumes to compare", variant: "destructive" });
+
+    if (isTry) return runTry(targets);
 
     // Compute unified Engine 2.0 comparison for the first two competing resume versions
     try {
@@ -104,6 +113,35 @@ function CompareResumes() {
         }
       })
     );
+  };
+
+  /** The free comparison: two resumes, without using resume checks. It is counted once both scores are in. */
+  const runTry = async (targets: Row[]) => {
+    setTrying(true);
+    try {
+      const score = async (row: Row) => {
+        const { data, error } = await supabase.functions.invoke("ats-score", { body: { resume: row.resume, jobDescription: jd, preview: true } });
+        if (error) throw new Error(await getFunctionErrorMessage(error));
+        if (data?.error) throw new Error(data.error);
+        return data as AtsResult;
+      };
+      const [results, comparison] = await Promise.all([
+        Promise.all(targets.map(score)),
+        compareResumeVersionsV2(targets[0].resume, targets[1].resume, jd).catch(() => null),
+      ]);
+      const refused = await spendFreeTry("compare");
+      if (refused) {
+        toast({ title: refused, variant: "destructive" });
+        return;
+      }
+      setTryUsed(true);
+      setV2Compare(comparison);
+      targets.forEach((row, i) => update(row.id, { result: results[i] }));
+    } catch (e) {
+      toast({ title: "We couldn't compare these", description: `${e instanceof Error ? e.message : "Please try again."} Your free try isn't used.`, variant: "destructive" });
+    } finally {
+      setTrying(false);
+    }
   };
 
   const scored = rows.filter((r) => r.result).sort((a, b) => (b.result!.score - a.result!.score));
@@ -148,7 +186,7 @@ function CompareResumes() {
               </div>
               <Textarea
                 value={row.resume}
-                onChange={(e) => update(row.id, { resume: e.target.value, result: null })}
+                onChange={(e) => update(row.id, tryUsed ? { resume: e.target.value } : { resume: e.target.value, result: null })}
                 placeholder={`Paste resume ${i + 1}...`}
                 className="min-h-40 text-sm"
               />
@@ -169,7 +207,7 @@ function CompareResumes() {
                     )}
                   </div>
                   <div className="mt-2 text-xs text-muted-foreground">
-                    {row.result.matched_keywords.length} matched · {row.result.missing_keywords.length} missing
+                    {row.result.matched_keywords.length} matched · {row.result.missing_count ?? row.result.missing_keywords.length} missing
                   </div>
                 </div>
               )}
@@ -178,13 +216,19 @@ function CompareResumes() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 mb-8">
-          <Button variant="outline" onClick={() => setRows((r) => [...r, newRow(r.length + 1)])}>
-            <Plus className="h-4 w-4 mr-1" /> Add resume
-          </Button>
-          <Button onClick={runAll} className="bg-gradient-primary text-primary-foreground shadow-md">
-            Score and compare
-          </Button>
-          <p className="text-sm text-muted-foreground">Uses 1 resume check for each resume</p>
+          {!isTry && (
+            <Button variant="outline" onClick={() => setRows((r) => [...r, newRow(r.length + 1)])}>
+              <Plus className="h-4 w-4 mr-1" /> Add resume
+            </Button>
+          )}
+          {tryUsed ? <Button asChild><Link to="/pricing">See plans</Link></Button> : (
+            <Button onClick={runAll} disabled={trying} className="bg-gradient-primary text-primary-foreground shadow-md">
+              {trying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Score and compare
+            </Button>
+          )}
+          <p className="text-sm text-muted-foreground">
+            {tryUsed ? "You've used your free try. Pro compares as many as you like." : isTry ? "This is your 1 free comparison. It doesn't use your resume checks." : "Uses 1 resume check for each resume"}
+          </p>
         </div>
 
         {v2Compare && (

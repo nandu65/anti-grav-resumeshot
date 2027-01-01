@@ -2,7 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiUsage } from "../_shared/aiUsage.ts";
 import { callAi } from "../_shared/aiClient.ts";
-import { isUnderHourlyLimit, requireMonthlyRoom, requirePro } from "../_shared/aiGuard.ts";
+import { isUnderHourlyLimit, requireMonthlyRoom } from "../_shared/aiGuard.ts";
+import { useFreeTry } from "../_shared/resumeUse.ts";
 import { describeError, HOURLY_LIMIT_MESSAGE, UserError } from "../_shared/aiErrors.ts";
 
 const corsHeaders = {
@@ -13,6 +14,8 @@ const corsHeaders = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  // Set once the free try was counted, so a failure can give it back.
+  let giveBackTry = async () => {};
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
@@ -54,9 +57,27 @@ serve(async (req) => {
       missing = opt.missing_keywords || [];
     }
     if (!resumeText.trim() || !jobText.trim()) throw new UserError("Add your resume and the job description first.");
-    const plan = await requirePro(userData.user.id, "Skill gap analysis comes");
     if (!(await isUnderHourlyLimit(userData.user.id, "skill-gap", 20))) throw new UserError(HOURLY_LIMIT_MESSAGE, 429);
-    await requireMonthlyRoom(userData.user.id, "skill-gap", plan === "max" ? 60 : 30, "skill gap checks");
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const access = await useFreeTry(admin, req, { userId: userData.user.id, kind: "skill_gap", device: body?.device, commit: true });
+    if (!access.allowed) {
+      const error = access.counted_by === "device"
+        ? "The free skill gap plan on this device is already used. It comes with Pro. See the Pricing page."
+        : "You've used your free skill gap plan. It comes with Pro. See the Pricing page.";
+      return new Response(JSON.stringify({ error, code: "free_used" }), {
+        status: 402,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (access.source === "plan") {
+      await requireMonthlyRoom(userData.user.id, "skill-gap", access.plan === "max" ? 60 : 30, "skill gap checks");
+    }
+    if (access.use_id) {
+      giveBackTry = async () => {
+        const { error } = await admin.rpc("undo_free_use", { _use_id: access.use_id });
+        if (error) console.error("undo_free_use failed", error);
+      };
+    }
 
     const startedAt = Date.now();
     const sysMsg = `You are a career coach. Identify skill gaps between a resume and a target role, and recommend SPECIFIC, real, well-known courses, certifications, or learning resources. Return STRICT JSON only.
@@ -110,6 +131,8 @@ Shape:
     });
 
     const gaps = Array.isArray(result.gaps) ? result.gaps : [];
+    // An empty answer shouldn't cost the free try.
+    if (!gaps.length) await giveBackTry();
     if (optimizationId) {
       const { error: saveError } = await supabase
         .from("optimizations")
@@ -124,6 +147,7 @@ Shape:
     });
   } catch (e) {
     console.error("skill-gap error:", e);
+    await giveBackTry();
     const { message, status } = describeError(e);
     return new Response(
       JSON.stringify({ error: message }),

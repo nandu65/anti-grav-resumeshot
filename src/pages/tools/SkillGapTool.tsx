@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Loader2, ExternalLink, CheckCircle2, AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/atsService";
 import { getFunctionErrorBody } from "@/lib/functionError";
 import { useAuth } from "@/hooks/useAuth";
+import { getDevice } from "@/lib/device";
 import { toast } from "sonner";
 
 const Sample = () => (
@@ -33,19 +35,20 @@ const Sample = () => (
 
 export default function SkillGapTool() {
   return (
-    <ProTool title="Skill gaps" desc="What the job asks for that your resume doesn't show, and how to learn it." sample={<Sample />}>
-      <SkillGapAnalysis />
+    <ProTool title="Skill gaps" desc="What the job asks for that your resume doesn't show, and how to learn it." sample={<Sample />} freeTry="skill_gap">
+      {(isTry) => <SkillGapAnalysis isTry={isTry} />}
     </ProTool>
   );
 }
 
-function SkillGapAnalysis() {
+function SkillGapAnalysis({ isTry }: { isTry: boolean }) {
   const { user } = useAuth();
   const [resume, setResume] = useState("");
   const [jd, setJd] = useState("");
   const [v2Gaps, setV2Gaps] = useState<V2SkillGapGroups | null>(null);
   const [aiResources, setAiResources] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [tryUsed, setTryUsed] = useState(false);
 
   const analyze = async () => {
     if (!resume.trim() || !jd.trim()) return toast.error("Add resume and job description");
@@ -58,7 +61,8 @@ function SkillGapAnalysis() {
         resumeText: resume,
         jobDescription: jd,
       });
-      setV2Gaps(groupV2SkillGaps(v2Res));
+      // A free try opens only once the server has agreed to it.
+      if (!isTry) setV2Gaps(groupV2SkillGaps(v2Res));
 
       // Learning suggestions are an extra: the analysis above stands without them.
       if (!user) {
@@ -66,12 +70,22 @@ function SkillGapAnalysis() {
         return;
       }
       const { data, error } = await supabase.functions.invoke("skill-gap", {
-        body: { resume, jobDescription: jd },
+        body: { resume, jobDescription: jd, device: await getDevice() },
       });
       if (error || !Array.isArray(data?.gaps)) {
-        const { error: reason } = await getFunctionErrorBody(error);
+        const { error: reason, code } = await getFunctionErrorBody(error);
+        if (code === "free_used") {
+          setTryUsed(true);
+          toast.error(reason);
+          return;
+        }
+        if (isTry) setV2Gaps(groupV2SkillGaps(v2Res));
         toast.warning(reason ? `Skill gaps ready, without learning suggestions. ${reason}` : "Skill gaps ready. Learning suggestions aren't available right now.");
         return;
+      }
+      if (isTry) {
+        setV2Gaps(groupV2SkillGaps(v2Res));
+        if (data.gaps.length) setTryUsed(true);
       }
       setAiResources(data.gaps);
       toast.success("Skill gap analysis ready");
@@ -108,11 +122,13 @@ function SkillGapAnalysis() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end">
-          <Button onClick={analyze} disabled={loading} size="lg"
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
+          {isTry && !tryUsed && <p className="text-muted-foreground">This is your 1 free skill gap plan.</p>}
+          {tryUsed && <p className="text-muted-foreground">You've used your free try. Save this page if you want to keep it.</p>}
+          {tryUsed ? <Button asChild size="lg"><Link to="/pricing">See plans</Link></Button> : <Button onClick={analyze} disabled={loading} size="lg"
             className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow h-12 px-8">
             {loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Analyzing...</> : <>Find skill gaps</>}
-          </Button>
+          </Button>}
         </div>
 
         {v2Gaps && (

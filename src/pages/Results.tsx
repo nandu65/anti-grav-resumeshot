@@ -25,6 +25,8 @@ import { readCompanyBrief } from "@/lib/companyBrief";
 import { hasPro, usePlan } from "@/hooks/usePlan";
 import { useResumeDownload } from "@/hooks/useResumeDownload";
 import type { ResumeFormat } from "@/lib/resumeAccess";
+import { spendFreeTry, useFreeTries } from "@/lib/freeTries";
+import { getDevice } from "@/lib/device";
 
 const AtsResultsDashboardV2 = lazy(() =>
   import("@/components/ats-v2/AtsResultsDashboardV2").then((m) => ({ default: m.AtsResultsDashboardV2 }))
@@ -132,8 +134,10 @@ export default function Results() {
     return () => { current = false; };
   }, [plan, gate.busy]);
 
-  /** AI rewrites come with Pro only, on screen and in every download. */
-  const withRewrites = hasPro(plan);
+  const { tries, setTries } = useFreeTries(plan !== null && !hasPro(plan));
+  const [opening, setOpening] = useState(false);
+  /** AI rewrites come with Pro, and once for free, on screen and in every download. */
+  const withRewrites = hasPro(plan) || (tries !== null && tries.rewrite === id);
   /** The resume on screen, plus the skills they confirmed. */
   const shown = useMemo<ResumeData | null>(() => {
     if (!opt) return null;
@@ -175,13 +179,28 @@ export default function Results() {
     } finally { setBriefLoading(false); }
   };
 
+  const openRewrites = async () => {
+    if (!id) return;
+    setOpening(true);
+    try {
+      const refused = await spendFreeTry("rewrite", id);
+      if (refused) { toast.error(refused); return; }
+      setTries((t) => t && { ...t, rewrite: id });
+      setTab("resume");
+      toast.success("Your new wording is open, on the page and in your download.");
+    } catch {
+      toast.error("We couldn't open your free try. Please try again.");
+    } finally { setOpening(false); }
+  };
+
   const generateGaps = async () => {
     if (!id) return;
     setGapsLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("skill-gap", { body: { optimizationId: id } });
+      const { data, error } = await supabase.functions.invoke("skill-gap", { body: { optimizationId: id, device: await getDevice() } });
       if (error) { toast.error(await getFunctionErrorMessage(error)); return; }
       if (data?.error) { toast.error(data.error); return; }
+      if (data?.gaps?.length) setTries((t) => t && { ...t, skill_gap: true });
       toast.success("Skill gap analysis ready!");
       load();
     } finally { setGapsLoading(false); }
@@ -211,6 +230,9 @@ export default function Results() {
   const isFree = plan === "free" && !hasPass;
   const isBasic = !hasPro(plan) && !isFree;
   const proOnly = hasPro(plan);
+  /** Their one free rewrite is unused, and this result has something to show. */
+  const canTryRewrite = !withRewrites && tries?.rewrite === null && Boolean(opt.improved_bullets?.length || opt.professional_summary?.trim());
+  const canTryGaps = !proOnly && tries?.skill_gap === false;
   const visibleMissingKeywords = isFree ? (opt.missing_keywords ?? []).slice(0, 2) : (opt.missing_keywords ?? []);
   const hiddenMissingCount = isFree ? Math.max(0, (opt.missing_keywords?.length ?? 0) - 2) : 0;
 
@@ -219,10 +241,16 @@ export default function Results() {
       <div className="h-12 w-12 rounded-full bg-background border border-border flex items-center justify-center mb-3 shadow-md">
         <Lock className="h-5 w-5 text-muted-foreground" />
       </div>
-      <div className="text-sm font-semibold mb-2">{label}</div>
-      <Button size="sm" onClick={() => navigate(to)} className="bg-gradient-primary text-primary-foreground hover:opacity-90">
-        Upgrade plan
-      </Button>
+      <div className="text-sm font-semibold mb-2">{canTryRewrite ? "Your first one is free" : label}</div>
+      {canTryRewrite ? (
+        <Button size="sm" onClick={openRewrites} disabled={opening}>
+          {opening && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Show my new wording
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => navigate(to)} className="bg-gradient-primary text-primary-foreground hover:opacity-90">
+          Upgrade plan
+        </Button>
+      )}
     </div>
   );
 
@@ -232,11 +260,11 @@ export default function Results() {
       <div className="flex items-center gap-3">
         <div>
           <div className="text-sm font-semibold">{hiddenLabel}</div>
-          <div className="text-xs text-muted-foreground">Upgrade to {target} to unlock the full output.</div>
+          <div className="text-xs text-muted-foreground">{canTryRewrite ? "You can open the new wording for one result free." : `Upgrade to ${target} to unlock the full output.`}</div>
         </div>
       </div>
-      <Button size="sm" onClick={() => navigate("/pricing")} className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow shrink-0">
-        Upgrade to {target}
+      <Button size="sm" disabled={opening} onClick={canTryRewrite ? openRewrites : () => navigate("/pricing")} className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow shrink-0">
+        {canTryRewrite ? "Show my new wording" : `Upgrade to ${target}`}
       </Button>
     </div>
   );
@@ -407,7 +435,15 @@ export default function Results() {
                   <DropdownMenuItem onClick={() => download("md", downloadResumeMarkdownFromData)} className="cursor-pointer"><Code2 className="h-4 w-4 mr-2" /> Markdown</DropdownMenuItem>
                 </DropdownMenuContent>
                 </DropdownMenu>
-              {!proOnly && (opt.improved_bullets?.length ?? 0) > 0 && (
+              {canTryRewrite ? (
+                <div className="rounded-lg border border-primary p-4">
+                  <p className="font-semibold">See your resume reworded for this job</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">You get this free for 1 result. It changes your lines here and in the download.</p>
+                  <Button onClick={openRewrites} disabled={opening} variant="outline" className="mt-3 w-full">
+                    {opening && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Show my new wording
+                  </Button>
+                </div>
+              ) : !withRewrites && (opt.improved_bullets?.length ?? 0) > 0 && (
                 <p className="text-sm text-muted-foreground">This downloads your own wording. The {opt.improved_bullets!.length} reworded line{opt.improved_bullets!.length === 1 ? "" : "s"} come with <Link to="/pricing" className="font-semibold text-leaf underline">Pro</Link>.</p>
               )}
               <ShareScoreDialog
@@ -460,7 +496,7 @@ export default function Results() {
                 <Card title="Skills the job mentions">
                   {(() => {
                     const skills = opt.skills_to_add ?? [];
-                    if (proOnly) {
+                    if (withRewrites) {
                       return (
                         <div className="flex flex-wrap gap-2">
                           {skills.map((s) => (
@@ -489,15 +525,15 @@ export default function Results() {
                     return <LockedLines />;
                   })()}
                 </Card>
-                {isFree && <UpgradeOverlay label="Skill suggestions come with Pro" />}
+                {isFree && !withRewrites && <UpgradeOverlay label="Skill suggestions come with Pro" />}
               </div>
 
             <div className="relative">
               <Card title="Summary">
                 {(() => {
                   const summary = opt.professional_summary?.trim() || "";
-                  if (isFree) return <LockedLines />;
-                  if (proOnly || !summary) {
+                  if (isFree && !withRewrites) return <LockedLines />;
+                  if (withRewrites || !summary) {
                     return <p className="text-sm leading-relaxed text-foreground/90">{summary || "No summary changes suggested."}</p>;
                   }
                   const words = summary.split(" ");
@@ -513,18 +549,18 @@ export default function Results() {
                   );
                 })()}
               </Card>
-              {isFree && <UpgradeOverlay label="Summary rewrites come with Pro" />}
+              {isFree && !withRewrites && <UpgradeOverlay label="Summary rewrites come with Pro" />}
             </div>
 
             <div className="relative">
-              <Card title="Your lines" right={proOnly ? (
+              <Card title="Your lines" right={withRewrites ? (
                 <Button variant="ghost" size="sm" onClick={() => setDiffMode(!diffMode)}>
                   <Eye className="h-3.5 w-3.5 mr-1" /> {diffMode ? "Side-by-side" : "Diff view"}
                 </Button>
               ) : null}>
                 {(() => {
                   const bullets = opt.improved_bullets ?? [];
-                  if (proOnly) {
+                  if (withRewrites) {
                     return (
                       <div className="space-y-5">
                         {bullets.map((b, i) => (
@@ -570,7 +606,7 @@ export default function Results() {
                   return <LockedLines />;
                 })()}
               </Card>
-              {isFree && <UpgradeOverlay label="Line rewrites come with Pro" />}
+              {isFree && !withRewrites && <UpgradeOverlay label="Line rewrites come with Pro" />}
             </div>
           </TabsContent>
 
@@ -745,7 +781,7 @@ export default function Results() {
 
           {/* SKILL GAPS */}
           <TabsContent value="gaps" className="mt-8">
-            {!proOnly ? (
+            {!proOnly && !canTryGaps && !skillGaps.length ? (
               <ProGate title="Skill gaps" desc="Which skills to learn for this job, and where to learn them." onUpgrade={() => navigate("/pricing")} />
             ) : (
             <Card title="Skill gap analysis">
@@ -780,13 +816,15 @@ export default function Results() {
                       </div>
                     );
                   })}
-                  <Button variant="ghost" size="sm" onClick={generateGaps} disabled={gapsLoading}>
-                    {gapsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null} Regenerate
-                  </Button>
+                  {proOnly && (
+                    <Button variant="ghost" size="sm" onClick={generateGaps} disabled={gapsLoading}>
+                      {gapsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null} Regenerate
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="text-center py-8">
-                  <p className="text-sm text-muted-foreground mb-4">Find what skills to learn (and where) to close the gap to your target role.</p>
+                  <p className="text-sm text-muted-foreground mb-4">Find what skills to learn (and where) to close the gap to your target role.{canTryGaps && " You get 1 free."}</p>
                   <Button onClick={generateGaps} disabled={gapsLoading} className="bg-gradient-primary text-primary-foreground hover:opacity-90">
                     {gapsLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Analyzing...</> : <>Analyze skill gaps</>}
                   </Button>

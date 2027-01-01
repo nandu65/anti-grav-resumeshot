@@ -38,8 +38,8 @@ const groupsFor = (freeLimit: number): Array<{ title: string; rows: Row[] }> => 
       { name: "Resume checks against a job", hint: "Your score, and the job's words you're missing", cells: ["1 a month", `${RESUME_CHECKS}, no expiry`, `${PRO_CHECKS} a month`, `${MAX_CHECKS} a month`] },
       { name: "Every missing keyword", hint: "The full score report, not only the first 2", cells: [false, true, true, true] },
       { name: "Recruiter view", hint: "What stands out in a 6-second look", cells: ["1 resume", "That resume", "No limit", "No limit"] },
-      { name: "AI rewrite for each job", hint: "Your resume reworded for the job you want", cells: [false, false, true, true] },
-      { name: "Compare resumes", hint: "Find out which version to send", cells: [false, false, true, true] },
+      { name: "AI rewrite for each job", hint: "Your resume reworded for the job you want", cells: ["1 resume", "1 resume", true, true] },
+      { name: "Compare resumes", hint: "Find out which version to send", cells: ["1 time", "1 time", true, true] },
     ],
   },
   {
@@ -47,7 +47,7 @@ const groupsFor = (freeLimit: number): Array<{ title: string; rows: Row[] }> => 
     rows: [
       { name: "Job tracker", hint: "Every application in one place", cells: [`${FREE_TRACKED_JOBS} jobs`, `${FREE_TRACKED_JOBS} jobs`, "No limit", "No limit"] },
       { name: "Cover letters", hint: "Written from your resume and the job", cells: [false, false, `${PRO_LETTERS} a month`, `${MAX_LETTERS} a month`] },
-      { name: "Skill gap plans", hint: "What to learn next for the role", cells: [false, false, `${PRO_SKILL_GAPS} a month`, `${MAX_SKILL_GAPS} a month`] },
+      { name: "Skill gap plans", hint: "What to learn next for the role", cells: ["1 time", "1 time", `${PRO_SKILL_GAPS} a month`, `${MAX_SKILL_GAPS} a month`] },
       { name: "Company briefs", hint: "What to know before the interview", cells: [false, false, `${PRO_BRIEFS} a month`, `${MAX_BRIEFS} a month`] },
     ],
   },

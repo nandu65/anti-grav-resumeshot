@@ -39,7 +39,7 @@ export default function Terms() {
             <p className="mt-2"><strong>3 months of Pro (₹349) or Max (₹599)</strong> is a single payment with the same monthly limits. It does not renew: your account moves to Free when the 3 months end, and your saved work stays.</p>
             <p className="mt-2"><strong>Moving from Pro to Max:</strong> with monthly Pro, Max starts when you pay and your Pro autopay stops; unused Pro days are not refunded. With Pro that has no autopay, unused days count towards 3 months of Max, where 5 days of Pro become 3 days of Max.</p>
             <p className="mt-2"><strong>Word downloads</strong> are part of Max only. Customers who bought Pro or a ₹49 resume while it included Word keep it for the period, or the resume, they paid for.</p>
-            <p className="mt-2">Prices are inclusive of applicable GST. Free resumes are limited per person and per device. Creating more accounts to get more of them is not allowed.</p>
+            <p className="mt-2">Prices are inclusive of applicable GST. Free resumes and free tries are limited per person and per device. Creating more accounts to get more of them is not allowed.</p>
           </div>
 
           <div>

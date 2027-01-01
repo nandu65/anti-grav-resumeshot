@@ -255,6 +255,7 @@ const Index = () => {
                     {free > 0 && <li>{resumes(free)} as PDF</li>}
                     <li>1 resume check a month</li>
                     <li>1 AI polish and 1 recruiter view</li>
+                    <li>Try the AI rewrite and skill gap plan once</li>
                     <li>Track {FREE_TRACKED_JOBS} jobs</li>
                   </ul>
                   <a className="btn o" href="/tools/resume-builder">Start building</a>
@@ -323,7 +324,7 @@ const Index = () => {
               </div>
             </div>
             <div id="faq">
-              <details><summary>What do I get for free?</summary><p>{free > 0 ? `${resumes(free)} as PDF, ` : "The builder with every template, "}1 resume check a month, 1 AI polish, 1 recruiter view and {FREE_TRACKED_JOBS} tracked jobs. No card needed. Free resumes are counted per person and per device.</p></details>
+              <details><summary>What do I get for free?</summary><p>{free > 0 ? `${resumes(free)} as PDF, ` : "The builder with every template, "}1 resume check a month, 1 AI polish, 1 recruiter view and {FREE_TRACKED_JOBS} tracked jobs. You can also try the AI rewrite, comparing resumes and a skill gap plan once each. No card needed. Free resumes are counted per person and per device.</p></details>
               <details><summary>Is the {RESUME_PRICE} resume better than the free ones?</summary><p>No. The templates and PDF quality are the same. {RESUME_PRICE} adds one more resume{free > 0 ? ` after your ${free === 1 ? "free one" : `${free} free ones`}` : ""}, plus AI polish for that resume and {RESUME_CHECKS} resume checks.</p></details>
               <details><summary>What does Pro include?</summary><p>You can edit and download your resume as often as you like, and make resumes for up to {PRO_NAMES} people a month, including you. You also get {PRO_CHECKS} resume checks with rewrites, {PRO_POLISHES} AI polishes, cover letters, skill gaps and company briefs. It's {PRO_PRICE} a month, or {PACK_PRICE} for 3 months.</p></details>
               <details><summary>Can I download a Word file?</summary><p>Yes, with Max. It's {MAX_PRICE} a month, or {MAX_PACK_PRICE} for 3 months, and has everything in Pro with higher limits. Every plan downloads PDF.</p></details>
