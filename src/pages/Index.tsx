@@ -275,7 +275,8 @@ const Index = () => {
                   <b>{PRO_PRICE} <i>a month</i></b>
                   <p className="for">For placement season, when every company needs its own version.</p>
                   <ul>
-                    <li>Unlimited versions of your resume as PDF</li>
+                    <li>Download your resume as PDF, no limit</li>
+                    <li>Resumes for {PRO_NAMES} people a month</li>
                     <li>{PRO_CHECKS} resume checks a month, with rewrites</li>
                     <li>Cover letters, skill gaps and company briefs</li>
                     <li>Or {PACK_PRICE} for 3 months, no autopay</li>
@@ -288,7 +289,7 @@ const Index = () => {
                   <p className="for">Everything in Pro, plus a Word file you can edit yourself.</p>
                   <ul>
                     <li>Word and PDF downloads</li>
-                    <li>Resumes for {MAX_NAMES} names a month</li>
+                    <li>Resumes for {MAX_NAMES} people a month</li>
                     <li>{MAX_CHECKS} resume checks, and twice the AI tools</li>
                     <li>Or {MAX_PACK_PRICE} for 3 months, no autopay</li>
                   </ul>
@@ -324,7 +325,7 @@ const Index = () => {
             <div id="faq">
               <details><summary>What do I get for free?</summary><p>{free > 0 ? `${resumes(free)} as PDF, ` : "The builder with every template, "}1 resume check a month, 1 AI polish, 1 recruiter view and {FREE_TRACKED_JOBS} tracked jobs. No card needed. Free resumes are counted per person and per device.</p></details>
               <details><summary>Is the {RESUME_PRICE} resume better than the free ones?</summary><p>No. The templates and PDF quality are the same. {RESUME_PRICE} adds one more resume{free > 0 ? ` after your ${free === 1 ? "free one" : `${free} free ones`}` : ""}, plus AI polish for that resume and {RESUME_CHECKS} resume checks.</p></details>
-              <details><summary>What does Pro include?</summary><p>Up to {PRO_NAMES} different names a month, with as many versions of each resume as you like. You also get {PRO_CHECKS} resume checks with rewrites, {PRO_POLISHES} AI polishes, cover letters, skill gaps and company briefs. It's {PRO_PRICE} a month, or {PACK_PRICE} for 3 months.</p></details>
+              <details><summary>What does Pro include?</summary><p>You can edit and download your resume as often as you like, and make resumes for up to {PRO_NAMES} people a month, including you. You also get {PRO_CHECKS} resume checks with rewrites, {PRO_POLISHES} AI polishes, cover letters, skill gaps and company briefs. It's {PRO_PRICE} a month, or {PACK_PRICE} for 3 months.</p></details>
               <details><summary>Can I download a Word file?</summary><p>Yes, with Max. It's {MAX_PRICE} a month, or {MAX_PACK_PRICE} for 3 months, and has everything in Pro with higher limits. Every plan downloads PDF.</p></details>
               <details><summary>Will it add things I haven't done?</summary><p>No. It rewords what you wrote to fit the job. If a skill is missing, we show it to you and you decide whether it's true.</p></details>
               <details><summary>Can I use the resume I already have?</summary><p>Yes. Bring in a PDF or Word file and we fill in the sections for you. Check them once, then edit as you like.</p></details>

@@ -73,7 +73,7 @@ serve(async (req) => {
     const { data: gate, error: gateErr } = await admin.rpc("consume_scan", { _user_id: userId });
     if (gateErr) {
       console.error("consume_scan error", gateErr);
-      return new Response(JSON.stringify({ error: "Could not verify scan quota" }), {
+      return new Response(JSON.stringify({ error: "We couldn't see how many resume checks you have left. Please try again." }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -83,7 +83,7 @@ serve(async (req) => {
       const msg =
         g.reason === "limit_reached"
           ? "You've used all your resume checks for now. ₹49 adds 3 more and one resume, paid once."
-          : "Scan not allowed.";
+          : "Resume check not allowed.";
       return new Response(
         JSON.stringify({ error: msg, code: g.reason, plan: g.plan, used: g.used, limit: g.limit }),
         { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }

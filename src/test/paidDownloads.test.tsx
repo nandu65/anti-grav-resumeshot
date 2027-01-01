@@ -123,7 +123,7 @@ describe("downloading", () => {
     askForResume.mockResolvedValue({ allowed: true, source: "plan", new_name: true, names_left: 2, names_limit: 3 });
     show();
     fireEvent.click(screen.getByText("Get it"));
-    expect(await screen.findByText("Your plan covers 3 names a month. You have 2 left.")).toBeInTheDocument();
+    expect(await screen.findByText("You can make resumes for 3 people a month. You have 2 left.")).toBeInTheDocument();
     expect(make).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => expect(make).toHaveBeenCalledTimes(2));
@@ -133,8 +133,8 @@ describe("downloading", () => {
     askForResume.mockResolvedValue({ allowed: false, reason: "names", names_left: 0, names_limit: 3, next_at: "2027-02-12T06:00:00Z" });
     show();
     fireEvent.click(screen.getByText("Get it"));
-    expect(await screen.findByText("You've used your 3 names this month")).toBeInTheDocument();
-    expect(screen.getByText(/The next place opens on 12 February/)).toBeInTheDocument();
+    expect(await screen.findByText("You've made resumes for 3 people this month")).toBeInTheDocument();
+    expect(screen.getByText(/You can add another person on 12 February/)).toBeInTheDocument();
     expect(screen.getByText("Pay ₹49 once")).toBeInTheDocument();
     expect(screen.queryByText(/Pro is/)).toBeNull();
     expect(make).not.toHaveBeenCalled();

@@ -366,7 +366,7 @@ export default function Pricing() {
               <AccordionTrigger className="text-left">What counts as one resume?</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
                 One person's resume, by the name on it. With ₹49 you can edit it, change the template and download it as often as you like.
-                Pro covers 3 names a month, and Max covers 10. Another name counts as another resume. A free resume can be downloaded again for 24 hours, so fixing a typo costs nothing.
+                With Pro you can make resumes for 3 people a month, including you, and with Max for 10. We count people by the name on the resume, so changing the template or the wording never counts. A free resume can be downloaded again for 24 hours, so fixing a typo costs nothing.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="word" className="px-5">

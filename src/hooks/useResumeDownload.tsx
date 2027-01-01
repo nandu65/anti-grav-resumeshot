@@ -124,13 +124,13 @@ export function useResumeDownload(page: string) {
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="font-display text-2xl">
-                {view.access.source === "free" ? "Use a free resume?" : view.access.source === "plan" ? "Add another name?" : "Use your paid resume?"}
+                {view.access.source === "free" ? "Use a free resume?" : view.access.source === "plan" ? "Add another person?" : "Use your paid resume?"}
               </DialogTitle>
               <DialogDescription className="text-base">
                 {view.access.source === "free"
                   ? `You have ${view.access.free_left} of ${freeResumes(view.access.free_limit ?? freeLimit)} left.`
                   : view.access.source === "plan"
-                  ? `Your plan covers ${view.access.names_limit} names a month. You have ${view.access.names_left} left.`
+                  ? `You can make resumes for ${view.access.names_limit} people a month. You have ${view.access.names_left} left.`
                   : `Download it as ${view.access.word ? "PDF or Word" : "PDF"}, as often as you like.`}
               </DialogDescription>
             </DialogHeader>
@@ -139,7 +139,7 @@ export function useResumeDownload(page: string) {
               <p className="break-words font-display text-xl font-bold">{view.request.name}</p>
             </div>
             <p className="text-muted-foreground">
-              Check the spelling: another name counts as another {view.access.source === "plan" ? "place" : "resume"}.
+              Check the spelling: a different name counts as another {view.access.source === "plan" ? "person" : "resume"}.
               {view.access.source === "free" && " You can fix anything else and download it again free for 24 hours."}
             </p>
             <Button onClick={() => once(() => count(view.request))} disabled={busy} className="h-12 w-full text-base">
@@ -162,7 +162,7 @@ export function useResumeDownload(page: string) {
                 <span><strong className="font-display text-2xl">{MAX_PRICE}</strong> <span className="text-sm text-muted-foreground">a month</span></span>
               </div>
               <ul className="mt-3 space-y-1.5">
-                {["Word and PDF, as often as you like", `Resumes for ${MAX_NAMES} names a month`, "Everything in Pro, with higher limits", "Cancel anytime"].map((line) => (
+                {["Word and PDF, as often as you like", `Resumes for ${MAX_NAMES} people a month`, "Everything in Pro, with higher limits", "Cancel anytime"].map((line) => (
                   <li key={line} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" /> {line}</li>
                 ))}
               </ul>
@@ -177,7 +177,7 @@ export function useResumeDownload(page: string) {
               <DialogTitle className="font-display text-2xl">
                 {view.reason === "format" ? "This file type is for paid resumes"
                   : view.reason === "polish" ? "You've used your free polish"
-                  : view.reason === "names" ? `You've used your ${view.access?.names_limit} names this month`
+                  : view.reason === "names" ? `You've made resumes for ${view.access?.names_limit} people this month`
                   : view.access?.free_limit === 0 ? "Download this resume"
                   : view.access?.counted_by === "device" ? "This device's free resumes are used"
                   : `You've used your ${freeResumes(view.access?.free_limit ?? freeLimit)}`}
@@ -185,7 +185,7 @@ export function useResumeDownload(page: string) {
               <DialogDescription className="text-base">
                 {view.reason === "format" && (view.access?.free_left ?? 0) > 0 ? "The PDF is still free for you. "
                   : view.reason === "limit" && view.access?.counted_by === "device" ? "They're counted per device, so another account won't add more. "
-                  : view.reason === "names" ? `Your plan covers your own resume and a few more, in as many versions as you like.${view.access?.next_at ? ` The next place opens on ${dayAndMonth(view.access.next_at)}.` : ""} ` : ""}
+                  : view.reason === "names" ? `You can still edit and download those as often as you like.${view.access?.next_at ? ` You can add another person on ${dayAndMonth(view.access.next_at)}.` : ""} ` : ""}
                 Your work is saved.
               </DialogDescription>
             </DialogHeader>

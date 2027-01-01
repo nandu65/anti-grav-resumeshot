@@ -677,7 +677,7 @@ Deno.serve(async (req) => {
             type: isPartial ? "custom_offer_partially_refunded" : "custom_offer_refunded",
             severity: "warn",
             title: isPartial ? "Partial refund processed" : "Refund processed",
-            body: `₹${refundRupees.toLocaleString("en-IN")} has been refunded for "${offer.title}". ${revoke > 0 ? `${revoke} extra scan${revoke === 1 ? "" : "s"} removed.` : "No scans were removed."}${bonusAfter !== null ? ` You now have ${bonusAfter} bonus scan${bonusAfter === 1 ? "" : "s"}.` : ""} It may take 5-7 business days to reflect in your account.`,
+            body: `₹${refundRupees.toLocaleString("en-IN")} has been refunded for "${offer.title}". ${revoke > 0 ? `${revoke} extra resume check${revoke === 1 ? "" : "s"} removed.` : "No resume checks were removed."}${bonusAfter !== null ? ` You now have ${bonusAfter} extra resume check${bonusAfter === 1 ? "" : "s"}.` : ""} It may take 5-7 business days to reflect in your account.`,
             cta_label: "View dashboard",
             cta_url: "/dashboard",
             metadata: { offer_id: offerId, refund_paise: refundPaise, revoked_scans: revoke, bonus_scans: bonusAfter },

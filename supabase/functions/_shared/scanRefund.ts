@@ -37,6 +37,6 @@ export async function refundScan(
 
 export function failedScanMessage(refunded: boolean): string {
   return refunded
-    ? "We couldn't finish this analysis, so your scan was given back. Please try again in a few minutes."
-    : "We couldn't finish this analysis. Please try again in a few minutes, or contact support if your scan count looks wrong.";
+    ? "We couldn't finish this analysis, so your resume check was given back. Please try again in a few minutes."
+    : "We couldn't finish this analysis. Please try again in a few minutes, or contact support if your resume check count looks wrong.";
 }

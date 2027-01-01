@@ -238,7 +238,7 @@ export async function handleAtsScoreV2Request(
         if (reservationAcquired) {
           await settle(adminClient.rpc("release_ats_idempotency", { _user_id: userId, _idempotency_key: cacheKey }), null);
         }
-        return jsonResponse({ error: "Could not verify scan quota" }, 500);
+        return jsonResponse({ error: "We couldn't see how many resume checks you have left. Please try again." }, 500);
       }
       if (gate && gate.allowed === false) {
         if (reservationAcquired) {

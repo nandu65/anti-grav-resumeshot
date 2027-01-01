@@ -25,8 +25,8 @@ const groupsFor = (freeLimit: number): Array<{ title: string; rows: Row[] }> => 
     title: "Your resume",
     rows: [
       { name: "Builder and all templates", hint: "Build, edit and preview as long as you like", cells: [true, true, true, true] },
-      { name: "Resumes to download", hint: "Counted by the name on the resume", cells: [freeLimit > 0 ? `${freeLimit}` : false, "1 more", `${PRO_NAMES} a month`, `${MAX_NAMES} a month`] },
-      { name: "Versions of each resume", hint: "Edit it, change the template, download again", cells: ["For 24 hours", "No limit", "No limit", "No limit"] },
+      { name: "Download your resume", hint: "Edit it, change the template, download again", cells: [freeLimit > 0 ? "For 24 hours" : false, "No limit", "No limit", "No limit"] },
+      { name: "People you can make resumes for", hint: "You, plus friends or family", cells: [freeLimit > 1 ? `Up to ${freeLimit}` : freeLimit > 0 ? "1" : false, "1 more", `${PRO_NAMES} a month`, `${MAX_NAMES} a month`] },
       { name: "PDF download", hint: "Clean text that hiring software can read", cells: [freeLimit > 0, true, true, true] },
       { name: "Word download", hint: "A file you can edit yourself", cells: [false, false, false, true] },
       { name: "AI polish", hint: "Clearer wording for your whole resume", cells: ["1 time", `${RESUME_POLISHES} a month`, `${PRO_POLISHES} a month`, `${MAX_POLISHES} a month`] },
