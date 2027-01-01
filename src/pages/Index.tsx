@@ -313,7 +313,7 @@ const Index = () => {
               <details><summary>What do I get for free?</summary><p>{free > 0 ? `${resumes(free)} as PDF, ` : "The builder with every template, "}1 job check a month, 1 AI polish, 1 recruiter view and {FREE_TRACKED_JOBS} tracked jobs. No card needed. Free resumes are counted per person and per device.</p></details>
               <details><summary>Is the {RESUME_PRICE} resume better than the free ones?</summary><p>No. The templates and PDF quality are the same. {RESUME_PRICE} adds one more resume{free > 0 ? ` after your ${free === 1 ? "free one" : `${free} free ones`}` : ""}, plus a Word copy, AI polish for that resume and {RESUME_CHECKS} job checks.</p></details>
               <details><summary>Can I cancel Pro anytime?</summary><p>Yes. You keep Pro until the end of the month you paid for. The {RESUME_PRICE} resume and the 3-month pack never renew.</p></details>
-              <details><summary>Is my resume safe?</summary><p>It's encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to Google's Gemini AI.</p></details>
+              <details><summary>Is my resume safe?</summary><p>It's encrypted when it's sent and stored. We never sell it or train AI models on it. To write suggestions, we send the text to a secure AI service.</p></details>
             </div>
           </div>
           <div className="ft">

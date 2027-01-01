@@ -518,7 +518,7 @@ export const IntelligentAssistantPanel: React.FC<IntelligentAssistantPanelProps>
                         </Badge>
                         <span className="text-xs text-muted-foreground">
                           {writerResult.telemetry.aiUsed
-                            ? `Live AI (${writerResult.telemetry.modelUsed || "gemini"})`
+                            ? "Live AI"
                             : writerResult.telemetry.aiFallbackUsed
                             ? "Deterministic Fallback"
                             : "Deterministic"}

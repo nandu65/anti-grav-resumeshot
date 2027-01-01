@@ -120,7 +120,7 @@ export function CoverLetterStudioV2({
               {lifecycleMeta.label}
             </Badge>
             <Badge variant="outline" className="text-xs">
-              {session.source === "ai_live" ? session.modelUsed : "Deterministic Role-Specific"}
+              {session.source === "ai_live" ? "Live AI" : "Deterministic Role-Specific"}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">

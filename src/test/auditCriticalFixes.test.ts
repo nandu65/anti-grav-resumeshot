@@ -169,3 +169,16 @@ describe("PDF renderer requests", () => {
     ["file:///etc/passwd", "image"],
   ])("blocks %s", (url, type) => expect(isAllowedRequest(url, type, host)).toBe(false));
 });
+
+describe("the AI behind the site stays unnamed", () => {
+  it.each([
+    "src/pages/Index.tsx",
+    "src/pages/Pricing.tsx",
+    "src/pages/legal/Privacy.tsx",
+    "src/pages/legal/Terms.tsx",
+    "src/components/builder/IntelligentAssistantPanel.tsx",
+    "src/components/ats-v2/CoverLetterStudioV2.tsx",
+  ])("%s", (file) => {
+    expect(readFileSync(file, "utf8")).not.toMatch(/gemini|openai|session\.modelUsed|telemetry\.modelUsed/i);
+  });
+});

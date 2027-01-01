@@ -224,7 +224,7 @@ Deno.serve(async (req) => {
       title: parsed.title ?? null,
       company: parsed.company ?? null,
       jobDescription: parsed.jobDescription ?? text,
-      source: "gemini",
+      source: "ai",
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("jd-from-url error", e);

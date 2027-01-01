@@ -50,7 +50,7 @@ export default function Terms() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">6a. Service availability</h2>
-            <p>We aim for high uptime but the Service is provided on a best-effort basis. We may schedule maintenance, throttle abusive traffic, or temporarily disable AI features if upstream providers (Google Gemini, Razorpay) are degraded. We are not liable for downtime caused by third-party providers.</p>
+            <p>We aim for high uptime but the Service is provided on a best-effort basis. We may schedule maintenance, throttle abusive traffic, or temporarily disable AI features if upstream providers (such as AI or payment services) are degraded. We are not liable for downtime caused by third-party providers.</p>
           </div>
 
           <div>

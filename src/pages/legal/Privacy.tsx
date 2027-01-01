@@ -50,7 +50,7 @@ export default function Privacy() {
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">3b. Third-party services</h2>
             <ul className="list-disc pl-6 space-y-1">
-              <li><strong>Google Gemini AI</strong> — processes your resume and JD to generate ATS scores and AI rewrites. Google does not train on your data.</li>
+              <li><strong>AI service provider</strong> — processes your resume and JD to generate ATS scores and AI rewrites. It does not train on your data.</li>
               <li><strong>Razorpay</strong> — processes UPI and card payments. Card details never touch our servers; we only store subscription IDs and status.</li>
               <li><strong>Supabase</strong> — secure hosting, authentication and database (encrypted in transit and at rest).</li>
             </ul>
@@ -58,7 +58,7 @@ export default function Privacy() {
 
           <div>
             <h2 className="font-display text-xl font-semibold mt-6 mb-2">4. AI processing</h2>
-            <p>Your resume and JD text are sent to AI providers (Google Gemini, OpenAI) via secured APIs solely to generate your output. We do not allow these providers to train on your data.</p>
+            <p>Your resume and JD text are sent to an outside AI service provider via secured APIs solely to generate your output. We do not allow the provider to train on your data.</p>
           </div>
 
           <div>
